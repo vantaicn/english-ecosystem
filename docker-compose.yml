@@ -4,17 +4,17 @@ services:
     container_name: postgres_graduation
     restart: always
     ports:
-      - "5435:5432"
+      - ${POSTGRES_CONTAINER_PORT}:${POSTGRES_PORT}
     volumes:
       - ./postgres_init.sql:/docker-entrypoint-initdb.d/postgres_init.sql
       - postgres_data:/var/lib/postgresql/data
     command: postgres -c 'max_connections=500'
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: admin
-      POSTGRES_DB: graduation_project_db
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U admin -d graduation_project_db -h localhost" ]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} -h localhost" ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -24,10 +24,10 @@ services:
     container_name: pgadmin_graduation
     restart: always
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@example.com
-      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
     ports:
-      - "5050:80"
+      - ${PG_ADMIN_PORT}:${PG_ADMIN_CONTAINER_PORT}
     volumes:
       - pgadmin_data:/var/lib/pgadmin
     depends_on:
@@ -38,7 +38,7 @@ services:
     container_name: redis_graduation
     restart: always
     ports:
-      - "6375:6379"
+      - ${REDIS_PORT}:${REDIS_CONTAINER_PORT}
     volumes:
       - redis_data:/data
 
