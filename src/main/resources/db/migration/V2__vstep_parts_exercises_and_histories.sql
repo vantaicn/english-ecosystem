@@ -1,91 +1,120 @@
 -- V2__vstep_parts_exercises_and_histories.sql
 
--- VSTEP_PART (references test)
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'part_skill_t') THEN
-CREATE TYPE part_skill_t AS ENUM ('S','L','R','W');
-END IF;
-END$$;
+-- vstep_section (references test)
+DO
+$$
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'part_skill_t') THEN
+            CREATE TYPE part_skill_t AS ENUM ('S','L','R','W');
+        END IF;
+    END
+$$;
 
-CREATE TABLE IF NOT EXISTS vstep_part
+DO
+$$
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'test_status_t') THEN CREATE TYPE test_status_t AS ENUM ('IN_PROGRESS', 'COMPLETED', 'CANCELLED');
+        END IF;
+    END
+$$;
+
+CREATE TABLE IF NOT EXISTS vstep_section
 (
     id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    part             VARCHAR(10),
     duration_minutes INTEGER NOT NULL,
     name             VARCHAR(255),
     attempt_count    INTEGER DEFAULT 0,
     skill            part_skill_t,
-    test_id          INTEGER,
-    CONSTRAINT fk_part_test FOREIGN KEY (test_id) REFERENCES test (id)
-    );
+    test_id          INTEGER NOT NULL,
+    CONSTRAINT fk_vstep_section_test FOREIGN KEY (test_id) REFERENCES test (id)
+);
 
 -- Speaking/Writing/Reading/Listening parts (id references vstep_part.id)
 CREATE TABLE IF NOT EXISTS speaking_vstep_part
 (
-    id                INTEGER PRIMARY KEY,
+    id                INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    part_number       VARCHAR(10),
     name              VARCHAR(255),
     description       TEXT,
     audio_sample      VARCHAR(255),
     transcript_sample TEXT,
     topic_id          INTEGER NOT NULL,
-    CONSTRAINT fk_speak_part_vstep FOREIGN KEY (id) REFERENCES vstep_part (id),
-    CONSTRAINT fk_speak_part_topic FOREIGN KEY (topic_id) REFERENCES question_topic (id)
-    );
+    section_id        INTEGER NOT NULL,
+    CONSTRAINT fk_speak_section_vstep FOREIGN KEY (section_id) REFERENCES vstep_section (id),
+    CONSTRAINT fk_speak_part_topic FOREIGN KEY (topic_id) REFERENCES topics (id)
+);
 
 CREATE TABLE IF NOT EXISTS writing_vstep_part
 (
-    id          INTEGER PRIMARY KEY,
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    part_number VARCHAR(10),
     description TEXT,
     sample      TEXT,
     topic_id    INTEGER NOT NULL,
-    CONSTRAINT fk_write_part_vstep FOREIGN KEY (id) REFERENCES vstep_part (id),
-    CONSTRAINT fk_write_part_topic FOREIGN KEY (topic_id) REFERENCES question_topic (id)
-    );
+    section_id  INTEGER NOT NULL,
+    CONSTRAINT fk_write_section_vstep FOREIGN KEY (section_id) REFERENCES vstep_section (id),
+    CONSTRAINT fk_write_part_topic FOREIGN KEY (topic_id) REFERENCES topics (id)
+);
 
 CREATE TABLE IF NOT EXISTS reading_vstep_part
 (
-    id      INTEGER PRIMARY KEY,
-    topic   VARCHAR(255) NOT NULL,
-    passage TEXT         NOT NULL,
-    CONSTRAINT fk_read_part_vstep FOREIGN KEY (id) REFERENCES vstep_part (id)
-    );
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    part_number VARCHAR(10),
+    topic       VARCHAR(255) NOT NULL,
+    passage     TEXT         NOT NULL,
+    section_id  INTEGER      NOT NULL,
+    CONSTRAINT fk_read_section_vstep FOREIGN KEY (section_id) REFERENCES vstep_section (id)
+);
 
 CREATE TABLE IF NOT EXISTS listening_vstep_part
 (
-    id         INTEGER PRIMARY KEY,
-    audio_link VARCHAR(255),
-    transcript TEXT,
-    topic1     VARCHAR(255),
-    topic2     VARCHAR(255),
-    topic3     VARCHAR(255),
-    CONSTRAINT fk_listen_part_vstep FOREIGN KEY (id) REFERENCES vstep_part (id)
-    );
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    audio_link  VARCHAR(255),
+    transcript  TEXT,
+    part_number VARCHAR(10),
+    topic1      VARCHAR(255),
+    topic2      VARCHAR(255),
+    topic3      VARCHAR(255),
+    section_id  INTEGER NOT NULL,
+    CONSTRAINT fk_listen_section_vstep FOREIGN KEY (section_id) REFERENCES vstep_section (id)
+);
 
 -- MCQ
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'mcq_answer_t') THEN
-CREATE TYPE mcq_answer_t AS ENUM ('A','B','C','D');
-END IF;
-END$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'mcq_answer_t') THEN
+            CREATE TYPE mcq_answer_t AS ENUM ('A','B','C','D');
+        END IF;
+    END
+$$;
+
+DO
+$$
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'mcq_type_t') THEN
+            CREATE TYPE mcq_type_t AS ENUM ('L', 'R');
+        END IF;
+    END
+$$;
 
 CREATE TABLE IF NOT EXISTS mcq
 (
-    id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    question       TEXT          NOT NULL,
-    answerA        VARCHAR(1000) NOT NULL,
-    answerB        VARCHAR(1000) NOT NULL,
-    answerC        VARCHAR(1000) NOT NULL,
-    answerD        VARCHAR(1000) NOT NULL,
-    correct_answer mcq_answer_t,
-    explanation    TEXT,
-    no             INTEGER       NOT NULL,
-    topic_id       INTEGER,
-    part_id        INTEGER       NOT NULL,
-    CONSTRAINT fk_mcq_topic FOREIGN KEY (topic_id) REFERENCES question_topic (id),
-    CONSTRAINT fk_mcq_part FOREIGN KEY (part_id) REFERENCES vstep_part (id)
-    );
+    id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    question        TEXT          NOT NULL,
+    answer_a        VARCHAR(1000) NOT NULL,
+    answer_b        VARCHAR(1000) NOT NULL,
+    answer_c        VARCHAR(1000) NOT NULL,
+    answer_d        VARCHAR(1000) NOT NULL,
+    correct_answer  mcq_answer_t,
+    explanation     TEXT,
+    question_number INTEGER       NOT NULL,
+    type            mcq_type_t    NOT NULL,
+    topic_id        INTEGER,
+    part_id         INTEGER       NOT NULL,
+    CONSTRAINT fk_mcq_topic FOREIGN KEY (topic_id) REFERENCES topics (id),
+    CONSTRAINT uq_mcq_type_part UNIQUE (type, part_id)
+);
 
 -- VSTEP_PART_HISTORY
 CREATE TABLE IF NOT EXISTS vstep_part_history
@@ -93,22 +122,22 @@ CREATE TABLE IF NOT EXISTS vstep_part_history
     id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     start_time TIMESTAMP,
     end_time   TIMESTAMP,
-    score      NUMERIC,
-    status     VARCHAR(10),
+    score      NUMERIC(5, 2),
+    status     test_status_t,
     user_id    INTEGER,
-    part_id    INTEGER,
+    section_id INTEGER,
     CONSTRAINT fk_vph_user FOREIGN KEY (user_id) REFERENCES users (id),
-    CONSTRAINT fk_vph_part FOREIGN KEY (part_id) REFERENCES vstep_part (id)
-    );
+    CONSTRAINT fk_vph_part FOREIGN KEY (section_id) REFERENCES vstep_section (id)
+);
 
 -- USER_ANSWER
-CREATE TABLE IF NOT EXISTS user_answer
+CREATE TABLE IF NOT EXISTS user_answer_vstep_part
 (
     id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     answer          TEXT,
     part_history_id INTEGER NOT NULL,
-    CONSTRAINT fk_user_answer_part_history FOREIGN KEY (part_history_id) REFERENCES vstep_part_history (id)
-    );
+    CONSTRAINT fk_user_answer_vph FOREIGN KEY (part_history_id) REFERENCES vstep_part_history (id)
+);
 
 -- FULL_TEST_HISTORY
 CREATE TABLE IF NOT EXISTS full_test_history
@@ -117,12 +146,12 @@ CREATE TABLE IF NOT EXISTS full_test_history
     start_time TIMESTAMP,
     end_time   TIMESTAMP,
     score      NUMERIC,
-    status     VARCHAR(10),
+    status     test_status_t,
     user_id    INTEGER,
     test_id    INTEGER,
     CONSTRAINT fk_fth_user FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT fk_fth_test FOREIGN KEY (test_id) REFERENCES test (id)
-    );
+);
 
 -- GRAMMAR_EXERCISE
 CREATE TABLE IF NOT EXISTS grammar_exercise
@@ -134,16 +163,18 @@ CREATE TABLE IF NOT EXISTS grammar_exercise
     question_type VARCHAR(20),
     grammar_id    INTEGER NOT NULL,
     CONSTRAINT fk_grammar_ex_grammar FOREIGN KEY (grammar_id) REFERENCES grammar (id)
-    );
+);
 
 -- PRONUNCIATION_EXERCISE
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'pron_ex_type_t') THEN
-CREATE TYPE pron_ex_type_t AS ENUM ('WORD','SENTENCE','PARAGRAPH');
+DO
+$$
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'pron_ex_type_t') THEN
+            CREATE TYPE pron_ex_type_t AS ENUM ('WORD','SENTENCE','PARAGRAPH');
 
-END IF;
-END$$;
+        END IF;
+    END
+$$;
 
 CREATE TABLE IF NOT EXISTS pronunciation_exercise
 (
@@ -155,7 +186,7 @@ CREATE TABLE IF NOT EXISTS pronunciation_exercise
     type             pron_ex_type_t,
     pronunciation_id INTEGER NOT NULL,
     CONSTRAINT fk_pron_ex_pron FOREIGN KEY (pronunciation_id) REFERENCES pronunciation (id)
-    );
+);
 
 -- LISTENING_EXERCISE
 CREATE TABLE IF NOT EXISTS listening_exercise
@@ -169,7 +200,7 @@ CREATE TABLE IF NOT EXISTS listening_exercise
     answer2    TEXT,
     question3  TEXT,
     answer3    TEXT
-    );
+);
 
 -- LISTENING_EXERCISE_HISTORY
 CREATE TABLE IF NOT EXISTS listening_exercise_history
@@ -180,7 +211,7 @@ CREATE TABLE IF NOT EXISTS listening_exercise_history
     review_time TIMESTAMP,
     status      VARCHAR(255),
     CONSTRAINT fk_listen_ex_hist_user FOREIGN KEY (learner_id) REFERENCES users (id)
-    );
+);
 
 -- GRAMMAR_EXERCISE_HISTORY
 CREATE TABLE IF NOT EXISTS grammar_exercise_history
@@ -194,7 +225,7 @@ CREATE TABLE IF NOT EXISTS grammar_exercise_history
     grammar_id  INTEGER,
     CONSTRAINT fk_gram_ex_hist_user FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_gram_ex_hist_grammar FOREIGN KEY (grammar_id) REFERENCES grammar (id)
-    );
+);
 
 -- PRONUNCIATION_EXERCISE_HISTORY
 CREATE TABLE IF NOT EXISTS pronunciation_exercise_history
@@ -208,7 +239,7 @@ CREATE TABLE IF NOT EXISTS pronunciation_exercise_history
     pronunciation_id INTEGER,
     CONSTRAINT fk_pron_ex_hist_user FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_pron_ex_hist_pron FOREIGN KEY (pronunciation_id) REFERENCES pronunciation (id)
-    );
+);
 
 -- VOCABULARY_NOTEBOOK
 CREATE TABLE IF NOT EXISTS vocabulary_notebook
@@ -227,9 +258,9 @@ CREATE TABLE IF NOT EXISTS vocabulary_notebook
     review_time      TIMESTAMP    NOT NULL,
     status           VARCHAR(100),
     owner_id         INTEGER      NOT NULL,
-    CONSTRAINT fk_vn_topic FOREIGN KEY (topic_id) REFERENCES topic_vocabulary (id),
+    CONSTRAINT fk_vn_topic FOREIGN KEY (topic_id) REFERENCES topics (id),
     CONSTRAINT fk_vn_owner FOREIGN KEY (owner_id) REFERENCES users (id)
-    );
+);
 
 -- GRAMMAR_NOTEBOOK
 CREATE TABLE IF NOT EXISTS grammar_notebook
@@ -244,15 +275,17 @@ CREATE TABLE IF NOT EXISTS grammar_notebook
     status             VARCHAR(100),
     owner_id           INTEGER      NOT NULL,
     CONSTRAINT fk_gn_owner FOREIGN KEY (owner_id) REFERENCES users (id)
-    );
+);
 
 -- LEARN VOCABULARY/GRAMMAR/PRONUNCIATION HISTORY
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'learn_type_t') THEN
-CREATE TYPE learn_type_t AS ENUM ('V','G','P');
-END IF;
-END$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'learn_type_t') THEN
+            CREATE TYPE learn_type_t AS ENUM ('V','G','P');
+        END IF;
+    END
+$$;
 
 CREATE TABLE IF NOT EXISTS learn_vocabulary_history
 (
@@ -265,7 +298,7 @@ CREATE TABLE IF NOT EXISTS learn_vocabulary_history
     vocabulary_id INTEGER,
     CONSTRAINT fk_lv_user FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_lv_vocab FOREIGN KEY (vocabulary_id) REFERENCES vocabulary (id)
-    );
+);
 
 CREATE TABLE IF NOT EXISTS learn_grammar_history
 (
@@ -278,7 +311,7 @@ CREATE TABLE IF NOT EXISTS learn_grammar_history
     grammar_id   INTEGER,
     CONSTRAINT fk_lg_user FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_lg_grammar FOREIGN KEY (grammar_id) REFERENCES grammar (id)
-    );
+);
 
 CREATE TABLE IF NOT EXISTS learn_pronunciation_history
 (
@@ -291,4 +324,78 @@ CREATE TABLE IF NOT EXISTS learn_pronunciation_history
     pronunciation_id INTEGER,
     CONSTRAINT fk_lp_user FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_lp_pron FOREIGN KEY (pronunciation_id) REFERENCES pronunciation (id)
-    );
+);
+
+
+-- Flyer (references test)
+CREATE TABLE IF NOT EXISTS flyer_part
+(
+    id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    part             VARCHAR(10),
+    duration_minutes INTEGER NOT NULL,
+    name             VARCHAR(255),
+    attempt_count    INTEGER DEFAULT 0,
+    skill            part_skill_t,
+    test_id          INTEGER,
+    CONSTRAINT fk_flyer_part_test FOREIGN KEY (test_id) REFERENCES test (id)
+);
+-- Speaking/Writing/Reading/Listening parts (id references flyer_part.id)
+CREATE TABLE IF NOT EXISTS reading_writing_flyer_part
+(
+    id       INTEGER PRIMARY KEY,
+    content  TEXT,
+    topic_id INTEGER NOT NULL,
+    CONSTRAINT fk_read_write_part_flyer FOREIGN KEY (id) REFERENCES flyer_part (id),
+    CONSTRAINT fk_read_write_part_topic FOREIGN KEY (topic_id) REFERENCES question_topic (id)
+);
+CREATE TABLE IF NOT EXISTS listening_flyer_part
+(
+    id         INTEGER PRIMARY KEY,
+    audio_link VARCHAR(255),
+    transcript TEXT,
+    image_link VARCHAR(255),
+    CONSTRAINT fk_listen_part_flyer FOREIGN KEY (id) REFERENCES flyer_part (id)
+);
+-- CREATE TABLE IF NOT EXISTS speaking_vstep_part (id INTEGER PRIMARY KEY, name VARCHAR(255), description TEXT, audio_sample VARCHAR(255), transcript_sample TEXT, topic_id INTEGER NOT NULL, CONSTRAINT fk_speak_part_vstep FOREIGN KEY (id) REFERENCES vstep_part (id), CONSTRAINT fk_speak_part_topic FOREIGN KEY (topic_id) REFERENCES question_topic (id));
+CREATE TABLE IF NOT EXISTS flyer_question
+(
+    id                INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    question          TEXT    NOT NULL,
+    correct_answer_id INTEGER NOT NULL,
+    explanation       TEXT,
+    image_link        VARCHAR(255),
+    no                INTEGER NOT NULL,
+    question_topic_id INTEGER,
+    part_id           INTEGER NOT NULL,
+    CONSTRAINT fk_question_topic FOREIGN KEY (question_topic_id) REFERENCES question_topic (id),
+    CONSTRAINT fk_correct_answer_id FOREIGN KEY (correct_answer_id) REFERENCES flyer_part_answer (id),
+    CONSTRAINT fk_question_part FOREIGN KEY (part_id) REFERENCES vstep_part (id)
+);
+CREATE TABLE IF NOT EXISTS flyer_part_answer
+(
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    image_link  VARCHAR(255),
+    part_id     INTEGER NOT NULL,
+    question_id INTEGER,
+    CONSTRAINT fk_question_flyer FOREIGN KEY (question_id) REFERENCES flyer_question (id),
+    CONSTRAINT fk_question_part FOREIGN KEY (part_id) REFERENCES flyer_part (id)
+);
+CREATE TABLE IF NOT EXISTS flyer_part_history
+(
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    start_time TIMESTAMP,
+    end_time   TIMESTAMP,
+    score      NUMERIC,
+    status     VARCHAR(10),
+    user_id    INTEGER,
+    part_id    INTEGER,
+    CONSTRAINT fk_fph_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_fph_part FOREIGN KEY (part_id) REFERENCES flyer_part (id)
+);
+CREATE TABLE IF NOT EXISTS user_answer_flyer_part
+(
+    id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    answer          TEXT,
+    part_history_id INTEGER NOT NULL,
+    CONSTRAINT fk_user_answer_fph FOREIGN KEY (part_history_id) REFERENCES flyer_part_history (id)
+);
