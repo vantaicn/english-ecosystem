@@ -131,6 +131,14 @@
             <version>1.18.34</version> <!-- version mới -->
             <scope>provided</scope>
         </dependency>
+
+        <!-- Instancio -->
+        <dependency>
+            <groupId>org.instancio</groupId>
+            <artifactId>instancio-junit</artifactId>
+            <version>5.0.2</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -161,14 +169,14 @@
                 </executions>
                 <configuration>
                     <excludes>
-                        <exclude>**/models/**</exclude>
-                        <exclude>**/dtos/**</exclude>
+                        <exclude>**/configs/**</exclude>
+                        <exclude>**/controller/**</exclude>
+                        <exclude>**/dto/**</exclude>
+                        <exclude>**/entity/**</exclude>
                         <exclude>**/utils/**</exclude>
-                        <exclude>**/constraints/**</exclude>
-                        <exclude>**/controllers/**</exclude>
-                        <exclude>**/mappers/**</exclude>
-                        <exclude>**/repositories/**</exclude>
-                        <exclude>**/exceptions/**</exclude>
+                        <exclude>**/enum/**</exclude>
+                        <exclude>**/exception/**</exclude>
+                        <exclude>**/repository/**</exclude>
                     </excludes>
                     <rules>
                         <rule>
