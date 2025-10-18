@@ -4,24 +4,139 @@
 -- Việc này giúp đảm bảo tính nhất quán và giới hạn các giá trị hợp lệ cho các cột.
 -- ================================================================================= --
 
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'user_role_t') THEN CREATE TYPE user_role_t AS ENUM ('ADMIN', 'USER', 'COLLABORATOR'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'user_status_t') THEN CREATE TYPE user_status_t AS ENUM ('ACTIVE', 'DEACTIVE'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'post_status_t') THEN CREATE TYPE post_status_t AS ENUM ('DRAFT', 'REJECTED', 'PUBLISHED', 'DELETED'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'comment_status_t') THEN CREATE TYPE comment_status_t AS ENUM ('REJECTED', 'PUBLISHED', 'DELETED'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'interaction_type_t') THEN CREATE TYPE interaction_type_t AS ENUM ('LIKE', 'DISLIKE'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'notification_status_t') THEN CREATE TYPE notification_status_t AS ENUM ('UNREAD', 'READ', 'DELETED'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'activity_status_t') THEN CREATE TYPE activity_status_t AS ENUM ('SUCCESS', 'FAILED', 'CANCELLED'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'test_label_t') THEN CREATE TYPE test_label_t AS ENUM ('FLYER', 'VSTEP'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'vocabulary_level_t') THEN CREATE TYPE vocabulary_level_t AS ENUM ('A1', 'A2', 'B1', 'B2', 'C1', 'C2'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'content_label_t') THEN CREATE TYPE content_label_t AS ENUM ('FLYER', 'VSTEP'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'topic_type_t') THEN CREATE TYPE topic_type_t AS ENUM ('POST', 'VOCABULARY', 'QUESTION'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'learning_type_t') THEN CREATE TYPE learning_type_t AS ENUM ('V', 'G', 'P'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'test_part_skill_t') THEN CREATE TYPE test_part_skill_t AS ENUM ('S', 'L', 'R', 'W'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'test_status_t') THEN CREATE TYPE test_status_t AS ENUM ('IN_PROGRESS', 'COMPLETED', 'CANCELLED'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'mcq_answer_t') THEN CREATE TYPE mcq_answer_t AS ENUM ('A', 'B', 'C', 'D'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'mcq_type_t') THEN CREATE TYPE mcq_type_t AS ENUM ('L', 'R'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'pronunciation_exercise_type_t') THEN CREATE TYPE pronunciation_exercise_type_t AS ENUM ('WORD', 'SENTENCE', 'PARAGRAPH'); END IF; END $$;
-DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'flyer_question_type_t') THEN CREATE TYPE flyer_question_type_t AS ENUM ('L', 'RW'); END IF; END $$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'user_role_t') THEN CREATE TYPE user_role_t AS ENUM ('ADMIN', 'USER', 'COLLABORATOR');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'user_status_t') THEN CREATE TYPE user_status_t AS ENUM ('ACTIVE', 'DEACTIVE');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'post_status_t') THEN CREATE TYPE post_status_t AS ENUM ('DRAFT', 'REJECTED', 'PUBLISHED', 'DELETED');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'comment_status_t') THEN CREATE TYPE comment_status_t AS ENUM ('REJECTED', 'PUBLISHED', 'DELETED');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'interaction_type_t') THEN CREATE TYPE interaction_type_t AS ENUM ('LIKE', 'DISLIKE');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'notification_status_t') THEN CREATE TYPE notification_status_t AS ENUM ('UNREAD', 'READ', 'DELETED');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'activity_status_t') THEN CREATE TYPE activity_status_t AS ENUM ('SUCCESS', 'FAILED', 'CANCELLED');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'test_label_t') THEN CREATE TYPE test_label_t AS ENUM ('FLYER', 'VSTEP');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'vocabulary_level_t') THEN CREATE TYPE vocabulary_level_t AS ENUM ('A1', 'A2', 'B1', 'B2', 'C1', 'C2');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'content_label_t') THEN CREATE TYPE content_label_t AS ENUM ('FLYER', 'VSTEP');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'topic_type_t') THEN CREATE TYPE topic_type_t AS ENUM ('POST', 'VOCABULARY', 'QUESTION');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'learning_type_t') THEN CREATE TYPE learning_type_t AS ENUM ('V', 'G', 'P');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'test_part_skill_t') THEN CREATE TYPE test_part_skill_t AS ENUM ('S', 'L', 'R', 'W');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'test_status_t') THEN CREATE TYPE test_status_t AS ENUM ('IN_PROGRESS', 'COMPLETED', 'CANCELLED');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'mcq_answer_t') THEN CREATE TYPE mcq_answer_t AS ENUM ('A', 'B', 'C', 'D');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'mcq_type_t') THEN CREATE TYPE mcq_type_t AS ENUM ('L', 'R');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'pronunciation_exercise_type_t') THEN CREATE TYPE pronunciation_exercise_type_t AS ENUM ('WORD', 'SENTENCE', 'PARAGRAPH');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'flyer_question_type_t') THEN CREATE TYPE flyer_question_type_t AS ENUM ('L', 'RW');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'leaderboard_timeframe_t') THEN CREATE TYPE leaderboard_timeframe_t AS ENUM ('WEEKLY', 'MONTHLY', 'ALL_TIME');
+        END IF;
+    END
+$$;
 
 
 -- ================================================================================= --
@@ -31,7 +146,8 @@ DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'flyer_question_
 -- ================================================================================= --
 
 -- Bảng lưu trữ thông tin người dùng
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE IF NOT EXISTS users
+(
     id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     username       VARCHAR(255) UNIQUE NOT NULL,
     email          VARCHAR(255) UNIQUE NOT NULL,
@@ -48,7 +164,7 @@ CREATE TABLE IF NOT EXISTS users (
     status         user_status_t,
     created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at     TIMESTAMP
-    );
+);
 COMMENT ON TABLE users IS 'Lưu trữ thông tin tài khoản của người dùng.';
 COMMENT ON COLUMN users.id IS 'ID định danh duy nhất cho mỗi người dùng.';
 COMMENT ON COLUMN users.username IS 'Tên đăng nhập duy nhất của người dùng.';
@@ -69,12 +185,13 @@ COMMENT ON COLUMN users.updated_at IS 'Thời điểm thông tin tài khoản đ
 
 
 -- Bảng lưu trữ các chủ đề chung
-CREATE TABLE IF NOT EXISTS topics (
+CREATE TABLE IF NOT EXISTS topics
+(
     id   INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     type topic_type_t NOT NULL,
     UNIQUE (name, type)
-    );
+);
 COMMENT ON TABLE topics IS 'Lưu trữ các chủ đề (topics) cho bài viết, từ vựng, câu hỏi.';
 COMMENT ON COLUMN topics.id IS 'ID định danh duy nhất cho mỗi chủ đề.';
 COMMENT ON COLUMN topics.name IS 'Tên của chủ đề.';
@@ -82,13 +199,14 @@ COMMENT ON COLUMN topics.type IS 'Loại chủ đề (POST, VOCABULARY, QUESTION
 
 
 -- Bảng lưu trữ kiến thức ngữ pháp
-CREATE TABLE IF NOT EXISTS grammars (
+CREATE TABLE IF NOT EXISTS grammars
+(
     id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name          VARCHAR(255) NOT NULL,
     content       TEXT         NOT NULL,
     example       TEXT,
     grammar_label content_label_t
-    );
+);
 COMMENT ON TABLE grammars IS 'Lưu trữ các bài học về ngữ pháp.';
 COMMENT ON COLUMN grammars.id IS 'ID định danh duy nhất cho mỗi điểm ngữ pháp.';
 COMMENT ON COLUMN grammars.name IS 'Tên của điểm ngữ pháp.';
@@ -98,17 +216,18 @@ COMMENT ON COLUMN grammars.grammar_label IS 'Nhãn phân loại (FLYER, VSTEP).'
 
 
 -- Bảng lưu trữ kiến thức phát âm
-CREATE TABLE IF NOT EXISTS pronunciations (
-    id                   INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    audio_url            VARCHAR(255) NOT NULL,
-    video_url            VARCHAR(255),
-    ipa                  VARCHAR(50),
-    explanation          TEXT,
-    confusing_ipa_id     INTEGER,
-    differentiation      TEXT,
-    example              TEXT,
+CREATE TABLE IF NOT EXISTS pronunciations
+(
+    id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    audio_url        VARCHAR(255) NOT NULL,
+    video_url        VARCHAR(255),
+    ipa              VARCHAR(50),
+    explanation      TEXT,
+    confusing_ipa_id INTEGER,
+    differentiation  TEXT,
+    example          TEXT,
     CONSTRAINT fk_pronunciations_self FOREIGN KEY (confusing_ipa_id) REFERENCES pronunciations (id)
-    );
+);
 COMMENT ON TABLE pronunciations IS 'Lưu trữ các bài học về phát âm.';
 COMMENT ON COLUMN pronunciations.id IS 'ID định danh duy nhất cho mỗi bài học phát âm.';
 COMMENT ON COLUMN pronunciations.audio_url IS 'URL đến file âm thanh phát âm mẫu.';
@@ -121,12 +240,13 @@ COMMENT ON COLUMN pronunciations.example IS 'Ví dụ từ hoặc câu sử dụ
 
 
 -- Bảng lưu trữ các bài thi (đề thi tổng quát)
-CREATE TABLE IF NOT EXISTS tests (
+CREATE TABLE IF NOT EXISTS tests
+(
     id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name          VARCHAR(255),
     attempt_count INTEGER DEFAULT 0,
     test_label    test_label_t
-    );
+);
 COMMENT ON TABLE tests IS 'Lưu trữ thông tin về các đề thi gốc (VSTEP, Flyer).';
 COMMENT ON COLUMN tests.id IS 'ID định danh duy nhất cho mỗi đề thi.';
 COMMENT ON COLUMN tests.name IS 'Tên của đề thi, ví dụ: "Đề thi VSTEP mẫu số 1".';
@@ -135,13 +255,14 @@ COMMENT ON COLUMN tests.test_label IS 'Nhãn để phân loại loại bài thi 
 
 
 -- Bảng chính sách và điều khoản
-CREATE TABLE IF NOT EXISTS policies (
+CREATE TABLE IF NOT EXISTS policies
+(
     id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     content     TEXT,
     created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMP,
     policy_type VARCHAR(255)
-    );
+);
 COMMENT ON TABLE policies IS 'Lưu trữ nội dung các chính sách, điều khoản sử dụng.';
 COMMENT ON COLUMN policies.id IS 'ID định danh duy nhất cho mỗi chính sách.';
 COMMENT ON COLUMN policies.content IS 'Nội dung chi tiết của chính sách.';
@@ -156,7 +277,8 @@ COMMENT ON COLUMN policies.policy_type IS 'Loại chính sách (ví dụ: ''Đi�
 -- ================================================================================= --
 
 -- Bảng từ vựng
-CREATE TABLE IF NOT EXISTS vocabularies (
+CREATE TABLE IF NOT EXISTS vocabularies
+(
     id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     part_of_speech VARCHAR(10)  NOT NULL,
     ipa            VARCHAR(50)  NOT NULL,
@@ -168,7 +290,7 @@ CREATE TABLE IF NOT EXISTS vocabularies (
     label          content_label_t,
     topic_id       INTEGER      NOT NULL,
     CONSTRAINT fk_vocabularies_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
-    );
+);
 COMMENT ON TABLE vocabularies IS 'Lưu trữ kho từ vựng chung của hệ thống.';
 COMMENT ON COLUMN vocabularies.id IS 'ID định danh duy nhất cho mỗi từ vựng.';
 COMMENT ON COLUMN vocabularies.part_of_speech IS 'Loại từ (danh từ, động từ...).';
@@ -183,7 +305,8 @@ COMMENT ON COLUMN vocabularies.topic_id IS 'Từ vựng này thuộc chủ đề
 
 
 -- Bảng bài đăng (posts) của người dùng hoặc admin
-CREATE TABLE IF NOT EXISTS posts (
+CREATE TABLE IF NOT EXISTS posts
+(
     id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     content       TEXT    NOT NULL,
     topic_id      INTEGER NOT NULL,
@@ -198,7 +321,7 @@ CREATE TABLE IF NOT EXISTS posts (
     updated_at    TIMESTAMP,
     CONSTRAINT fk_posts_topics FOREIGN KEY (topic_id) REFERENCES topics (id),
     CONSTRAINT fk_posts_users FOREIGN KEY (author_id) REFERENCES users (id)
-    );
+);
 COMMENT ON TABLE posts IS 'Lưu trữ các bài đăng trên diễn đàn hoặc blog.';
 COMMENT ON COLUMN posts.id IS 'ID định danh duy nhất cho mỗi bài đăng.';
 COMMENT ON COLUMN posts.content IS 'Nội dung của bài đăng.';
@@ -215,21 +338,22 @@ COMMENT ON COLUMN posts.updated_at IS 'Thời điểm cập nhật bài đăng l
 
 
 -- Bảng bình luận của người dùng
-CREATE TABLE IF NOT EXISTS user_comments (
-     id                INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-     author_id         INTEGER NOT NULL,
-     post_id           INTEGER NOT NULL,
-     parent_comment_id INTEGER,
-     like_count        INTEGER   DEFAULT 0,
-     dislike_count     INTEGER   DEFAULT 0,
-     content           TEXT    NOT NULL,
-     status            comment_status_t,
-     created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-     updated_at        TIMESTAMP,
-     CONSTRAINT fk_user_comments_users FOREIGN KEY (author_id) REFERENCES users (id),
-     CONSTRAINT fk_user_comments_posts FOREIGN KEY (post_id) REFERENCES posts (id),
-     CONSTRAINT fk_user_comments_self FOREIGN KEY (parent_comment_id) REFERENCES user_comments (id)
-    );
+CREATE TABLE IF NOT EXISTS user_comments
+(
+    id                INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    author_id         INTEGER NOT NULL,
+    post_id           INTEGER NOT NULL,
+    parent_comment_id INTEGER,
+    like_count        INTEGER   DEFAULT 0,
+    dislike_count     INTEGER   DEFAULT 0,
+    content           TEXT    NOT NULL,
+    status            comment_status_t,
+    created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at        TIMESTAMP,
+    CONSTRAINT fk_user_comments_users FOREIGN KEY (author_id) REFERENCES users (id),
+    CONSTRAINT fk_user_comments_posts FOREIGN KEY (post_id) REFERENCES posts (id),
+    CONSTRAINT fk_user_comments_self FOREIGN KEY (parent_comment_id) REFERENCES user_comments (id)
+);
 COMMENT ON TABLE user_comments IS 'Lưu trữ các bình luận cho bài đăng.';
 COMMENT ON COLUMN user_comments.id IS 'ID định danh duy nhất cho mỗi bình luận.';
 COMMENT ON COLUMN user_comments.author_id IS 'ID của người viết bình luận.';
@@ -244,13 +368,14 @@ COMMENT ON COLUMN user_comments.updated_at IS 'Thời điểm cập nhật bình
 
 
 -- Bảng lịch sử chỉnh sửa bình luận
-CREATE TABLE IF NOT EXISTS comment_histories (
-         id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-         content    TEXT      NOT NULL,
-         updated_at TIMESTAMP NOT NULL,
-         comment_id INTEGER   NOT NULL,
-         CONSTRAINT fk_comment_histories_user_comments FOREIGN KEY (comment_id) REFERENCES user_comments (id)
-    );
+CREATE TABLE IF NOT EXISTS comment_histories
+(
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    content    TEXT      NOT NULL,
+    updated_at TIMESTAMP NOT NULL,
+    comment_id INTEGER   NOT NULL,
+    CONSTRAINT fk_comment_histories_user_comments FOREIGN KEY (comment_id) REFERENCES user_comments (id)
+);
 COMMENT ON TABLE comment_histories IS 'Lưu vết các lần chỉnh sửa nội dung của một bình luận.';
 COMMENT ON COLUMN comment_histories.id IS 'ID định danh duy nhất cho mỗi lịch sử chỉnh sửa.';
 COMMENT ON COLUMN comment_histories.content IS 'Nội dung cũ của bình luận trước khi chỉnh sửa.';
@@ -259,14 +384,15 @@ COMMENT ON COLUMN comment_histories.comment_id IS 'ID của bình luận đã đ
 
 
 -- Bảng ghi nhận tương tác (like/dislike) của người dùng với bình luận
-CREATE TABLE IF NOT EXISTS user_comment_interactions (
-                 comment_id INTEGER            NOT NULL,
-                 user_id    INTEGER            NOT NULL,
-                 type       interaction_type_t NOT NULL,
-                 PRIMARY KEY (comment_id, user_id),
+CREATE TABLE IF NOT EXISTS user_comment_interactions
+(
+    comment_id INTEGER            NOT NULL,
+    user_id    INTEGER            NOT NULL,
+    type       interaction_type_t NOT NULL,
+    PRIMARY KEY (comment_id, user_id),
     CONSTRAINT fk_interactions_user_comments FOREIGN KEY (comment_id) REFERENCES user_comments (id),
     CONSTRAINT fk_interactions_users_c FOREIGN KEY (user_id) REFERENCES users (id)
-    );
+);
 COMMENT ON TABLE user_comment_interactions IS 'Bảng trung gian lưu trữ lượt thích/không thích của người dùng cho mỗi bình luận.';
 COMMENT ON COLUMN user_comment_interactions.comment_id IS 'ID của bình luận được tương tác.';
 COMMENT ON COLUMN user_comment_interactions.user_id IS 'ID của người dùng thực hiện tương tác.';
@@ -274,39 +400,65 @@ COMMENT ON COLUMN user_comment_interactions.type IS 'Loại tương tác (LIKE h
 
 
 -- Bảng ghi nhận tương tác (like/dislike) của người dùng với bài đăng
-CREATE TABLE IF NOT EXISTS user_post_interactions (
-              post_id INTEGER            NOT NULL,
-              user_id INTEGER            NOT NULL,
-              type    interaction_type_t NOT NULL,
-              PRIMARY KEY (post_id, user_id),
+CREATE TABLE IF NOT EXISTS user_post_interactions
+(
+    post_id INTEGER            NOT NULL,
+    user_id INTEGER            NOT NULL,
+    type    interaction_type_t NOT NULL,
+    PRIMARY KEY (post_id, user_id),
     CONSTRAINT fk_interactions_posts FOREIGN KEY (post_id) REFERENCES posts (id),
     CONSTRAINT fk_interactions_users_p FOREIGN KEY (user_id) REFERENCES users (id)
-    );
+);
 COMMENT ON TABLE user_post_interactions IS 'Bảng trung gian lưu trữ lượt thích/không thích của người dùng cho mỗi bài đăng.';
 COMMENT ON COLUMN user_post_interactions.post_id IS 'ID của bài đăng được tương tác.';
 COMMENT ON COLUMN user_post_interactions.user_id IS 'ID của người dùng thực hiện tương tác.';
 COMMENT ON COLUMN user_post_interactions.type IS 'Loại tương tác (LIKE hoặc DISLIKE).';
 
+CREATE TABLE IF NOT EXISTS user_leaderboard
+(
+    user_id      INTEGER                 NOT NULL,
+    timeframe    leaderboard_timeframe_t NOT NULL,
+    period_start DATE                    NOT NULL,
+    score        INTEGER   DEFAULT 0,
+    rank         INTEGER,
+    updated_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
+    -- Khóa chính tổng hợp đảm bảo mỗi user chỉ có 1 hàng cho mỗi chu kỳ
+    PRIMARY KEY (user_id, timeframe, period_start),
+    CONSTRAINT fk_leaderboard_users FOREIGN KEY (user_id) REFERENCES users (id)
+);
+
+COMMENT ON TABLE user_leaderboard IS 'Lưu trữ điểm và thứ hạng đã tính toán cho người dùng theo tuần, tháng, và toàn thời gian.';
+COMMENT ON COLUMN user_leaderboard.user_id IS 'ID của người dùng được xếp hạng.';
+COMMENT ON COLUMN user_leaderboard.timeframe IS 'Khung thời gian xếp hạng (WEEKLY, MONTHLY, ALL_TIME).';
+COMMENT ON COLUMN user_leaderboard.period_start IS 'Ngày bắt đầu của chu kỳ tính điểm.';
+-- Ví dụ:
+--   - WEEKLY: Ngày thứ Hai của tuần (vd: '2025-10-13')
+--   - MONTHLY: Ngày đầu tiên của tháng (vd: '2025-10-01')
+--   - ALL_TIME: Một ngày cố định, vd '1970-01-01'
+COMMENT ON COLUMN user_leaderboard.score IS 'Tổng điểm tính toán được.';
+COMMENT ON COLUMN user_leaderboard.rank IS 'Thứ hạng của người dùng trong chu kỳ này.';
+COMMENT ON COLUMN user_leaderboard.updated_at IS 'Thời điểm tính toán và cập nhật hàng này lần cuối.';
 -- ================================================================================= --
 -- SECTION 4: USER-SPECIFIC DATA (History, Notifications, Notebooks)
 -- Các bảng lưu trữ dữ liệu cá nhân của người dùng như lịch sử, thông báo, sổ tay.
 -- ================================================================================= --
 
 -- Bảng thông báo
-CREATE TABLE IF NOT EXISTS notifications (
-     id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-     user_id    INTEGER NOT NULL,
-     sender_id  INTEGER,
-     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-     title      VARCHAR(255),
+CREATE TABLE IF NOT EXISTS notifications
+(
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id    INTEGER NOT NULL,
+    sender_id  INTEGER,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    title      VARCHAR(255),
     message    TEXT,
     url        VARCHAR(255),
     type       VARCHAR(100),
     status     notification_status_t,
     CONSTRAINT fk_notifications_users_receiver FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT fk_notifications_users_sender FOREIGN KEY (sender_id) REFERENCES users (id)
-    );
+);
 COMMENT ON TABLE notifications IS 'Lưu trữ thông báo gửi đến người dùng.';
 COMMENT ON COLUMN notifications.id IS 'ID định danh duy nhất cho mỗi thông báo.';
 COMMENT ON COLUMN notifications.user_id IS 'Người nhận thông báo.';
@@ -320,16 +472,17 @@ COMMENT ON COLUMN notifications.status IS 'Trạng thái của thông báo (UNRE
 
 
 -- Bảng lịch sử hoạt động
-CREATE TABLE IF NOT EXISTS activity_histories (
-          id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-          user_id       INTEGER NOT NULL,
-          activity_type activity_status_t,
-          url           VARCHAR(255),
+CREATE TABLE IF NOT EXISTS activity_histories
+(
+    id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id       INTEGER NOT NULL,
+    activity_type activity_status_t,
+    url           VARCHAR(255),
     title         VARCHAR(255),
     message       TEXT,
     created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_activity_histories_users FOREIGN KEY (user_id) REFERENCES users (id)
-    );
+);
 COMMENT ON TABLE activity_histories IS 'Ghi lại các hoạt động quan trọng của người dùng trên hệ thống.';
 COMMENT ON COLUMN activity_histories.id IS 'ID định danh duy nhất cho mỗi hoạt động.';
 COMMENT ON COLUMN activity_histories.user_id IS 'ID của người dùng thực hiện hoạt động.';
@@ -341,24 +494,25 @@ COMMENT ON COLUMN activity_histories.created_at IS 'Thời điểm hoạt độn
 
 
 -- Sổ tay từ vựng cá nhân
-CREATE TABLE IF NOT EXISTS vocabulary_notebooks (
-            id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-            part_of_speech   VARCHAR(10)  NOT NULL,
-    ipa              VARCHAR(50)  NOT NULL,
-    word             VARCHAR(255) NOT NULL,
-    meaning          TEXT         NOT NULL,
-    definition       TEXT         NOT NULL,
-    example          TEXT,
-    level            vocabulary_level_t,
-    label            content_label_t,
-    topic_id         INTEGER      NOT NULL,
-    learned_at       TIMESTAMP    NOT NULL,
-    review_at        TIMESTAMP    NOT NULL,
-    status           VARCHAR(100),
-    owner_id         INTEGER      NOT NULL,
+CREATE TABLE IF NOT EXISTS vocabulary_notebooks
+(
+    id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    part_of_speech VARCHAR(10)  NOT NULL,
+    ipa            VARCHAR(50)  NOT NULL,
+    word           VARCHAR(255) NOT NULL,
+    meaning        TEXT         NOT NULL,
+    definition     TEXT         NOT NULL,
+    example        TEXT,
+    level          vocabulary_level_t,
+    label          content_label_t,
+    topic_id       INTEGER      NOT NULL,
+    learned_at     TIMESTAMP    NOT NULL,
+    review_at      TIMESTAMP    NOT NULL,
+    status         VARCHAR(100),
+    owner_id       INTEGER      NOT NULL,
     CONSTRAINT fk_vocabulary_notebooks_topics FOREIGN KEY (topic_id) REFERENCES topics (id),
     CONSTRAINT fk_vocabulary_notebooks_users FOREIGN KEY (owner_id) REFERENCES users (id)
-    );
+);
 COMMENT ON TABLE vocabulary_notebooks IS 'Lưu trữ các từ vựng mà người dùng đã lưu vào sổ tay cá nhân.';
 COMMENT ON COLUMN vocabulary_notebooks.id IS 'ID định danh duy nhất cho mỗi từ trong sổ tay.';
 COMMENT ON COLUMN vocabulary_notebooks.part_of_speech IS 'Loại từ.';
@@ -377,18 +531,19 @@ COMMENT ON COLUMN vocabulary_notebooks.owner_id IS 'ID của người sở hữu
 
 
 -- Sổ tay ngữ pháp cá nhân
-CREATE TABLE IF NOT EXISTS grammar_notebooks (
-         id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-         name        VARCHAR(255) NOT NULL,
-    content     TEXT         NOT NULL,
-    example     TEXT,
-    label       content_label_t,
-    learned_at  TIMESTAMP    NOT NULL,
-    review_at   TIMESTAMP    NOT NULL,
-    status      VARCHAR(100),
-    owner_id    INTEGER      NOT NULL,
+CREATE TABLE IF NOT EXISTS grammar_notebooks
+(
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name       VARCHAR(255) NOT NULL,
+    content    TEXT         NOT NULL,
+    example    TEXT,
+    label      content_label_t,
+    learned_at TIMESTAMP    NOT NULL,
+    review_at  TIMESTAMP    NOT NULL,
+    status     VARCHAR(100),
+    owner_id   INTEGER      NOT NULL,
     CONSTRAINT fk_grammar_notebooks_users FOREIGN KEY (owner_id) REFERENCES users (id)
-    );
+);
 COMMENT ON TABLE grammar_notebooks IS 'Lưu trữ các điểm ngữ pháp mà người dùng đã lưu vào sổ tay cá nhân.';
 COMMENT ON COLUMN grammar_notebooks.id IS 'ID định danh duy nhất cho mỗi điểm ngữ pháp trong sổ tay.';
 COMMENT ON COLUMN grammar_notebooks.name IS 'Tên điểm ngữ pháp.';
@@ -407,15 +562,16 @@ COMMENT ON COLUMN grammar_notebooks.owner_id IS 'ID của người sở hữu s�
 -- ================================================================================= --
 
 -- Bài tập ngữ pháp
-CREATE TABLE IF NOT EXISTS grammar_exercises (
-         id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-         question      TEXT,
-         answer        TEXT,
-         explanation   TEXT,
-         question_type VARCHAR(20),
+CREATE TABLE IF NOT EXISTS grammar_exercises
+(
+    id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    question      TEXT,
+    answer        TEXT,
+    explanation   TEXT,
+    question_type VARCHAR(20),
     grammar_id    INTEGER NOT NULL,
     CONSTRAINT fk_grammar_exercises_grammars FOREIGN KEY (grammar_id) REFERENCES grammars (id)
-    );
+);
 COMMENT ON TABLE grammar_exercises IS 'Lưu trữ các câu hỏi bài tập cho từng điểm ngữ pháp.';
 COMMENT ON COLUMN grammar_exercises.id IS 'ID định danh duy nhất cho mỗi bài tập ngữ pháp.';
 COMMENT ON COLUMN grammar_exercises.question IS 'Nội dung câu hỏi.';
@@ -426,16 +582,17 @@ COMMENT ON COLUMN grammar_exercises.grammar_id IS 'Khóa ngoại tham chiếu đ
 
 
 -- Bài tập phát âm
-CREATE TABLE IF NOT EXISTS pronunciation_exercises (
-               id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-               question         TEXT,
-               audio_url        VARCHAR(255),
+CREATE TABLE IF NOT EXISTS pronunciation_exercises
+(
+    id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    question         TEXT,
+    audio_url        VARCHAR(255),
     ipa              VARCHAR(50),
     meaning          TEXT,
     type             pronunciation_exercise_type_t,
     pronunciation_id INTEGER NOT NULL,
     CONSTRAINT fk_pronunciation_exercises_pronunciations FOREIGN KEY (pronunciation_id) REFERENCES pronunciations (id)
-    );
+);
 COMMENT ON TABLE pronunciation_exercises IS 'Lưu trữ các bài tập liên quan đến phát âm.';
 COMMENT ON COLUMN pronunciation_exercises.id IS 'ID định danh duy nhất cho mỗi bài tập phát âm.';
 COMMENT ON COLUMN pronunciation_exercises.question IS 'Nội dung câu hỏi (ví dụ: "Chọn từ có phát âm khác").';
@@ -447,9 +604,10 @@ COMMENT ON COLUMN pronunciation_exercises.pronunciation_id IS 'Khóa ngoại tha
 
 
 -- Bài tập nghe
-CREATE TABLE IF NOT EXISTS listening_exercises (
-           id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-           audio_url  VARCHAR(255),
+CREATE TABLE IF NOT EXISTS listening_exercises
+(
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    audio_url  VARCHAR(255),
     transcript TEXT,
     question1  TEXT,
     answer1    TEXT,
@@ -457,7 +615,7 @@ CREATE TABLE IF NOT EXISTS listening_exercises (
     answer2    TEXT,
     question3  TEXT,
     answer3    TEXT
-    );
+);
 COMMENT ON TABLE listening_exercises IS 'Lưu các bài tập nghe ngắn, độc lập.';
 COMMENT ON COLUMN listening_exercises.id IS 'ID định danh duy nhất cho mỗi bài tập nghe.';
 COMMENT ON COLUMN listening_exercises.audio_url IS 'URL đến file âm thanh của bài nghe.';
@@ -471,17 +629,18 @@ COMMENT ON COLUMN listening_exercises.answer3 IS 'Đáp án cho câu hỏi số 
 
 
 -- Lịch sử học từ vựng
-CREATE TABLE IF NOT EXISTS learn_vocabulary_histories (
-                  id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                  learner_id    INTEGER   NOT NULL,
-                  learned_at    TIMESTAMP NOT NULL,
-                  review_at     TIMESTAMP,
-                  status        VARCHAR(255),
+CREATE TABLE IF NOT EXISTS learn_vocabulary_histories
+(
+    id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    learner_id    INTEGER   NOT NULL,
+    learned_at    TIMESTAMP NOT NULL,
+    review_at     TIMESTAMP,
+    status        VARCHAR(255),
     learn_type    learning_type_t,
     vocabulary_id INTEGER,
     CONSTRAINT fk_learn_vocab_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_learn_vocab_histories_vocabularies FOREIGN KEY (vocabulary_id) REFERENCES vocabularies (id)
-    );
+);
 COMMENT ON TABLE learn_vocabulary_histories IS 'Lưu lại lịch sử học từ vựng của người dùng.';
 COMMENT ON COLUMN learn_vocabulary_histories.id IS 'ID định danh duy nhất cho mỗi lượt học.';
 COMMENT ON COLUMN learn_vocabulary_histories.learner_id IS 'ID của người học.';
@@ -493,17 +652,18 @@ COMMENT ON COLUMN learn_vocabulary_histories.vocabulary_id IS 'ID của từ v�
 
 
 -- Lịch sử học ngữ pháp
-CREATE TABLE IF NOT EXISTS learn_grammar_histories (
-               id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-               learner_id  INTEGER   NOT NULL,
-               learned_at  TIMESTAMP NOT NULL,
-               review_at   TIMESTAMP,
-               status      VARCHAR(255),
-    learn_type  learning_type_t,
-    grammar_id  INTEGER,
+CREATE TABLE IF NOT EXISTS learn_grammar_histories
+(
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    learner_id INTEGER   NOT NULL,
+    learned_at TIMESTAMP NOT NULL,
+    review_at  TIMESTAMP,
+    status     VARCHAR(255),
+    learn_type learning_type_t,
+    grammar_id INTEGER,
     CONSTRAINT fk_learn_grammar_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_learn_grammar_histories_grammars FOREIGN KEY (grammar_id) REFERENCES grammars (id)
-    );
+);
 COMMENT ON TABLE learn_grammar_histories IS 'Lưu lại lịch sử học ngữ pháp của người dùng.';
 COMMENT ON COLUMN learn_grammar_histories.id IS 'ID định danh duy nhất cho mỗi lượt học.';
 COMMENT ON COLUMN learn_grammar_histories.learner_id IS 'ID của người học.';
@@ -515,7 +675,8 @@ COMMENT ON COLUMN learn_grammar_histories.grammar_id IS 'ID của điểm ngữ 
 
 
 -- Lịch sử học phát âm
-CREATE TABLE IF NOT EXISTS learn_pronunciation_histories (
+CREATE TABLE IF NOT EXISTS learn_pronunciation_histories
+(
     id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     learner_id       INTEGER   NOT NULL,
     learned_at       TIMESTAMP NOT NULL,
@@ -525,7 +686,7 @@ CREATE TABLE IF NOT EXISTS learn_pronunciation_histories (
     pronunciation_id INTEGER,
     CONSTRAINT fk_learn_pron_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_learn_pron_histories_pronunciations FOREIGN KEY (pronunciation_id) REFERENCES pronunciations (id)
-    );
+);
 COMMENT ON TABLE learn_pronunciation_histories IS 'Lưu lại lịch sử học phát âm của người dùng.';
 COMMENT ON COLUMN learn_pronunciation_histories.id IS 'ID định danh duy nhất cho mỗi lượt học.';
 COMMENT ON COLUMN learn_pronunciation_histories.learner_id IS 'ID của người học.';
@@ -537,14 +698,15 @@ COMMENT ON COLUMN learn_pronunciation_histories.pronunciation_id IS 'ID của b�
 
 
 -- Lịch sử làm bài tập nghe
-CREATE TABLE IF NOT EXISTS listening_exercise_histories (
-    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    learner_id  INTEGER   NOT NULL,
-    learned_at  TIMESTAMP NOT NULL,
-    review_at   TIMESTAMP,
-    status      VARCHAR(255),
+CREATE TABLE IF NOT EXISTS listening_exercise_histories
+(
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    learner_id INTEGER   NOT NULL,
+    learned_at TIMESTAMP NOT NULL,
+    review_at  TIMESTAMP,
+    status     VARCHAR(255),
     CONSTRAINT fk_listening_ex_histories_users FOREIGN KEY (learner_id) REFERENCES users (id)
-    );
+);
 COMMENT ON TABLE listening_exercise_histories IS 'Lưu lại lịch sử làm bài tập nghe của người dùng.';
 COMMENT ON COLUMN listening_exercise_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài.';
 COMMENT ON COLUMN listening_exercise_histories.learner_id IS 'ID của người làm bài.';
@@ -554,17 +716,18 @@ COMMENT ON COLUMN listening_exercise_histories.status IS 'Trạng thái của l�
 
 
 -- Lịch sử làm bài tập ngữ pháp
-CREATE TABLE IF NOT EXISTS grammar_exercise_histories (
-    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    learner_id  INTEGER   NOT NULL,
-    learned_at  TIMESTAMP NOT NULL,
-    review_at   TIMESTAMP,
-    status      VARCHAR(255),
-    hist_type   VARCHAR(2),
-    grammar_id  INTEGER,
+CREATE TABLE IF NOT EXISTS grammar_exercise_histories
+(
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    learner_id INTEGER   NOT NULL,
+    learned_at TIMESTAMP NOT NULL,
+    review_at  TIMESTAMP,
+    status     VARCHAR(255),
+    hist_type  VARCHAR(2),
+    grammar_id INTEGER,
     CONSTRAINT fk_grammar_ex_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_grammar_ex_histories_grammars FOREIGN KEY (grammar_id) REFERENCES grammars (id)
-    );
+);
 COMMENT ON TABLE grammar_exercise_histories IS 'Lưu lại lịch sử làm bài tập ngữ pháp của người dùng.';
 COMMENT ON COLUMN grammar_exercise_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài.';
 COMMENT ON COLUMN grammar_exercise_histories.learner_id IS 'ID của người làm bài.';
@@ -576,7 +739,8 @@ COMMENT ON COLUMN grammar_exercise_histories.grammar_id IS 'ID của điểm ng�
 
 
 -- Lịch sử làm bài tập phát âm
-CREATE TABLE IF NOT EXISTS pronunciation_exercise_histories (
+CREATE TABLE IF NOT EXISTS pronunciation_exercise_histories
+(
     id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     learner_id       INTEGER   NOT NULL,
     learned_at       TIMESTAMP NOT NULL,
@@ -586,7 +750,7 @@ CREATE TABLE IF NOT EXISTS pronunciation_exercise_histories (
     pronunciation_id INTEGER,
     CONSTRAINT fk_pron_ex_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_pron_ex_histories_pronunciations FOREIGN KEY (pronunciation_id) REFERENCES pronunciations (id)
-    );
+);
 COMMENT ON TABLE pronunciation_exercise_histories IS 'Lưu lại lịch sử làm bài tập phát âm của người dùng.';
 COMMENT ON COLUMN pronunciation_exercise_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài.';
 COMMENT ON COLUMN pronunciation_exercise_histories.learner_id IS 'ID của người làm bài.';
@@ -603,7 +767,8 @@ COMMENT ON COLUMN pronunciation_exercise_histories.pronunciation_id IS 'ID của
 -- ================================================================================= --
 
 -- Một section trong bài thi VSTEP (Listening, Reading, Writing, Speaking)
-CREATE TABLE IF NOT EXISTS vstep_sections (
+CREATE TABLE IF NOT EXISTS vstep_sections
+(
     id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     duration_minutes INTEGER NOT NULL,
     name             VARCHAR(255),
@@ -611,7 +776,7 @@ CREATE TABLE IF NOT EXISTS vstep_sections (
     skill            test_part_skill_t,
     test_id          INTEGER NOT NULL,
     CONSTRAINT fk_vstep_sections_tests FOREIGN KEY (test_id) REFERENCES tests (id)
-    );
+);
 COMMENT ON TABLE vstep_sections IS 'Định nghĩa một phần thi (kỹ năng) trong một đề VSTEP.';
 COMMENT ON COLUMN vstep_sections.id IS 'ID định danh duy nhất cho mỗi phần thi.';
 COMMENT ON COLUMN vstep_sections.duration_minutes IS 'Thời gian làm bài cho phần này (tính bằng phút).';
@@ -622,7 +787,8 @@ COMMENT ON COLUMN vstep_sections.test_id IS 'ID của đề thi VSTEP chứa ph�
 
 
 -- Chi tiết một phần thi Nói (Speaking) của VSTEP
-CREATE TABLE IF NOT EXISTS vstep_speaking_parts (
+CREATE TABLE IF NOT EXISTS vstep_speaking_parts
+(
     id                INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     part_number       VARCHAR(10),
     name              VARCHAR(255),
@@ -633,7 +799,7 @@ CREATE TABLE IF NOT EXISTS vstep_speaking_parts (
     section_id        INTEGER NOT NULL,
     CONSTRAINT fk_vstep_speaking_parts_sections FOREIGN KEY (section_id) REFERENCES vstep_sections (id),
     CONSTRAINT fk_vstep_speaking_parts_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
-    );
+);
 COMMENT ON TABLE vstep_speaking_parts IS 'Lưu trữ cấu trúc chi tiết cho một phần trong bài thi Nói VSTEP.';
 COMMENT ON COLUMN vstep_speaking_parts.id IS 'ID định danh duy nhất.';
 COMMENT ON COLUMN vstep_speaking_parts.part_number IS 'Số thứ tự của phần (ví dụ: "Part 1", "Part 2").';
@@ -646,16 +812,17 @@ COMMENT ON COLUMN vstep_speaking_parts.section_id IS 'ID của section Nói ch�
 
 
 -- Chi tiết một phần thi Viết (Writing) của VSTEP
-CREATE TABLE IF NOT EXISTS vstep_writing_parts (
-           id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-           part_number VARCHAR(10),
+CREATE TABLE IF NOT EXISTS vstep_writing_parts
+(
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    part_number VARCHAR(10),
     description TEXT,
     sample      TEXT,
     topic_id    INTEGER NOT NULL,
     section_id  INTEGER NOT NULL,
     CONSTRAINT fk_vstep_writing_parts_sections FOREIGN KEY (section_id) REFERENCES vstep_sections (id),
     CONSTRAINT fk_vstep_writing_parts_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
-    );
+);
 COMMENT ON TABLE vstep_writing_parts IS 'Lưu trữ cấu trúc chi tiết cho một phần trong bài thi Viết VSTEP.';
 COMMENT ON COLUMN vstep_writing_parts.id IS 'ID định danh duy nhất.';
 COMMENT ON COLUMN vstep_writing_parts.part_number IS 'Số thứ tự của phần (ví dụ: "Task 1").';
@@ -666,14 +833,15 @@ COMMENT ON COLUMN vstep_writing_parts.section_id IS 'ID của section Viết ch�
 
 
 -- Chi tiết một phần thi Đọc (Reading) của VSTEP
-CREATE TABLE IF NOT EXISTS vstep_reading_parts (
-           id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-           part_number VARCHAR(10),
+CREATE TABLE IF NOT EXISTS vstep_reading_parts
+(
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    part_number VARCHAR(10),
     topic       VARCHAR(255) NOT NULL,
     passage     TEXT         NOT NULL,
     section_id  INTEGER      NOT NULL,
     CONSTRAINT fk_vstep_reading_parts_sections FOREIGN KEY (section_id) REFERENCES vstep_sections (id)
-    );
+);
 COMMENT ON TABLE vstep_reading_parts IS 'Lưu trữ cấu trúc chi tiết cho một phần trong bài thi Đọc VSTEP.';
 COMMENT ON COLUMN vstep_reading_parts.id IS 'ID định danh duy nhất.';
 COMMENT ON COLUMN vstep_reading_parts.part_number IS 'Số thứ tự của phần (ví dụ: "Passage 1").';
@@ -683,9 +851,10 @@ COMMENT ON COLUMN vstep_reading_parts.section_id IS 'ID của section Đọc ch�
 
 
 -- Chi tiết một phần thi Nghe (Listening) của VSTEP
-CREATE TABLE IF NOT EXISTS vstep_listening_parts (
-             id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-             audio_url   VARCHAR(255),
+CREATE TABLE IF NOT EXISTS vstep_listening_parts
+(
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    audio_url   VARCHAR(255),
     transcript  TEXT,
     part_number VARCHAR(10),
     topic1      VARCHAR(255),
@@ -693,7 +862,7 @@ CREATE TABLE IF NOT EXISTS vstep_listening_parts (
     topic3      VARCHAR(255),
     section_id  INTEGER NOT NULL,
     CONSTRAINT fk_vstep_listening_parts_sections FOREIGN KEY (section_id) REFERENCES vstep_sections (id)
-    );
+);
 COMMENT ON TABLE vstep_listening_parts IS 'Lưu trữ cấu trúc chi tiết cho một phần trong bài thi Nghe VSTEP.';
 COMMENT ON COLUMN vstep_listening_parts.id IS 'ID định danh duy nhất.';
 COMMENT ON COLUMN vstep_listening_parts.audio_url IS 'URL đến file âm thanh của bài nghe.';
@@ -706,10 +875,11 @@ COMMENT ON COLUMN vstep_listening_parts.section_id IS 'ID của section Nghe ch�
 
 
 -- Bảng câu hỏi trắc nghiệm (Multiple Choice Questions) cho VSTEP
-CREATE TABLE IF NOT EXISTS multiple_choice_questions (
-                 id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                 question        TEXT          NOT NULL,
-                 option_a        VARCHAR(1000) NOT NULL,
+CREATE TABLE IF NOT EXISTS multiple_choice_questions
+(
+    id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    question        TEXT          NOT NULL,
+    option_a        VARCHAR(1000) NOT NULL,
     option_b        VARCHAR(1000) NOT NULL,
     option_c        VARCHAR(1000) NOT NULL,
     option_d        VARCHAR(1000) NOT NULL,
@@ -720,7 +890,7 @@ CREATE TABLE IF NOT EXISTS multiple_choice_questions (
     topic_id        INTEGER,
     part_id         INTEGER       NOT NULL,
     CONSTRAINT fk_mcq_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
-    );
+);
 COMMENT ON TABLE multiple_choice_questions IS 'Lưu trữ các câu hỏi trắc nghiệm cho phần Nghe và Đọc của VSTEP.';
 COMMENT ON COLUMN multiple_choice_questions.id IS 'ID định danh duy nhất cho mỗi câu hỏi.';
 COMMENT ON COLUMN multiple_choice_questions.question IS 'Nội dung câu hỏi.';
@@ -737,57 +907,70 @@ COMMENT ON COLUMN multiple_choice_questions.part_id IS 'ID của phần thi (vst
 
 
 -- Lịch sử làm một phần thi VSTEP của người dùng
-CREATE TABLE IF NOT EXISTS vstep_part_histories (
-            id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-            start_time TIMESTAMP,
-            end_time   TIMESTAMP,
-            score      NUMERIC(5, 2),
+CREATE TABLE IF NOT EXISTS vstep_section_histories
+(
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    start_time TIMESTAMP,
+    end_time   TIMESTAMP,
+    score      NUMERIC(5, 2),
+    review     TEXT,
     status     test_status_t,
     user_id    INTEGER,
     section_id INTEGER,
-    CONSTRAINT fk_vstep_part_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
-    CONSTRAINT fk_vstep_part_histories_sections FOREIGN KEY (section_id) REFERENCES vstep_sections (id)
-    );
-COMMENT ON TABLE vstep_part_histories IS 'Lưu lại lịch sử các lần làm một phần thi VSTEP của người dùng.';
-COMMENT ON COLUMN vstep_part_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài.';
-COMMENT ON COLUMN vstep_part_histories.start_time IS 'Thời điểm bắt đầu làm bài.';
-COMMENT ON COLUMN vstep_part_histories.end_time IS 'Thời điểm kết thúc/nộp bài.';
-COMMENT ON COLUMN vstep_part_histories.score IS 'Điểm số đạt được.';
-COMMENT ON COLUMN vstep_part_histories.status IS 'Trạng thái bài làm (Đang làm, Đã hoàn thành, Đã hủy).';
-COMMENT ON COLUMN vstep_part_histories.user_id IS 'ID của người làm bài.';
-COMMENT ON COLUMN vstep_part_histories.section_id IS 'ID của phần thi VSTEP đã làm.';
+    CONSTRAINT fk_vstep_section_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_vstep_section_histories_sections FOREIGN KEY (section_id) REFERENCES vstep_sections (id)
+);
+COMMENT ON TABLE vstep_section_histories IS 'Lưu lại lịch sử các lần làm một phần thi VSTEP của người dùng.';
+COMMENT ON COLUMN vstep_section_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài.';
+COMMENT ON COLUMN vstep_section_histories.start_time IS 'Thời điểm bắt đầu làm bài.';
+COMMENT ON COLUMN vstep_section_histories.end_time IS 'Thời điểm kết thúc/nộp bài.';
+COMMENT ON COLUMN vstep_section_histories.score IS 'Điểm số đạt được.';
+COMMENT ON COLUMN vstep_section_histories.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
+COMMENT ON COLUMN vstep_section_histories.status IS 'Trạng thái bài làm (Đang làm, Đã hoàn thành, Đã hủy).';
+COMMENT ON COLUMN vstep_section_histories.user_id IS 'ID của người làm bài.';
+COMMENT ON COLUMN vstep_section_histories.section_id IS 'ID của phần thi VSTEP đã làm.';
 
 
 -- Câu trả lời của người dùng cho một phần thi VSTEP
-CREATE TABLE IF NOT EXISTS user_vstep_part_answers (
-               id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-               answer          TEXT,
-               part_history_id INTEGER NOT NULL,
-               CONSTRAINT fk_user_answers_vstep_part_histories FOREIGN KEY (part_history_id) REFERENCES vstep_part_histories (id)
-    );
+CREATE TABLE IF NOT EXISTS user_vstep_part_answers
+(
+    id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    answer          TEXT,
+    score           NUMERIC(5, 2),
+    review          TEXT,
+    type            test_part_skill_t,
+    part_history_id INTEGER NOT NULL,
+    CONSTRAINT fk_user_answers_vstep_section_histories FOREIGN KEY (part_history_id) REFERENCES vstep_section_histories (id)
+);
 COMMENT ON TABLE user_vstep_part_answers IS 'Lưu các câu trả lời chi tiết của người dùng cho một lượt làm bài thi VSTEP.';
 COMMENT ON COLUMN user_vstep_part_answers.id IS 'ID định danh duy nhất cho mỗi câu trả lời.';
 COMMENT ON COLUMN user_vstep_part_answers.answer IS 'Nội dung câu trả lời của người dùng (có thể là JSON, text,...).';
+COMMENT ON COLUMN user_vstep_part_answers.score IS 'Kết quả đạt được với câu trả lời này(thang điểm 10).';
+COMMENT ON COLUMN user_vstep_part_answers.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
+COMMENT ON COLUMN user_vstep_part_answers.type IS 'Part này thuộc phần kỹ năng nào (S, L, R, W).';
 COMMENT ON COLUMN user_vstep_part_answers.part_history_id IS 'ID của lượt làm bài mà câu trả lời này thuộc về.';
 
 
 -- Lịch sử làm một bài thi VSTEP đầy đủ
-CREATE TABLE IF NOT EXISTS full_test_histories (
-           id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-           start_time TIMESTAMP,
-           end_time   TIMESTAMP,
-           score      NUMERIC,
-           status     test_status_t,
-           user_id    INTEGER,
-           test_id    INTEGER,
-           CONSTRAINT fk_full_test_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
+CREATE TABLE IF NOT EXISTS full_test_histories
+(
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    start_time TIMESTAMP,
+    end_time   TIMESTAMP,
+    score      NUMERIC,
+    review     TEXT,
+    status     test_status_t,
+    user_id    INTEGER,
+    test_id    INTEGER,
+    CONSTRAINT fk_full_test_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT fk_full_test_histories_tests FOREIGN KEY (test_id) REFERENCES tests (id)
-    );
+);
 COMMENT ON TABLE full_test_histories IS 'Lưu lại lịch sử làm một bài thi VSTEP đầy đủ của người dùng.';
 COMMENT ON COLUMN full_test_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài thi đầy đủ.';
 COMMENT ON COLUMN full_test_histories.start_time IS 'Thời điểm bắt đầu.';
 COMMENT ON COLUMN full_test_histories.end_time IS 'Thời điểm kết thúc.';
 COMMENT ON COLUMN full_test_histories.score IS 'Tổng điểm của bài thi.';
+COMMENT ON COLUMN full_test_histories.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
 COMMENT ON COLUMN full_test_histories.status IS 'Trạng thái bài thi.';
 COMMENT ON COLUMN full_test_histories.user_id IS 'ID của người làm bài.';
 COMMENT ON COLUMN full_test_histories.test_id IS 'ID của đề thi đã làm.';
@@ -799,16 +982,17 @@ COMMENT ON COLUMN full_test_histories.test_id IS 'ID của đề thi đã làm.'
 -- ================================================================================= --
 
 -- Một section trong bài thi Flyer
-CREATE TABLE IF NOT EXISTS flyer_sections (
-      id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-      part_number      VARCHAR(10),
+CREATE TABLE IF NOT EXISTS flyer_sections
+(
+    id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    part_number      VARCHAR(10),
     duration_minutes INTEGER NOT NULL,
     name             VARCHAR(255),
     attempt_count    INTEGER DEFAULT 0,
     skill            test_part_skill_t,
     test_id          INTEGER,
     CONSTRAINT fk_flyer_sections_tests FOREIGN KEY (test_id) REFERENCES tests (id)
-    );
+);
 COMMENT ON TABLE flyer_sections IS 'Định nghĩa một phần thi trong một đề Flyer.';
 COMMENT ON COLUMN flyer_sections.id IS 'ID định danh duy nhất cho mỗi phần thi Flyer.';
 COMMENT ON COLUMN flyer_sections.part_number IS 'Số thứ tự của phần thi (ví dụ "Part 1").';
@@ -820,13 +1004,14 @@ COMMENT ON COLUMN flyer_sections.test_id IS 'ID của đề thi Flyer chứa ph�
 
 
 -- Chi tiết phần Đọc & Viết của Flyer
-CREATE TABLE IF NOT EXISTS flyer_reading_writing_parts (
+CREATE TABLE IF NOT EXISTS flyer_reading_writing_parts
+(
     id       INTEGER PRIMARY KEY,
     content  TEXT,
     topic_id INTEGER NOT NULL,
     CONSTRAINT fk_flyer_rw_parts_sections FOREIGN KEY (id) REFERENCES flyer_sections (id),
     CONSTRAINT fk_flyer_rw_parts_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
-    );
+);
 COMMENT ON TABLE flyer_reading_writing_parts IS 'Lưu trữ nội dung chi tiết (1-1) cho một phần của phần thi Đọc & Viết của Flyer.';
 COMMENT ON COLUMN flyer_reading_writing_parts.id IS 'ID tham chiếu đến flyer_sections (quan hệ 1-1).';
 COMMENT ON COLUMN flyer_reading_writing_parts.content IS 'Nội dung văn bản, câu chuyện hoặc mô tả cho phần thi.';
@@ -834,13 +1019,14 @@ COMMENT ON COLUMN flyer_reading_writing_parts.topic_id IS 'Chủ đề chính c�
 
 
 -- Chi tiết phần Nghe của Flyer
-CREATE TABLE IF NOT EXISTS flyer_listening_parts (
-             id         INTEGER PRIMARY KEY,
-             audio_url  VARCHAR(255),
+CREATE TABLE IF NOT EXISTS flyer_listening_parts
+(
+    id         INTEGER PRIMARY KEY,
+    audio_url  VARCHAR(255),
     transcript TEXT,
     image_url  VARCHAR(255),
     CONSTRAINT fk_flyer_listening_parts_sections FOREIGN KEY (id) REFERENCES flyer_sections (id)
-    );
+);
 COMMENT ON TABLE flyer_listening_parts IS 'Lưu trữ nội dung chi tiết (1-1) cho một phần của phần thi Nghe của Flyer.';
 COMMENT ON COLUMN flyer_listening_parts.id IS 'ID tham chiếu đến flyer_sections (quan hệ 1-1).';
 COMMENT ON COLUMN flyer_listening_parts.audio_url IS 'URL đến file âm thanh của bài nghe.';
@@ -849,19 +1035,20 @@ COMMENT ON COLUMN flyer_listening_parts.image_url IS 'URL đến hình ảnh li�
 
 
 -- Bảng câu hỏi cho bài thi Flyer
-CREATE TABLE IF NOT EXISTS flyer_questions (
-       id                INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-       question_text     TEXT    NOT NULL,
-       explanation       TEXT,
-       image_url         VARCHAR(255),
-    question_number   INTEGER NOT NULL,
-    topic_id          INTEGER,
-    type              flyer_question_type_t,
-    part_id           INTEGER NOT NULL,
+CREATE TABLE IF NOT EXISTS flyer_questions
+(
+    id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    question_text   TEXT    NOT NULL,
+    explanation     TEXT,
+    image_url       VARCHAR(255),
+    question_number INTEGER NOT NULL,
+    topic_id        INTEGER,
+    type            flyer_question_type_t,
+    part_id         INTEGER NOT NULL,
     CONSTRAINT uq_flyer_question_type_part UNIQUE (type, part_id),
     CONSTRAINT fk_flyer_questions_topics FOREIGN KEY (topic_id) REFERENCES topics (id),
     CONSTRAINT fk_flyer_questions_sections FOREIGN KEY (part_id) REFERENCES flyer_sections (id)
-    );
+);
 COMMENT ON TABLE flyer_questions IS 'Lưu trữ các câu hỏi cho các phần thi của Flyer.';
 COMMENT ON COLUMN flyer_questions.id IS 'ID định danh duy nhất cho mỗi câu hỏi.';
 COMMENT ON COLUMN flyer_questions.question_text IS 'Nội dung của câu hỏi.';
@@ -874,14 +1061,15 @@ COMMENT ON COLUMN flyer_questions.part_id IS 'ID của phần thi (flyer_section
 
 
 -- Bảng các câu trả lời/lựa chọn cho câu hỏi Flyer
-CREATE TABLE IF NOT EXISTS flyer_part_answers (
-          id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-          image_url   VARCHAR(255),
+CREATE TABLE IF NOT EXISTS flyer_part_answers
+(
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    image_url   VARCHAR(255),
     part_id     INTEGER NOT NULL,
     question_id INTEGER,
     CONSTRAINT fk_flyer_part_answers_questions FOREIGN KEY (question_id) REFERENCES flyer_questions (id),
     CONSTRAINT fk_flyer_part_answers_sections FOREIGN KEY (part_id) REFERENCES flyer_sections (id)
-    );
+);
 COMMENT ON TABLE flyer_part_answers IS 'Lưu trữ các lựa chọn trả lời, thường là hình ảnh, cho các câu hỏi Flyer.';
 COMMENT ON COLUMN flyer_part_answers.id IS 'ID định danh duy nhất.';
 COMMENT ON COLUMN flyer_part_answers.image_url IS 'URL hình ảnh của một lựa chọn trả lời.';
@@ -890,17 +1078,18 @@ COMMENT ON COLUMN flyer_part_answers.question_id IS 'ID của câu hỏi mà l�
 
 
 -- Lịch sử làm một phần thi Flyer
-CREATE TABLE IF NOT EXISTS flyer_section_histories (
-               id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-               start_time TIMESTAMP,
-               end_time   TIMESTAMP,
-               score      NUMERIC,
-               status     VARCHAR(10),
+CREATE TABLE IF NOT EXISTS flyer_section_histories
+(
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    start_time TIMESTAMP,
+    end_time   TIMESTAMP,
+    score      NUMERIC,
+    status     VARCHAR(10),
     user_id    INTEGER,
     part_id    INTEGER,
     CONSTRAINT fk_flyer_section_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT fk_flyer_section_histories_sections FOREIGN KEY (part_id) REFERENCES flyer_sections (id)
-    );
+);
 COMMENT ON TABLE flyer_section_histories IS 'Lưu lại lịch sử làm các phần thi Flyer của người dùng.';
 COMMENT ON COLUMN flyer_section_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài.';
 COMMENT ON COLUMN flyer_section_histories.start_time IS 'Thời điểm bắt đầu làm bài.';
@@ -912,12 +1101,13 @@ COMMENT ON COLUMN flyer_section_histories.part_id IS 'ID của phần thi Flyer 
 
 
 -- Câu trả lời của người dùng cho một phần thi Flyer
-CREATE TABLE IF NOT EXISTS user_flyer_section_answers (
-                  id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                  answer          TEXT,
-                  part_history_id INTEGER NOT NULL,
-                  CONSTRAINT fk_user_answers_flyer_section_histories FOREIGN KEY (part_history_id) REFERENCES flyer_section_histories (id)
-    );
+CREATE TABLE IF NOT EXISTS user_flyer_section_answers
+(
+    id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    answer          TEXT,
+    part_history_id INTEGER NOT NULL,
+    CONSTRAINT fk_user_answers_flyer_section_histories FOREIGN KEY (part_history_id) REFERENCES flyer_section_histories (id)
+);
 COMMENT ON TABLE user_flyer_section_answers IS 'Lưu các câu trả lời chi tiết của người dùng cho một lượt làm bài thi Flyer.';
 COMMENT ON COLUMN user_flyer_section_answers.id IS 'ID định danh duy nhất cho mỗi câu trả lời.';
 COMMENT ON COLUMN user_flyer_section_answers.answer IS 'Nội dung câu trả lời của người dùng.';

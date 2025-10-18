@@ -275,7 +275,40 @@ $$
         INSERT INTO user_comment_interactions(comment_id, user_id, type) VALUES (comment_5_10_id, 8, 'LIKE');
         INSERT INTO user_comment_interactions(comment_id, user_id, type) VALUES (comment_5_10_id, 1, 'LIKE');
 
+        -- SECTION 7: RANKING
+        -----------------------------------------------------------------------------------
+        INSERT INTO user_leaderboard
+            (user_id, timeframe, period_start, score, rank, updated_at)
+        VALUES
+            --
+            -- Bảng xếp hạng "Từ đầu" (ALL_TIME)
+            -- (period_start được cố định là '1970-01-01' để đại diện)
+            --
+            (3, 'ALL_TIME', '1970-01-01', 5080, 1, CURRENT_TIMESTAMP),
+            (1, 'ALL_TIME', '1970-01-01', 4520, 2, CURRENT_TIMESTAMP),
+            (5, 'ALL_TIME', '1970-01-01', 3100, 3, CURRENT_TIMESTAMP),
+            (2, 'ALL_TIME', '1970-01-01', 2800, 4, CURRENT_TIMESTAMP),
+            (4, 'ALL_TIME', '1970-01-01', 1500, 5, CURRENT_TIMESTAMP),
 
+            --
+            -- Bảng xếp hạng "Tháng này" (MONTHLY)
+            -- (period_start là ngày đầu tiên của tháng 10/2025)
+            --
+            (1, 'MONTHLY', '2025-10-01', 750, 1, CURRENT_TIMESTAMP),
+            (3, 'MONTHLY', '2025-10-01', 680, 2, CURRENT_TIMESTAMP),
+            (2, 'MONTHLY', '2025-10-01', 500, 3, CURRENT_TIMESTAMP),
+            (5, 'MONTHLY', '2025-10-01', 410, 4, CURRENT_TIMESTAMP),
+            (4, 'MONTHLY', '2025-10-01', 220, 5, CURRENT_TIMESTAMP),
+
+            --
+            -- Bảng xếp hạng "Tuần này" (WEEKLY)
+            -- (period_start là ngày Thứ Hai của tuần này, 13/10/2025)
+            --
+            (5, 'WEEKLY', '2025-10-13', 150, 1, CURRENT_TIMESTAMP),
+            (1, 'WEEKLY', '2025-10-13', 125, 2, CURRENT_TIMESTAMP),
+            (2, 'WEEKLY', '2025-10-13', 90, 3, CURRENT_TIMESTAMP),
+            (3, 'WEEKLY', '2025-10-13', 70, 4, CURRENT_TIMESTAMP),
+            (4, 'WEEKLY', '2025-10-13', 30, 5, CURRENT_TIMESTAMP);
         RAISE NOTICE 'Enhanced sample forum data insertion completed successfully!';
     END
 $$;
