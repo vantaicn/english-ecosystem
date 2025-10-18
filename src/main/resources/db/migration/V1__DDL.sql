@@ -130,6 +130,13 @@ $$
         END IF;
     END
 $$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'leaderboard_timeframe_t') THEN CREATE TYPE leaderboard_timeframe_t AS ENUM ('WEEKLY', 'MONTHLY', 'ALL_TIME');
+        END IF;
+    END
+$$;
 
 
 -- ================================================================================= --
@@ -407,7 +414,31 @@ COMMENT ON COLUMN user_post_interactions.post_id IS 'ID của bài đăng đư�
 COMMENT ON COLUMN user_post_interactions.user_id IS 'ID của người dùng thực hiện tương tác.';
 COMMENT ON COLUMN user_post_interactions.type IS 'Loại tương tác (LIKE hoặc DISLIKE).';
 
+CREATE TABLE IF NOT EXISTS user_leaderboard
+(
+    user_id      INTEGER                 NOT NULL,
+    timeframe    leaderboard_timeframe_t NOT NULL,
+    period_start DATE                    NOT NULL,
+    score        INTEGER   DEFAULT 0,
+    rank         INTEGER,
+    updated_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
+    -- Khóa chính tổng hợp đảm bảo mỗi user chỉ có 1 hàng cho mỗi chu kỳ
+    PRIMARY KEY (user_id, timeframe, period_start),
+    CONSTRAINT fk_leaderboard_users FOREIGN KEY (user_id) REFERENCES users (id)
+);
+
+COMMENT ON TABLE user_leaderboard IS 'Lưu trữ điểm và thứ hạng đã tính toán cho người dùng theo tuần, tháng, và toàn thời gian.';
+COMMENT ON COLUMN user_leaderboard.user_id IS 'ID của người dùng được xếp hạng.';
+COMMENT ON COLUMN user_leaderboard.timeframe IS 'Khung thời gian xếp hạng (WEEKLY, MONTHLY, ALL_TIME).';
+COMMENT ON COLUMN user_leaderboard.period_start IS 'Ngày bắt đầu của chu kỳ tính điểm.';
+-- Ví dụ:
+--   - WEEKLY: Ngày thứ Hai của tuần (vd: '2025-10-13')
+--   - MONTHLY: Ngày đầu tiên của tháng (vd: '2025-10-01')
+--   - ALL_TIME: Một ngày cố định, vd '1970-01-01'
+COMMENT ON COLUMN user_leaderboard.score IS 'Tổng điểm tính toán được.';
+COMMENT ON COLUMN user_leaderboard.rank IS 'Thứ hạng của người dùng trong chu kỳ này.';
+COMMENT ON COLUMN user_leaderboard.updated_at IS 'Thời điểm tính toán và cập nhật hàng này lần cuối.';
 -- ================================================================================= --
 -- SECTION 4: USER-SPECIFIC DATA (History, Notifications, Notebooks)
 -- Các bảng lưu trữ dữ liệu cá nhân của người dùng như lịch sử, thông báo, sổ tay.
