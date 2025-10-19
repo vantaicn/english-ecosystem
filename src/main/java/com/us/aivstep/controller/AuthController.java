@@ -1,5 +1,9 @@
 package com.us.aivstep.controller;
 
+import static com.us.aivstep.constant.Message.LOGIN_SUCCESS;
+import static com.us.aivstep.constant.Message.REGISTER_SUCCESS;
+import static com.us.aivstep.constant.Message.TOKEN_REFRESH_SUCCESS;
+
 import com.us.aivstep.dto.auth.LoginRequest;
 import com.us.aivstep.dto.auth.RefreshTokenRequest;
 import com.us.aivstep.dto.auth.RegisterRequest;
@@ -23,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/api/v1/auth")
 @Tag(name = "Authentication", description = "APIs for user registration, login and token refresh")
 public class AuthController {
     private final AuthService authService;
@@ -53,7 +57,7 @@ public class AuthController {
         Map<String, Object> response = new HashMap<>();
         try {
             UserResponse user = authService.register(req);
-            response.put("message", "Register success");
+            response.put("message", REGISTER_SUCCESS);
             response.put("data", user);
             return ResponseEntity.ok(response);
         } catch (ResponseStatusException e) {
@@ -83,7 +87,7 @@ public class AuthController {
         Map<String, Object> response = new HashMap<>();
         try {
             TokenResponse data = authService.login(req);
-            response.put("message", "Login success");
+            response.put("message", LOGIN_SUCCESS);
             response.put("data", data);
             return ResponseEntity.ok(response);
         } catch (ResponseStatusException e) {
@@ -112,7 +116,7 @@ public class AuthController {
         @Valid @RequestBody RefreshTokenRequest request) {
         TokenResponse tokens = authService.refreshToken(request.getRefreshToken());
         Map<String, Object> response = new HashMap<>();
-        response.put("message", "Token refreshed successfully");
+        response.put("message", TOKEN_REFRESH_SUCCESS);
         response.put("data", tokens);
         return ResponseEntity.ok(response);
     }

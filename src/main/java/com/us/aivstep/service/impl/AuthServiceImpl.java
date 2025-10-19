@@ -1,12 +1,19 @@
 package com.us.aivstep.service.impl;
 
+import static com.us.aivstep.constant.Message.EMAIL_ALREADY_EXISTS;
+import static com.us.aivstep.constant.Message.INVALID_CREDENTIALS;
+import static com.us.aivstep.constant.Message.INVALID_REFRESH_TOKEN;
+import static com.us.aivstep.constant.Message.REFRESH_TOKEN_EXPIRED;
+import static com.us.aivstep.constant.Message.USERNAME_ALREADY_EXISTS;
+
 import com.us.aivstep.configs.JwtUtil;
 import com.us.aivstep.dto.auth.LoginRequest;
 import com.us.aivstep.dto.auth.RegisterRequest;
 import com.us.aivstep.dto.auth.TokenResponse;
 import com.us.aivstep.dto.auth.UserResponse;
 import com.us.aivstep.entity.User;
-import com.us.aivstep.enums.ERole;
+import com.us.aivstep.enums.user.ERole;
+import com.us.aivstep.enums.user.EStatus;
 import com.us.aivstep.repository.UserRepository;
 import com.us.aivstep.service.AuthService;
 import io.jsonwebtoken.Claims;
@@ -31,10 +38,10 @@ public class AuthServiceImpl implements AuthService {
 
     public UserResponse register(RegisterRequest req) {
         if (userRepo.findByUsername(req.getUsername()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, USERNAME_ALREADY_EXISTS);
         }
         if (userRepo.findByEmail(req.getEmail()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, EMAIL_ALREADY_EXISTS);
         }
         User user = User.builder()
             .username(req.getUsername())
@@ -42,7 +49,7 @@ public class AuthServiceImpl implements AuthService {
             .phone(req.getPhone())
             .password(encoder.encode(req.getPassword()))
             .role(ERole.USER)
-            .status("ACTIVE")
+            .status(EStatus.ACTIVE)
             .build();
         user = userRepo.save(user);
         UserResponse userResponse = UserResponse.fromEntity(user);
@@ -51,10 +58,10 @@ public class AuthServiceImpl implements AuthService {
 
     public TokenResponse login(LoginRequest req) {
         User user = userRepo.findByUsername(req.getUsername())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_CREDENTIALS));
 
         if (!encoder.matches(req.getPassword(), user.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_CREDENTIALS);
         }
 
         String accessToken = jwtUtil.generateAccessToken(user.getUsername(), user.getRole().toString());
@@ -77,9 +84,9 @@ public class AuthServiceImpl implements AuthService {
 
             return new TokenResponse(newAccess, newRefresh);
         } catch (ExpiredJwtException ex) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token expired");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, REFRESH_TOKEN_EXPIRED);
         } catch (Exception ex) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_REFRESH_TOKEN);
         }
     }
 }
