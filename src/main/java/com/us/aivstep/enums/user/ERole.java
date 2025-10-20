@@ -1,4 +1,4 @@
-package com.us.aivstep.enums;
+package com.us.aivstep.enums.user;
 
 public enum ERole {
     ADMIN, USER, COLLABORATOR

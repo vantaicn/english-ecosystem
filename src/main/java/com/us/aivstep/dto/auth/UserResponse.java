@@ -1,6 +1,8 @@
 package com.us.aivstep.dto.auth;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.us.aivstep.entity.User;
+import com.us.aivstep.enums.user.EStatus;
 import java.time.Instant;
 import java.util.Date;
 import lombok.Data;
@@ -12,11 +14,14 @@ public class UserResponse {
     private String email;
     private String phone;
     private Integer streak;
+    @JsonProperty("created_at")
     private Date createdAt;
+    @JsonProperty("updated_at")
     private Date updatedAt;
+    @JsonProperty("last_login")
     private Instant lastLogin;
     private String role;
-    private String status;
+    private EStatus status;
 
     public static UserResponse fromEntity(User user) {
         UserResponse userResponse = new UserResponse();

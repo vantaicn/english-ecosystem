@@ -2,7 +2,9 @@ package com.us.aivstep.dto.auth;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
 
+@AllArgsConstructor
 public class LoginRequest {
     @NotBlank(message = "Username cannot be empty")
     @Size(min = 4, max = 20, message = "Username must be 4-20 characters")

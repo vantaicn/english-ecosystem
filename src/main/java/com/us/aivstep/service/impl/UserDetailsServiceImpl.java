@@ -1,5 +1,8 @@
 package com.us.aivstep.service.impl;
 
+import static com.us.aivstep.constant.Message.USER_NOT_FOUND;
+
+import com.us.aivstep.configs.CustomUserDetails;
 import com.us.aivstep.entity.User;
 import com.us.aivstep.repository.UserRepository;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -18,12 +21,13 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userRepo.findByUsername(username)
-            .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+            .orElseThrow(() -> new UsernameNotFoundException(USER_NOT_FOUND));
 
-        return org.springframework.security.core.userdetails.User
-            .withUsername(user.getUsername())
-            .password(user.getPassword())
-            .roles(user.getRole().toString())
-            .build();
+        return new CustomUserDetails(
+            user.getId(),
+            user.getUsername(),
+            user.getPassword(),
+            user.getRole().toString()
+        );
     }
 }

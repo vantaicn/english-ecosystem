@@ -1,0 +1,20 @@
+package com.us.aivstep.constant;
+
+public class Message {
+    public static final String VALIDATION_FAILED = "validation.failed";
+    public static final String REGISTER_SUCCESS = "register.success";
+    public static final String LOGIN_SUCCESS = "login.success";
+    public static final String TOKEN_REFRESH_SUCCESS = "token.refresh.success";
+    public static final String USERNAME_ALREADY_EXISTS = "username.already.exists";
+    public static final String EMAIL_ALREADY_EXISTS = "email.already.exists";
+    public static final String INVALID_CREDENTIALS = "invalid.credentials";
+    public static final String INVALID_REFRESH_TOKEN = "invalid.refresh.token";
+    public static final String REFRESH_TOKEN_EXPIRED = "refresh.token.expired";
+    public static final String PROFILE_VIEW_SUCCESS = "profile.view.success";
+    public static final String USER_LIST_SUCCESS = "user.list.success";
+    public static final String USER_NOT_FOUND = "user.not.found";
+    public static final String USER_NOT_AUTHENTICATED = "user.not.authenticated";
+    public static final String FORBIDDEN = "forbidden.not.allowed";
+    public static final String ERROR_RETRIEVING_USERS = "error.retrieving.users";
+    public static final String AVATAR_UPDATE_SUCCESS = "avatar.update.success";
+}

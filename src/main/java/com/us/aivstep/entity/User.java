@@ -1,8 +1,11 @@
 package com.us.aivstep.entity;
 
-import com.us.aivstep.enums.ERole;
+import com.us.aivstep.enums.user.ERole;
+import com.us.aivstep.enums.user.EStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -13,7 +16,9 @@ import java.time.Instant;
 import java.util.Date;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Data
@@ -30,11 +35,15 @@ public class User {
     @Column(unique = true)
     private String email;
 
+    @Column(name = "password_hash", nullable = false)
     private String password;
     private String phone;
     private String salt;
 
+    @Column(name = "google_id", length = 255)
     private String ggId;
+
+    @Column(name = "facebook_id", length = 255)
     private String fbId;
 
     private Integer streak = 0;
@@ -48,10 +57,22 @@ public class User {
     @Temporal(TemporalType.TIMESTAMP)
     @UpdateTimestamp
     private Date updatedAt;
+
+    @Column(name = "last_login_at", length = 255)
     private Instant lastLogin;
 
+    @Enumerated(EnumType.STRING)
+    @Column(columnDefinition = "user_role_t")
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private ERole role;   // user / admin / moderator
-    private String status; // active / inactive / banned
+
+    @Enumerated(EnumType.STRING)
+    @Column(columnDefinition = "user_status_t")
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    private EStatus status; // active / deactive
+
+    @Column(name = "avatar_url", length = 512)
+    private String avatarUrl;
 
     public static UserBuilder builder() {
         return new UserBuilder();
@@ -70,7 +91,8 @@ public class User {
         private Date updatedAt;
         private Instant lastLogin;
         private ERole role;
-        private String status;
+        private EStatus status;
+        private String avatarUrl;
 
         public UserBuilder username(String username) {
             this.username = username;
@@ -132,8 +154,13 @@ public class User {
             return this;
         }
 
-        public UserBuilder status(String status) {
+        public UserBuilder status(EStatus status) {
             this.status = status;
+            return this;
+        }
+
+        public UserBuilder avatarUrl(String avatarUrl) {
+            this.avatarUrl = avatarUrl;
             return this;
         }
 
@@ -152,8 +179,8 @@ public class User {
             user.setLastLogin(lastLogin);
             user.setRole(role);
             user.setStatus(status);
+            user.setAvatarUrl(avatarUrl);
             return user;
         }
     }
 }
-

@@ -1,10 +1,15 @@
 package com.us.aivstep.exception;
 
+import static com.us.aivstep.constant.Message.FORBIDDEN;
+import static com.us.aivstep.constant.Message.VALIDATION_FAILED;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -25,7 +30,7 @@ public class GlobalExceptionHandler {
             errors.add(err);
         });
 
-        body.put("message", "Validation failed");
+        body.put("message", VALIDATION_FAILED);
         body.put("errors", errors);
 
         return ResponseEntity.badRequest().body(body);
@@ -37,6 +42,22 @@ public class GlobalExceptionHandler {
         body.put("data", null);
         body.put("message", ex.getReason());
         return ResponseEntity.status(ex.getStatusCode()).body(body);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<?> handleAccessDenied(AccessDeniedException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("data", null);
+        body.put("message", FORBIDDEN);
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<?> handleIllegalStateException(IllegalStateException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("data", null);
+        body.put("message", ex.getMessage());
+        return ResponseEntity.status(500).body(body);
     }
 
     // fallback
