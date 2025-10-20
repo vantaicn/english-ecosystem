@@ -23,8 +23,3 @@ jwt:
   secret: ${JWT_SECRET:defaultDevSecretKeyThatIsLongEnough_please_replace}
   access-exp: ${ACCESS_EXP}
   refresh-exp: ${REFRESH_EXP}
-
-# Firebase
-firebase:
-  bucket-name: ${BUCKET_NAME:default-bucket-name}
-  credentials-path: ${BUCKET_PATH:firebase-credentials.json}
