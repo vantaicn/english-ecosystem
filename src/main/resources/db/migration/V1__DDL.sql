@@ -133,7 +133,7 @@ $$;
 DO
 $$
     BEGIN
-        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'flyer_question_type_t') THEN CREATE TYPE flyer_question_type_t AS ENUM ('L', 'RW');
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'flyer_question_type_t') THEN CREATE TYPE flyer_question_type_t AS ENUM ('L', 'RW', 'S');
         END IF;
     END
 $$;
@@ -1014,6 +1014,7 @@ CREATE TABLE IF NOT EXISTS flyer_reading_writing_parts
     id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     part_number VARCHAR(10),
     content     TEXT,
+    image_url   VARCHAR(255),
     topic_id    INTEGER NOT NULL,
     section_id  INTEGER NOT NULL,
     CONSTRAINT fk_flyer_rw_parts_sections FOREIGN KEY (section_id) REFERENCES flyer_sections (id),
@@ -1023,6 +1024,7 @@ COMMENT ON TABLE flyer_reading_writing_parts IS 'Lưu trữ nội dung chi tiế
 COMMENT ON COLUMN flyer_reading_writing_parts.id IS 'ID tham chiếu đến flyer_sections (quan hệ 1-1).';
 COMMENT ON COLUMN flyer_reading_writing_parts.part_number IS 'Số thứ tự của phần thi (ví dụ "Part 1").';
 COMMENT ON COLUMN flyer_reading_writing_parts.content IS 'Nội dung văn bản, câu chuyện hoặc mô tả cho phần thi.';
+COMMENT ON COLUMN flyer_reading_writing_parts.image_url IS 'URL đến hình ảnh liên quan đến bài đọc.';
 COMMENT ON COLUMN flyer_reading_writing_parts.topic_id IS 'Chủ đề chính của phần thi.';
 COMMENT ON COLUMN flyer_reading_writing_parts.section_id IS 'ID của section chứa phần này.';
 
@@ -1033,6 +1035,7 @@ CREATE TABLE IF NOT EXISTS flyer_listening_parts
     id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     part_number VARCHAR(10),
     audio_url   VARCHAR(255),
+    content     TEXT,
     transcript  TEXT,
     image_url   VARCHAR(255),
     section_id  INTEGER NOT NULL,
@@ -1042,6 +1045,7 @@ COMMENT ON TABLE flyer_listening_parts IS 'Lưu trữ nội dung chi tiết (1-1
 COMMENT ON COLUMN flyer_listening_parts.id IS 'ID tham chiếu đến flyer_sections (quan hệ 1-1).';
 COMMENT ON COLUMN flyer_listening_parts.part_number IS 'Số thứ tự của phần thi (ví dụ "Part 1").';
 COMMENT ON COLUMN flyer_listening_parts.audio_url IS 'URL đến file âm thanh của bài nghe.';
+COMMENT ON COLUMN flyer_listening_parts.content IS 'Chứa nội dung của phần.';
 COMMENT ON COLUMN flyer_listening_parts.transcript IS 'Nội dung văn bản của bài nghe.';
 COMMENT ON COLUMN flyer_listening_parts.image_url IS 'URL đến hình ảnh liên quan đến bài nghe.';
 COMMENT ON COLUMN flyer_listening_parts.section_id IS 'ID của section chứa phần này.';
@@ -1077,7 +1081,6 @@ CREATE TABLE IF NOT EXISTS flyer_questions
     topic_id        INTEGER,
     type            flyer_question_type_t,
     part_id         INTEGER NOT NULL,
-    CONSTRAINT uq_flyer_question_type_part UNIQUE (type, part_id),
     CONSTRAINT fk_flyer_questions_topics FOREIGN KEY (topic_id) REFERENCES topics (id),
     CONSTRAINT fk_flyer_questions_sections FOREIGN KEY (part_id) REFERENCES flyer_sections (id)
 );
@@ -1098,6 +1101,7 @@ CREATE TABLE IF NOT EXISTS flyer_part_answers
     id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     image_url   VARCHAR(255),
     part_id     INTEGER NOT NULL,
+    content     TEXT,
     is_correct  BOOlEAN,
     type        flyer_question_type_t,
     question_id INTEGER,
@@ -1108,6 +1112,7 @@ COMMENT ON TABLE flyer_part_answers IS 'Lưu trữ các lựa chọn trả lời
 COMMENT ON COLUMN flyer_part_answers.id IS 'ID định danh duy nhất.';
 COMMENT ON COLUMN flyer_part_answers.image_url IS 'URL hình ảnh của một lựa chọn trả lời.';
 COMMENT ON COLUMN flyer_part_answers.part_id IS 'ID của phần thi chứa lựa chọn này.';
+COMMENT ON COLUMN flyer_part_answers.content IS 'ID của phần thi chứa lựa chọn này.';
 COMMENT ON COLUMN flyer_part_answers.is_correct IS 'Là đáp án đúng cho câu hỏi mà nó thuộc về.';
 COMMENT ON COLUMN flyer_questions.type IS 'Loại câu hỏi (S, L, RW).';
 COMMENT ON COLUMN flyer_part_answers.question_id IS 'ID của câu hỏi mà lựa chọn này thuộc về (có thể null nếu áp dụng cho cả phần).';
