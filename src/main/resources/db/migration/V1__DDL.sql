@@ -1015,7 +1015,7 @@ CREATE TABLE IF NOT EXISTS flyer_reading_writing_parts
     part_number VARCHAR(10),
     content     TEXT,
     image_url   VARCHAR(255),
-    topic_id    INTEGER NOT NULL,
+    topic_id    INTEGER,
     section_id  INTEGER NOT NULL,
     CONSTRAINT fk_flyer_rw_parts_sections FOREIGN KEY (section_id) REFERENCES flyer_sections (id),
     CONSTRAINT fk_flyer_rw_parts_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
@@ -1081,8 +1081,7 @@ CREATE TABLE IF NOT EXISTS flyer_questions
     topic_id        INTEGER,
     type            flyer_question_type_t,
     part_id         INTEGER NOT NULL,
-    CONSTRAINT fk_flyer_questions_topics FOREIGN KEY (topic_id) REFERENCES topics (id),
-    CONSTRAINT fk_flyer_questions_sections FOREIGN KEY (part_id) REFERENCES flyer_sections (id)
+    CONSTRAINT fk_flyer_questions_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
 );
 COMMENT ON TABLE flyer_questions IS 'Lưu trữ các câu hỏi cho các phần thi của Flyer.';
 COMMENT ON COLUMN flyer_questions.id IS 'ID định danh duy nhất cho mỗi câu hỏi.';
@@ -1105,8 +1104,7 @@ CREATE TABLE IF NOT EXISTS flyer_part_answers
     is_correct  BOOlEAN,
     type        flyer_question_type_t,
     question_id INTEGER,
-    CONSTRAINT fk_flyer_part_answers_questions FOREIGN KEY (question_id) REFERENCES flyer_questions (id),
-    CONSTRAINT fk_flyer_part_answers_sections FOREIGN KEY (part_id) REFERENCES flyer_sections (id)
+    CONSTRAINT fk_flyer_part_answers_questions FOREIGN KEY (question_id) REFERENCES flyer_questions (id)
 );
 COMMENT ON TABLE flyer_part_answers IS 'Lưu trữ các lựa chọn trả lời, thường là hình ảnh, cho các câu hỏi Flyer.';
 COMMENT ON COLUMN flyer_part_answers.id IS 'ID định danh duy nhất.';
