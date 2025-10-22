@@ -959,7 +959,7 @@ COMMENT ON COLUMN user_vstep_part_answers.part_history_id IS 'ID của lượt l
 
 
 -- Lịch sử làm một bài thi VSTEP đầy đủ
-CREATE TABLE IF NOT EXISTS full_test_histories
+CREATE TABLE IF NOT EXISTS full_vstep_test_histories
 (
     id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     start_time TIMESTAMP,
@@ -969,18 +969,18 @@ CREATE TABLE IF NOT EXISTS full_test_histories
     status     test_status_t,
     user_id    INTEGER,
     test_id    INTEGER,
-    CONSTRAINT fk_full_test_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
-    CONSTRAINT fk_full_test_histories_tests FOREIGN KEY (test_id) REFERENCES tests (id)
+    CONSTRAINT fk_full_vstep_test_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_full_vstep_test_histories_tests FOREIGN KEY (test_id) REFERENCES tests (id)
 );
-COMMENT ON TABLE full_test_histories IS 'Lưu lại lịch sử làm một bài thi VSTEP đầy đủ của người dùng.';
-COMMENT ON COLUMN full_test_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài thi đầy đủ.';
-COMMENT ON COLUMN full_test_histories.start_time IS 'Thời điểm bắt đầu.';
-COMMENT ON COLUMN full_test_histories.end_time IS 'Thời điểm kết thúc.';
-COMMENT ON COLUMN full_test_histories.score IS 'Tổng điểm của bài thi.';
-COMMENT ON COLUMN full_test_histories.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
-COMMENT ON COLUMN full_test_histories.status IS 'Trạng thái bài thi.';
-COMMENT ON COLUMN full_test_histories.user_id IS 'ID của người làm bài.';
-COMMENT ON COLUMN full_test_histories.test_id IS 'ID của đề thi đã làm.';
+COMMENT ON TABLE full_vstep_test_histories IS 'Lưu lại lịch sử làm một bài thi VSTEP đầy đủ của người dùng.';
+COMMENT ON COLUMN full_vstep_test_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài thi đầy đủ.';
+COMMENT ON COLUMN full_vstep_test_histories.start_time IS 'Thời điểm bắt đầu.';
+COMMENT ON COLUMN full_vstep_test_histories.end_time IS 'Thời điểm kết thúc.';
+COMMENT ON COLUMN full_vstep_test_histories.score IS 'Tổng điểm của bài thi.';
+COMMENT ON COLUMN full_vstep_test_histories.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
+COMMENT ON COLUMN full_vstep_test_histories.status IS 'Trạng thái bài thi.';
+COMMENT ON COLUMN full_vstep_test_histories.user_id IS 'ID của người làm bài.';
+COMMENT ON COLUMN full_vstep_test_histories.test_id IS 'ID của đề thi đã làm.';
 
 
 -- ================================================================================= --
@@ -1124,7 +1124,7 @@ CREATE TABLE IF NOT EXISTS flyer_section_histories
     end_time   TIMESTAMP,
     review     TEXT,
     score      NUMERIC,
-    status     VARCHAR(10),
+    status     test_status_t,
     user_id    INTEGER,
     part_id    INTEGER,
     CONSTRAINT fk_flyer_section_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
@@ -1142,7 +1142,7 @@ COMMENT ON COLUMN flyer_section_histories.part_id IS 'ID của phần thi Flyer 
 
 
 -- Câu trả lời của người dùng cho một phần thi Flyer
-CREATE TABLE IF NOT EXISTS user_flyer_section_answers
+CREATE TABLE IF NOT EXISTS user_flyer_part_answers
 (
     id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     answer          TEXT,
@@ -1152,14 +1152,37 @@ CREATE TABLE IF NOT EXISTS user_flyer_section_answers
     part_history_id INTEGER NOT NULL,
     CONSTRAINT fk_user_answers_flyer_section_histories FOREIGN KEY (part_history_id) REFERENCES flyer_section_histories (id)
 );
-COMMENT ON TABLE user_flyer_section_answers IS 'Lưu các câu trả lời chi tiết của người dùng cho một lượt làm bài thi Flyer.';
-COMMENT ON COLUMN user_flyer_section_answers.id IS 'ID định danh duy nhất cho mỗi câu trả lời.';
-COMMENT ON COLUMN user_flyer_section_answers.answer IS 'Nội dung câu trả lời của người dùng.';
-COMMENT ON COLUMN user_vstep_part_answers.score IS 'Kết quả đạt được với câu trả lời này(thang điểm 10).';
-COMMENT ON COLUMN user_vstep_part_answers.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
-COMMENT ON COLUMN user_vstep_part_answers.type IS 'Part này thuộc phần kỹ năng nào (S, L, RW).';
-COMMENT ON COLUMN user_flyer_section_answers.part_history_id IS 'ID của lượt làm bài mà câu trả lời này thuộc về.';
+COMMENT ON TABLE user_flyer_part_answers IS 'Lưu các câu trả lời chi tiết của người dùng cho một lượt làm bài thi Flyer.';
+COMMENT ON COLUMN user_flyer_part_answers.id IS 'ID định danh duy nhất cho mỗi câu trả lời.';
+COMMENT ON COLUMN user_flyer_part_answers.answer IS 'Nội dung câu trả lời của người dùng.';
+COMMENT ON COLUMN user_flyer_part_answers.score IS 'Kết quả đạt được với câu trả lời này(thang điểm 10).';
+COMMENT ON COLUMN user_flyer_part_answers.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
+COMMENT ON COLUMN user_flyer_part_answers.type IS 'Part này thuộc phần kỹ năng nào (S, L, RW).';
+COMMENT ON COLUMN user_flyer_part_answers.part_history_id IS 'ID của lượt làm bài mà câu trả lời này thuộc về.';
 
+-- Lịch sử làm một bài thi VSTEP đầy đủ
+CREATE TABLE IF NOT EXISTS full_flyer_test_histories
+(
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    start_time TIMESTAMP,
+    end_time   TIMESTAMP,
+    score      NUMERIC,
+    review     TEXT,
+    status     test_status_t,
+    user_id    INTEGER,
+    test_id    INTEGER,
+    CONSTRAINT fk_full_flyer_test_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_full_flyer_test_histories_tests FOREIGN KEY (test_id) REFERENCES tests (id)
+);
+COMMENT ON TABLE full_flyer_test_histories IS 'Lưu lại lịch sử làm một bài thi FLYER đầy đủ của người dùng.';
+COMMENT ON COLUMN full_flyer_test_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài thi đầy đủ.';
+COMMENT ON COLUMN full_flyer_test_histories.start_time IS 'Thời điểm bắt đầu.';
+COMMENT ON COLUMN full_flyer_test_histories.end_time IS 'Thời điểm kết thúc.';
+COMMENT ON COLUMN full_flyer_test_histories.score IS 'Tổng điểm của bài thi.';
+COMMENT ON COLUMN full_flyer_test_histories.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
+COMMENT ON COLUMN full_flyer_test_histories.status IS 'Trạng thái bài thi.';
+COMMENT ON COLUMN full_flyer_test_histories.user_id IS 'ID của người làm bài.';
+COMMENT ON COLUMN full_flyer_test_histories.test_id IS 'ID của đề thi đã làm.';
 
 -- ================================================================================= --
 -- SCRIPT REFACTORING COMPLETE
