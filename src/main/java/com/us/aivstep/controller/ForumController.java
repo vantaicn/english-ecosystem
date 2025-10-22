@@ -1,0 +1,126 @@
+package com.us.aivstep.controller;
+
+import static com.us.aivstep.constant.Message.POST_CREATE_SUCCESS;
+import static com.us.aivstep.constant.Message.POST_DETAIL_SUCCESS;
+
+import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.forum.CreatePostRequest;
+import com.us.aivstep.dto.forum.PostDetailResponse;
+import com.us.aivstep.dto.forum.PostResponse;
+import com.us.aivstep.service.ForumService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.HashMap;
+import java.util.Map;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+/**
+ * Controller for forum operations.
+ */
+@RestController
+@RequestMapping("/api/v1/forum")
+@Tag(name = "Forum Management", description = "APIs for forum post management")
+public class ForumController {
+
+    private final ForumService forumService;
+
+    public ForumController(ForumService forumService) {
+        this.forumService = forumService;
+    }
+
+    /**
+     * Creates a new post.
+     */
+    @Operation(summary = "Create a new post",
+        description = "Creates a new forum post with the provided content and topic")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Post created successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = PostResponse.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid request data",
+            content = @Content),
+        @ApiResponse(responseCode = "401", description = "User not authenticated",
+            content = @Content)
+    })
+    @PostMapping("/posts")
+    public ResponseEntity<?> createPost(
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Post creation details",
+            required = true,
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = CreatePostRequest.class))
+        )
+        @Valid @RequestBody CreatePostRequest request) {
+
+        Map<String, Object> response = new HashMap<>();
+        Long authorId = AuthUtil.getCurrentUserId();
+        PostResponse postResponse = forumService.createPost(request, authorId);
+
+        response.put("message", POST_CREATE_SUCCESS);
+        response.put("data", postResponse);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Retrieves post details by ID.
+     */
+    @Operation(summary = "Get post details",
+        description = "Retrieves detailed information about a post including comments")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Post details retrieved successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = PostDetailResponse.class))),
+        @ApiResponse(responseCode = "404", description = "Post not found",
+            content = @Content)
+    })
+    @GetMapping("/posts/{postId}")
+    public ResponseEntity<?> getPostDetail(
+        @Parameter(description = "Post ID", required = true)
+        @PathVariable Long postId) {
+
+        Map<String, Object> response = new HashMap<>();
+        PostDetailResponse postDetail = forumService.getPostDetail(postId);
+
+        response.put("message", POST_DETAIL_SUCCESS);
+        response.put("data", postDetail);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Retrieves post by slug.
+     */
+    @Operation(summary = "Get post by slug",
+        description = "Retrieves detailed information about a post using its slug")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Post details retrieved successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = PostDetailResponse.class))),
+        @ApiResponse(responseCode = "404", description = "Post not found",
+            content = @Content)
+    })
+    @GetMapping("/posts/slug/{slug}")
+    public ResponseEntity<?> getPostBySlug(
+        @Parameter(description = "Post slug", required = true)
+        @PathVariable String slug) {
+
+        Map<String, Object> response = new HashMap<>();
+        PostDetailResponse postDetail = forumService.getPostBySlug(slug);
+
+        response.put("message", POST_DETAIL_SUCCESS);
+        response.put("data", postDetail);
+        return ResponseEntity.ok(response);
+    }
+}

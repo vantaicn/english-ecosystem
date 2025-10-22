@@ -17,4 +17,11 @@ public class Message {
     public static final String FORBIDDEN = "forbidden.not.allowed";
     public static final String ERROR_RETRIEVING_USERS = "error.retrieving.users";
     public static final String AVATAR_UPDATE_SUCCESS = "avatar.update.success";
+    
+    // Forum messages
+    public static final String POST_CREATE_SUCCESS = "post.create.success";
+    public static final String POST_DETAIL_SUCCESS = "post.detail.success";
+    public static final String POST_NOT_FOUND = "post.not.found";
+    public static final String TOPIC_NOT_FOUND = "topic.not.found";
+    public static final String SLUG_ALREADY_EXISTS = "slug.already.exists";
 }
