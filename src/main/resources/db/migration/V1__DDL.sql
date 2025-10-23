@@ -287,7 +287,7 @@ COMMENT ON COLUMN policies.policy_type IS 'Loại chính sách (ví dụ: ''Đi�
 CREATE TABLE IF NOT EXISTS vocabularies
 (
     id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    part_of_speech VARCHAR(10)  NOT NULL,
+    part_of_speech VARCHAR(50)  NOT NULL,
     ipa            VARCHAR(50)  NOT NULL,
     word           VARCHAR(255) NOT NULL,
     meaning        VARCHAR(255) NOT NULL,
