@@ -1,12 +1,20 @@
 package com.us.aivstep.controller;
 
+import static com.us.aivstep.constant.Message.COMMENT_CREATE_SUCCESS;
+import static com.us.aivstep.constant.Message.COMMENT_DETAIL_SUCCESS;
+import static com.us.aivstep.constant.Message.COMMENT_LIST_SUCCESS;
+import static com.us.aivstep.constant.Message.COMMENT_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_CREATE_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_DETAIL_SUCCESS;
 
 import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.forum.CommentListResponse;
+import com.us.aivstep.dto.forum.CommentResponse;
+import com.us.aivstep.dto.forum.CreateCommentRequest;
 import com.us.aivstep.dto.forum.CreatePostRequest;
 import com.us.aivstep.dto.forum.PostDetailResponse;
 import com.us.aivstep.dto.forum.PostResponse;
+import com.us.aivstep.dto.forum.UpdateCommentRequest;
 import com.us.aivstep.service.ForumService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -22,6 +30,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -121,6 +130,128 @@ public class ForumController {
 
         response.put("message", POST_DETAIL_SUCCESS);
         response.put("data", postDetail);
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Creates a new comment.
+     */
+    @Operation(summary = "Create a new comment", 
+        description = "Creates a new comment on a post or replies to an existing comment")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Comment created successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = CommentResponse.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid request data",
+            content = @Content),
+        @ApiResponse(responseCode = "401", description = "User not authenticated",
+            content = @Content),
+        @ApiResponse(responseCode = "404", description = "Post or parent comment not found",
+            content = @Content)
+    })
+    @PostMapping("/comments")
+    public ResponseEntity<?> createComment(
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Comment creation details",
+            required = true,
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = CreateCommentRequest.class))
+        )
+        @Valid @RequestBody CreateCommentRequest request) {
+        
+        Map<String, Object> response = new HashMap<>();
+        Long authorId = AuthUtil.getCurrentUserId();
+        CommentResponse commentResponse = forumService.createComment(request, authorId);
+        
+        response.put("message", COMMENT_CREATE_SUCCESS);
+        response.put("data", commentResponse);
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Updates a comment.
+     */
+    @Operation(summary = "Update a comment", 
+        description = "Updates the content of an existing comment (only by the author)")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Comment updated successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = CommentResponse.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid request data",
+            content = @Content),
+        @ApiResponse(responseCode = "401", description = "User not authenticated",
+            content = @Content),
+        @ApiResponse(responseCode = "404", description = "Comment not found or access denied",
+            content = @Content)
+    })
+    @PutMapping("/comments/{commentId}")
+    public ResponseEntity<?> updateComment(
+        @Parameter(description = "Comment ID", required = true)
+        @PathVariable Long commentId,
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Comment update details",
+            required = true,
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = UpdateCommentRequest.class))
+        )
+        @Valid @RequestBody UpdateCommentRequest request) {
+        
+        Map<String, Object> response = new HashMap<>();
+        Long authorId = AuthUtil.getCurrentUserId();
+        CommentResponse commentResponse = forumService.updateComment(commentId, request, authorId);
+        
+        response.put("message", COMMENT_UPDATE_SUCCESS);
+        response.put("data", commentResponse);
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Retrieves comments for a post.
+     */
+    @Operation(summary = "Get comments for a post", 
+        description = "Retrieves all comments for a specific post with replies")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Comments retrieved successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = CommentListResponse.class))),
+        @ApiResponse(responseCode = "404", description = "Post not found",
+            content = @Content)
+    })
+    @GetMapping("/posts/{postId}/comments")
+    public ResponseEntity<?> getCommentsByPostId(
+        @Parameter(description = "Post ID", required = true)
+        @PathVariable Long postId) {
+        
+        Map<String, Object> response = new HashMap<>();
+        CommentListResponse commentList = forumService.getCommentsByPostId(postId);
+        
+        response.put("message", COMMENT_LIST_SUCCESS);
+        response.put("data", commentList);
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Retrieves a specific comment with replies.
+     */
+    @Operation(summary = "Get comment details", 
+        description = "Retrieves detailed information about a specific comment with its replies")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Comment details retrieved successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = CommentResponse.class))),
+        @ApiResponse(responseCode = "404", description = "Comment not found",
+            content = @Content)
+    })
+    @GetMapping("/comments/{commentId}")
+    public ResponseEntity<?> getCommentById(
+        @Parameter(description = "Comment ID", required = true)
+        @PathVariable Long commentId) {
+        
+        Map<String, Object> response = new HashMap<>();
+        CommentResponse commentResponse = forumService.getCommentById(commentId);
+        
+        response.put("message", COMMENT_DETAIL_SUCCESS);
+        response.put("data", commentResponse);
         return ResponseEntity.ok(response);
     }
 }

@@ -24,4 +24,12 @@ public class Message {
     public static final String POST_NOT_FOUND = "post.not.found";
     public static final String TOPIC_NOT_FOUND = "topic.not.found";
     public static final String SLUG_ALREADY_EXISTS = "slug.already.exists";
+    
+    // Comment messages
+    public static final String COMMENT_CREATE_SUCCESS = "comment.create.success";
+    public static final String COMMENT_UPDATE_SUCCESS = "comment.update.success";
+    public static final String COMMENT_DETAIL_SUCCESS = "comment.detail.success";
+    public static final String COMMENT_LIST_SUCCESS = "comment.list.success";
+    public static final String COMMENT_NOT_FOUND = "comment.not.found";
+    public static final String COMMENT_ACCESS_DENIED = "comment.access.denied";
 }

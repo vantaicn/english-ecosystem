@@ -24,7 +24,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "user_comments")
@@ -59,6 +61,7 @@ public class UserComment {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "comment_status_t")
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private CommentStatus status;
 
     @CreationTimestamp

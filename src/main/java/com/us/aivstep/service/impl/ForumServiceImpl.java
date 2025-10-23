@@ -1,14 +1,27 @@
 package com.us.aivstep.service.impl;
 
+import static com.us.aivstep.constant.Message.COMMENT_NOT_FOUND;
 import static com.us.aivstep.constant.Message.POST_NOT_FOUND;
+import static com.us.aivstep.constant.Message.USER_NOT_FOUND;
 
+import com.us.aivstep.dto.forum.CommentListResponse;
+import com.us.aivstep.dto.forum.CommentResponse;
+import com.us.aivstep.dto.forum.CreateCommentRequest;
 import com.us.aivstep.dto.forum.CreatePostRequest;
 import com.us.aivstep.dto.forum.PostDetailResponse;
 import com.us.aivstep.dto.forum.PostResponse;
+import com.us.aivstep.dto.forum.UpdateCommentRequest;
 import com.us.aivstep.entity.Post;
+import com.us.aivstep.entity.User;
+import com.us.aivstep.entity.UserComment;
+import com.us.aivstep.enums.forum.CommentStatus;
 import com.us.aivstep.enums.forum.PostStatus;
 import com.us.aivstep.repository.PostRepository;
+import com.us.aivstep.repository.UserCommentRepository;
+import com.us.aivstep.repository.UserRepository;
 import com.us.aivstep.service.ForumService;
+import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,10 +35,17 @@ import org.springframework.web.server.ResponseStatusException;
 public class ForumServiceImpl implements ForumService {
 
     private final PostRepository postRepository;
+    private final UserRepository userRepository;
+    private final UserCommentRepository userCommentRepository;
 
     @Autowired
-    public ForumServiceImpl(PostRepository postRepository) {
+    public ForumServiceImpl(
+        PostRepository postRepository,
+        UserRepository userRepository,
+        UserCommentRepository userCommentRepository) {
         this.postRepository = postRepository;
+        this.userRepository = userRepository;
+        this.userCommentRepository = userCommentRepository;
     }
 
     /**
@@ -61,9 +81,11 @@ public class ForumServiceImpl implements ForumService {
             .build();
 
         Post savedPost = postRepository.save(post);
-        Post fullPost = postRepository.findByIdWithAuthor(savedPost.getId())
-            .orElse(savedPost);
-        return PostResponse.fromEntity(fullPost);
+        User author = userRepository.findById(authorId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
+        savedPost.setAuthor(author);
+
+        return PostResponse.fromEntity(savedPost);
     }
 
     /**
@@ -141,5 +163,117 @@ public class ForumServiceImpl implements ForumService {
         }
 
         return slug;
+    }
+    
+    /**
+     * Creates a new comment.
+     *
+     * @param request the create comment request
+     * @param authorId the ID of the author
+     * @return CommentResponse with created comment information
+     */
+    @Override
+    @Transactional
+    public CommentResponse createComment(CreateCommentRequest request, Long authorId) {
+        // Verify post exists
+        Post post = postRepository.findById(request.getPostId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, POST_NOT_FOUND));
+        
+        // Verify author exists
+        User author = userRepository.findById(authorId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
+        
+        // If it's a reply, verify parent comment exists
+        if (request.getParentCommentId() != null) {
+            UserComment parentComment = userCommentRepository.findById(request.getParentCommentId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, COMMENT_NOT_FOUND));
+            
+            // Verify parent comment belongs to the same post
+            if (!parentComment.getPostId().equals(request.getPostId())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Parent comment does not belong to the specified post");
+            }
+        }
+        
+        // Create new comment
+        UserComment comment = UserComment.builder()
+                .content(request.getContent())
+                .authorId(authorId)
+                .postId(request.getPostId())
+                .parentCommentId(request.getParentCommentId())
+                .status(CommentStatus.PUBLISHED)
+                .likeCount(0)
+                .dislikeCount(0)
+                .build();
+        
+        UserComment savedComment = userCommentRepository.save(comment);
+        savedComment.setAuthor(author);
+        
+        // Update post comment count
+        post.setCommentCount(post.getCommentCount() + 1);
+        postRepository.save(post);
+        
+        return CommentResponse.fromEntity(savedComment);
+    }
+    
+    /**
+     * Updates a comment.
+     *
+     * @param commentId the comment ID
+     * @param request the update comment request
+     * @param authorId the ID of the author
+     * @return CommentResponse with updated comment information
+     */
+    @Override
+    @Transactional
+    public CommentResponse updateComment(Long commentId, UpdateCommentRequest request, Long authorId) {
+        // Find comment and verify ownership
+        UserComment comment = userCommentRepository.findByIdAndAuthorId(commentId, authorId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, COMMENT_NOT_FOUND));
+        
+        // Update comment content
+        comment.setContent(request.getContent());
+        
+        UserComment updatedComment = userCommentRepository.save(comment);
+        return CommentResponse.fromEntity(updatedComment);
+    }
+    
+    /**
+     * Retrieves comments for a post.
+     *
+     * @param postId the post ID
+     * @return CommentListResponse with parent comments and replies
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public CommentListResponse getCommentsByPostId(Long postId) {
+        // Verify post exists
+        postRepository.findById(postId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, POST_NOT_FOUND));
+        
+        // Get parent comments with replies
+        List<UserComment> parentComments = userCommentRepository.findParentCommentsByPostIdAndStatus(postId, CommentStatus.PUBLISHED);
+        
+        // Convert to response DTOs
+        List<CommentResponse> parentCommentResponses = parentComments.stream()
+                .map(CommentResponse::fromEntity)
+                .collect(Collectors.toList());
+        
+        return CommentListResponse.fromParentComments(parentCommentResponses);
+    }
+    
+    /**
+     * Retrieves a specific comment with replies.
+     *
+     * @param commentId the comment ID
+     * @return CommentResponse with comment details and replies
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public CommentResponse getCommentById(Long commentId) {
+        UserComment comment = userCommentRepository.findByIdWithDetails(commentId)
+                .filter(c -> c.getStatus() == CommentStatus.PUBLISHED)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, COMMENT_NOT_FOUND));
+        
+        return CommentResponse.fromEntity(comment);
     }
 }
