@@ -245,6 +245,32 @@ COMMENT ON COLUMN pronunciations.confusing_ipa_id IS 'Tham chiếu đến một 
 COMMENT ON COLUMN pronunciations.differentiation IS 'Giải thích sự khác biệt với âm dễ nhầm lẫn.';
 COMMENT ON COLUMN pronunciations.example IS 'Ví dụ từ hoặc câu sử dụng âm này.';
 
+-- Bảng từ vựng
+CREATE TABLE IF NOT EXISTS vocabularies
+(
+    id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    part_of_speech VARCHAR(50)  NOT NULL,
+    ipa            VARCHAR(50)  NOT NULL,
+    word           VARCHAR(255) NOT NULL,
+    meaning        VARCHAR(255) NOT NULL,
+    definition     TEXT         NOT NULL,
+    example        TEXT,
+    level          vocabulary_level_t,
+    label          content_label_t,
+    topic_id       INTEGER      NOT NULL,
+    CONSTRAINT fk_vocabularies_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
+);
+COMMENT ON TABLE vocabularies IS 'Lưu trữ kho từ vựng chung của hệ thống.';
+COMMENT ON COLUMN vocabularies.id IS 'ID định danh duy nhất cho mỗi từ vựng.';
+COMMENT ON COLUMN vocabularies.part_of_speech IS 'Loại từ (danh từ, động từ...).';
+COMMENT ON COLUMN vocabularies.ipa IS 'Phiên âm quốc tế của từ.';
+COMMENT ON COLUMN vocabularies.word IS 'Từ vựng.';
+COMMENT ON COLUMN vocabularies.meaning IS 'Nghĩa tiếng Việt của từ.';
+COMMENT ON COLUMN vocabularies.definition IS 'Định nghĩa chi tiết bằng tiếng Anh hoặc tiếng Việt.';
+COMMENT ON COLUMN vocabularies.example IS 'Câu ví dụ sử dụng từ vựng.';
+COMMENT ON COLUMN vocabularies.level IS 'Cấp độ từ vựng theo khung CEFR.';
+COMMENT ON COLUMN vocabularies.label IS 'Nhãn phân loại (FLYER, VSTEP).';
+COMMENT ON COLUMN vocabularies.topic_id IS 'Từ vựng này thuộc chủ đề nào.';
 
 -- Bảng lưu trữ các bài thi (đề thi tổng quát)
 CREATE TABLE IF NOT EXISTS tests
@@ -282,34 +308,6 @@ COMMENT ON COLUMN policies.policy_type IS 'Loại chính sách (ví dụ: ''Đi�
 -- SECTION 3: LEARNING CONTENT & USER INTERACTION
 -- Các bảng chứa nội dung học tập chi tiết và tương tác của người dùng với nội dung.
 -- ================================================================================= --
-
--- Bảng từ vựng
-CREATE TABLE IF NOT EXISTS vocabularies
-(
-    id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    part_of_speech VARCHAR(50)  NOT NULL,
-    ipa            VARCHAR(50)  NOT NULL,
-    word           VARCHAR(255) NOT NULL,
-    meaning        VARCHAR(255) NOT NULL,
-    definition     TEXT         NOT NULL,
-    example        TEXT,
-    level          vocabulary_level_t,
-    label          content_label_t,
-    topic_id       INTEGER      NOT NULL,
-    CONSTRAINT fk_vocabularies_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
-);
-COMMENT ON TABLE vocabularies IS 'Lưu trữ kho từ vựng chung của hệ thống.';
-COMMENT ON COLUMN vocabularies.id IS 'ID định danh duy nhất cho mỗi từ vựng.';
-COMMENT ON COLUMN vocabularies.part_of_speech IS 'Loại từ (danh từ, động từ...).';
-COMMENT ON COLUMN vocabularies.ipa IS 'Phiên âm quốc tế của từ.';
-COMMENT ON COLUMN vocabularies.word IS 'Từ vựng.';
-COMMENT ON COLUMN vocabularies.meaning IS 'Nghĩa tiếng Việt của từ.';
-COMMENT ON COLUMN vocabularies.definition IS 'Định nghĩa chi tiết bằng tiếng Anh hoặc tiếng Việt.';
-COMMENT ON COLUMN vocabularies.example IS 'Câu ví dụ sử dụng từ vựng.';
-COMMENT ON COLUMN vocabularies.level IS 'Cấp độ từ vựng theo khung CEFR.';
-COMMENT ON COLUMN vocabularies.label IS 'Nhãn phân loại (FLYER, VSTEP).';
-COMMENT ON COLUMN vocabularies.topic_id IS 'Từ vựng này thuộc chủ đề nào.';
-
 
 -- Bảng bài đăng (posts) của người dùng hoặc admin
 CREATE TABLE IF NOT EXISTS posts
@@ -594,19 +592,19 @@ CREATE TABLE IF NOT EXISTS pronunciation_exercises
     id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     question         TEXT,
     audio_url        VARCHAR(255),
-    ipa              VARCHAR(50),
+    ipa              TEXT,
     meaning          TEXT,
     type             pronunciation_exercise_type_t,
-    pronunciation_id INTEGER NOT NULL,
+    pronunciation_id INTEGER,
     CONSTRAINT fk_pronunciation_exercises_pronunciations FOREIGN KEY (pronunciation_id) REFERENCES pronunciations (id)
 );
 COMMENT ON TABLE pronunciation_exercises IS 'Lưu trữ các bài tập liên quan đến phát âm.';
 COMMENT ON COLUMN pronunciation_exercises.id IS 'ID định danh duy nhất cho mỗi bài tập phát âm.';
-COMMENT ON COLUMN pronunciation_exercises.question IS 'Nội dung câu hỏi (ví dụ: "Chọn từ có phát âm khác").';
+COMMENT ON COLUMN pronunciation_exercises.question IS 'Nội dung câu hỏi (Là 1 từ, 1 câu hoặc 1 đoạn văn).';
 COMMENT ON COLUMN pronunciation_exercises.audio_url IS 'URL âm thanh cho câu hỏi/đáp án.';
-COMMENT ON COLUMN pronunciation_exercises.ipa IS 'Phiên âm của từ/âm trong bài tập.';
-COMMENT ON COLUMN pronunciation_exercises.meaning IS 'Nghĩa của từ trong bài tập.';
-COMMENT ON COLUMN pronunciation_exercises.type IS 'Loại bài tập (luyện từ, luyện câu, luyện đoạn văn).';
+COMMENT ON COLUMN pronunciation_exercises.ipa IS 'Phiên âm của từ/câu/đoạn văn trong bài tập.';
+COMMENT ON COLUMN pronunciation_exercises.meaning IS 'Nghĩa của từ/câu/đoạn văn trong bài tập.';
+COMMENT ON COLUMN pronunciation_exercises.type IS 'Loại bài tập (luyện từ - WORD, luyện câu - SENTENCE, luyện đoạn văn - PARAGRAPH).';
 COMMENT ON COLUMN pronunciation_exercises.pronunciation_id IS 'Khóa ngoại tham chiếu đến bài học phát âm liên quan.';
 
 
@@ -748,24 +746,28 @@ COMMENT ON COLUMN grammar_exercise_histories.grammar_id IS 'ID của điểm ng�
 -- Lịch sử làm bài tập phát âm
 CREATE TABLE IF NOT EXISTS pronunciation_exercise_histories
 (
-    id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    learner_id       INTEGER   NOT NULL,
-    learned_at       TIMESTAMP NOT NULL,
-    review_at        TIMESTAMP,
-    status           VARCHAR(255),
-    pr_ex_type       VARCHAR(2),
-    pronunciation_id INTEGER,
+    id                        INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    learner_id                INTEGER   NOT NULL,
+    learned_at                TIMESTAMP NOT NULL,
+    user_answer_transcript    TEXT,
+    user_answer_audio_url     VARCHAR(255),
+    score                     NUMERIC(5, 2),
+    review                    TEXT,
+    status                    VARCHAR(255),
+    pronunciation_exercise_id INTEGER,
     CONSTRAINT fk_pron_ex_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
-    CONSTRAINT fk_pron_ex_histories_pronunciations FOREIGN KEY (pronunciation_id) REFERENCES pronunciations (id)
+    CONSTRAINT fk_pron_ex_histories_pronunciations FOREIGN KEY (pronunciation_exercise_id) REFERENCES pronunciation_exercises (id)
 );
 COMMENT ON TABLE pronunciation_exercise_histories IS 'Lưu lại lịch sử làm bài tập phát âm của người dùng.';
 COMMENT ON COLUMN pronunciation_exercise_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài.';
 COMMENT ON COLUMN pronunciation_exercise_histories.learner_id IS 'ID của người làm bài.';
 COMMENT ON COLUMN pronunciation_exercise_histories.learned_at IS 'Thời điểm làm bài.';
-COMMENT ON COLUMN pronunciation_exercise_histories.review_at IS 'Thời điểm cần ôn tập lại.';
+COMMENT ON COLUMN pronunciation_exercise_histories.user_answer_transcript IS 'Transcript đáp án người dùng.';
+COMMENT ON COLUMN pronunciation_exercise_histories.score IS '% tỉ lệ giữa transcript đáp án người dùng và câu hỏi.';
+COMMENT ON COLUMN pronunciation_exercise_histories.user_answer_audio_url IS 'URL chứa âm thanh kết quả của người dùng.';
+COMMENT ON COLUMN pronunciation_exercise_histories.review IS 'Review bởi AI về điểm mạnh và điểm yếu.';
 COMMENT ON COLUMN pronunciation_exercise_histories.status IS 'Trạng thái của lần làm bài.';
-COMMENT ON COLUMN pronunciation_exercise_histories.pr_ex_type IS 'Loại bài tập phát âm đã làm.';
-COMMENT ON COLUMN pronunciation_exercise_histories.pronunciation_id IS 'ID của bài học phát âm liên quan.';
+COMMENT ON COLUMN pronunciation_exercise_histories.pronunciation_exercise_id IS 'ID của bài học phát âm.';
 
 
 -- ================================================================================= --

@@ -121,7 +121,7 @@ CREATE INDEX IF NOT EXISTS idx_grammar_exercise_histories_grammar_id ON grammar_
 
 -- pronunciation_exercise_histories:
 CREATE INDEX IF NOT EXISTS idx_pronunciation_exercise_histories_learner_id ON pronunciation_exercise_histories (learner_id);
-CREATE INDEX IF NOT EXISTS idx_pronunciation_exercise_histories_pron_id ON pronunciation_exercise_histories (pronunciation_id);
+CREATE INDEX IF NOT EXISTS idx_pronunciation_exercise_histories_pron_id ON pronunciation_exercise_histories (pronunciation_exercise_id);
 
 -- ================================================================================= --
 -- SECTION 6: VSTEP TEST STRUCTURE & HISTORIES
