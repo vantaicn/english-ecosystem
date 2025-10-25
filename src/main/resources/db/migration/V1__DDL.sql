@@ -91,7 +91,14 @@ $$;
 DO
 $$
     BEGIN
-        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'test_part_skill_t') THEN CREATE TYPE test_part_skill_t AS ENUM ('S', 'L', 'R', 'W');
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'vstep_test_part_skill_t') THEN CREATE TYPE vstep_test_part_skill_t AS ENUM ('S', 'L', 'R', 'W');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'flyer_test_part_skill_t') THEN CREATE TYPE flyer_test_part_skill_t AS ENUM ('S', 'L', 'RW');
         END IF;
     END
 $$;
@@ -126,7 +133,7 @@ $$;
 DO
 $$
     BEGIN
-        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'flyer_question_type_t') THEN CREATE TYPE flyer_question_type_t AS ENUM ('L', 'RW');
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'flyer_question_type_t') THEN CREATE TYPE flyer_question_type_t AS ENUM ('L', 'RW', 'S');
         END IF;
     END
 $$;
@@ -238,6 +245,32 @@ COMMENT ON COLUMN pronunciations.confusing_ipa_id IS 'Tham chiếu đến một 
 COMMENT ON COLUMN pronunciations.differentiation IS 'Giải thích sự khác biệt với âm dễ nhầm lẫn.';
 COMMENT ON COLUMN pronunciations.example IS 'Ví dụ từ hoặc câu sử dụng âm này.';
 
+-- Bảng từ vựng
+CREATE TABLE IF NOT EXISTS vocabularies
+(
+    id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    part_of_speech VARCHAR(50)  NOT NULL,
+    ipa            VARCHAR(50)  NOT NULL,
+    word           VARCHAR(255) NOT NULL,
+    meaning        VARCHAR(255) NOT NULL,
+    definition     TEXT         NOT NULL,
+    example        TEXT,
+    level          vocabulary_level_t,
+    label          content_label_t,
+    topic_id       INTEGER      NOT NULL,
+    CONSTRAINT fk_vocabularies_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
+);
+COMMENT ON TABLE vocabularies IS 'Lưu trữ kho từ vựng chung của hệ thống.';
+COMMENT ON COLUMN vocabularies.id IS 'ID định danh duy nhất cho mỗi từ vựng.';
+COMMENT ON COLUMN vocabularies.part_of_speech IS 'Loại từ (danh từ, động từ...).';
+COMMENT ON COLUMN vocabularies.ipa IS 'Phiên âm quốc tế của từ.';
+COMMENT ON COLUMN vocabularies.word IS 'Từ vựng.';
+COMMENT ON COLUMN vocabularies.meaning IS 'Nghĩa tiếng Việt của từ.';
+COMMENT ON COLUMN vocabularies.definition IS 'Định nghĩa chi tiết bằng tiếng Anh hoặc tiếng Việt.';
+COMMENT ON COLUMN vocabularies.example IS 'Câu ví dụ sử dụng từ vựng.';
+COMMENT ON COLUMN vocabularies.level IS 'Cấp độ từ vựng theo khung CEFR.';
+COMMENT ON COLUMN vocabularies.label IS 'Nhãn phân loại (FLYER, VSTEP).';
+COMMENT ON COLUMN vocabularies.topic_id IS 'Từ vựng này thuộc chủ đề nào.';
 
 -- Bảng lưu trữ các bài thi (đề thi tổng quát)
 CREATE TABLE IF NOT EXISTS tests
@@ -275,34 +308,6 @@ COMMENT ON COLUMN policies.policy_type IS 'Loại chính sách (ví dụ: ''Đi�
 -- SECTION 3: LEARNING CONTENT & USER INTERACTION
 -- Các bảng chứa nội dung học tập chi tiết và tương tác của người dùng với nội dung.
 -- ================================================================================= --
-
--- Bảng từ vựng
-CREATE TABLE IF NOT EXISTS vocabularies
-(
-    id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    part_of_speech VARCHAR(10)  NOT NULL,
-    ipa            VARCHAR(50)  NOT NULL,
-    word           VARCHAR(255) NOT NULL,
-    meaning        VARCHAR(255) NOT NULL,
-    definition     TEXT         NOT NULL,
-    example        TEXT,
-    level          vocabulary_level_t,
-    label          content_label_t,
-    topic_id       INTEGER      NOT NULL,
-    CONSTRAINT fk_vocabularies_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
-);
-COMMENT ON TABLE vocabularies IS 'Lưu trữ kho từ vựng chung của hệ thống.';
-COMMENT ON COLUMN vocabularies.id IS 'ID định danh duy nhất cho mỗi từ vựng.';
-COMMENT ON COLUMN vocabularies.part_of_speech IS 'Loại từ (danh từ, động từ...).';
-COMMENT ON COLUMN vocabularies.ipa IS 'Phiên âm quốc tế của từ.';
-COMMENT ON COLUMN vocabularies.word IS 'Từ vựng.';
-COMMENT ON COLUMN vocabularies.meaning IS 'Nghĩa tiếng Việt của từ.';
-COMMENT ON COLUMN vocabularies.definition IS 'Định nghĩa chi tiết bằng tiếng Anh hoặc tiếng Việt.';
-COMMENT ON COLUMN vocabularies.example IS 'Câu ví dụ sử dụng từ vựng.';
-COMMENT ON COLUMN vocabularies.level IS 'Cấp độ từ vựng theo khung CEFR.';
-COMMENT ON COLUMN vocabularies.label IS 'Nhãn phân loại (FLYER, VSTEP).';
-COMMENT ON COLUMN vocabularies.topic_id IS 'Từ vựng này thuộc chủ đề nào.';
-
 
 -- Bảng bài đăng (posts) của người dùng hoặc admin
 CREATE TABLE IF NOT EXISTS posts
@@ -577,7 +582,7 @@ COMMENT ON COLUMN grammar_exercises.id IS 'ID định danh duy nhất cho mỗi 
 COMMENT ON COLUMN grammar_exercises.question IS 'Nội dung câu hỏi.';
 COMMENT ON COLUMN grammar_exercises.answer IS 'Đáp án đúng.';
 COMMENT ON COLUMN grammar_exercises.explanation IS 'Giải thích chi tiết cho đáp án.';
-COMMENT ON COLUMN grammar_exercises.question_type IS 'Loại câu hỏi (ví dụ: trắc nghiệm, điền vào chỗ trống).';
+COMMENT ON COLUMN grammar_exercises.question_type IS 'Loại câu hỏi (ví dụ: điền khuyết, hoàn thành câu, sắp xếp, viết lại câu).';
 COMMENT ON COLUMN grammar_exercises.grammar_id IS 'Khóa ngoại tham chiếu đến bài học ngữ pháp liên quan.';
 
 
@@ -587,23 +592,23 @@ CREATE TABLE IF NOT EXISTS pronunciation_exercises
     id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     question         TEXT,
     audio_url        VARCHAR(255),
-    ipa              VARCHAR(50),
+    ipa              TEXT,
     meaning          TEXT,
     type             pronunciation_exercise_type_t,
-    pronunciation_id INTEGER NOT NULL,
+    pronunciation_id INTEGER,
     CONSTRAINT fk_pronunciation_exercises_pronunciations FOREIGN KEY (pronunciation_id) REFERENCES pronunciations (id)
 );
 COMMENT ON TABLE pronunciation_exercises IS 'Lưu trữ các bài tập liên quan đến phát âm.';
 COMMENT ON COLUMN pronunciation_exercises.id IS 'ID định danh duy nhất cho mỗi bài tập phát âm.';
-COMMENT ON COLUMN pronunciation_exercises.question IS 'Nội dung câu hỏi (ví dụ: "Chọn từ có phát âm khác").';
+COMMENT ON COLUMN pronunciation_exercises.question IS 'Nội dung câu hỏi (Là 1 từ, 1 câu hoặc 1 đoạn văn).';
 COMMENT ON COLUMN pronunciation_exercises.audio_url IS 'URL âm thanh cho câu hỏi/đáp án.';
-COMMENT ON COLUMN pronunciation_exercises.ipa IS 'Phiên âm của từ/âm trong bài tập.';
-COMMENT ON COLUMN pronunciation_exercises.meaning IS 'Nghĩa của từ trong bài tập.';
-COMMENT ON COLUMN pronunciation_exercises.type IS 'Loại bài tập (luyện từ, luyện câu, luyện đoạn văn).';
+COMMENT ON COLUMN pronunciation_exercises.ipa IS 'Phiên âm của từ/câu/đoạn văn trong bài tập.';
+COMMENT ON COLUMN pronunciation_exercises.meaning IS 'Nghĩa của từ/câu/đoạn văn trong bài tập.';
+COMMENT ON COLUMN pronunciation_exercises.type IS 'Loại bài tập (luyện từ - WORD, luyện câu - SENTENCE, luyện đoạn văn - PARAGRAPH).';
 COMMENT ON COLUMN pronunciation_exercises.pronunciation_id IS 'Khóa ngoại tham chiếu đến bài học phát âm liên quan.';
 
 
--- Bài tập nghe
+-- Bài tập nghe(điền khuyết, chép chính tả)
 CREATE TABLE IF NOT EXISTS listening_exercises
 (
     id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -626,7 +631,6 @@ COMMENT ON COLUMN listening_exercises.question2 IS 'Câu hỏi số 2.';
 COMMENT ON COLUMN listening_exercises.answer2 IS 'Đáp án cho câu hỏi số 2.';
 COMMENT ON COLUMN listening_exercises.question3 IS 'Câu hỏi số 3.';
 COMMENT ON COLUMN listening_exercises.answer3 IS 'Đáp án cho câu hỏi số 3.';
-
 
 -- Lịch sử học từ vựng
 CREATE TABLE IF NOT EXISTS learn_vocabulary_histories
@@ -741,24 +745,28 @@ COMMENT ON COLUMN grammar_exercise_histories.grammar_id IS 'ID của điểm ng�
 -- Lịch sử làm bài tập phát âm
 CREATE TABLE IF NOT EXISTS pronunciation_exercise_histories
 (
-    id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    learner_id       INTEGER   NOT NULL,
-    learned_at       TIMESTAMP NOT NULL,
-    review_at        TIMESTAMP,
-    status           VARCHAR(255),
-    pr_ex_type       VARCHAR(2),
-    pronunciation_id INTEGER,
+    id                        INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    learner_id                INTEGER   NOT NULL,
+    learned_at                TIMESTAMP NOT NULL,
+    user_answer_transcript    TEXT,
+    user_answer_audio_url     VARCHAR(255),
+    score                     NUMERIC(5, 2),
+    review                    TEXT,
+    status                    VARCHAR(255),
+    pronunciation_exercise_id INTEGER,
     CONSTRAINT fk_pron_ex_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
-    CONSTRAINT fk_pron_ex_histories_pronunciations FOREIGN KEY (pronunciation_id) REFERENCES pronunciations (id)
+    CONSTRAINT fk_pron_ex_histories_pronunciations FOREIGN KEY (pronunciation_exercise_id) REFERENCES pronunciation_exercises (id)
 );
 COMMENT ON TABLE pronunciation_exercise_histories IS 'Lưu lại lịch sử làm bài tập phát âm của người dùng.';
 COMMENT ON COLUMN pronunciation_exercise_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài.';
 COMMENT ON COLUMN pronunciation_exercise_histories.learner_id IS 'ID của người làm bài.';
 COMMENT ON COLUMN pronunciation_exercise_histories.learned_at IS 'Thời điểm làm bài.';
-COMMENT ON COLUMN pronunciation_exercise_histories.review_at IS 'Thời điểm cần ôn tập lại.';
+COMMENT ON COLUMN pronunciation_exercise_histories.user_answer_transcript IS 'Transcript đáp án người dùng.';
+COMMENT ON COLUMN pronunciation_exercise_histories.score IS '% tỉ lệ giữa transcript đáp án người dùng và câu hỏi.';
+COMMENT ON COLUMN pronunciation_exercise_histories.user_answer_audio_url IS 'URL chứa âm thanh kết quả của người dùng.';
+COMMENT ON COLUMN pronunciation_exercise_histories.review IS 'Review bởi AI về điểm mạnh và điểm yếu.';
 COMMENT ON COLUMN pronunciation_exercise_histories.status IS 'Trạng thái của lần làm bài.';
-COMMENT ON COLUMN pronunciation_exercise_histories.pr_ex_type IS 'Loại bài tập phát âm đã làm.';
-COMMENT ON COLUMN pronunciation_exercise_histories.pronunciation_id IS 'ID của bài học phát âm liên quan.';
+COMMENT ON COLUMN pronunciation_exercise_histories.pronunciation_exercise_id IS 'ID của bài học phát âm.';
 
 
 -- ================================================================================= --
@@ -773,7 +781,7 @@ CREATE TABLE IF NOT EXISTS vstep_sections
     duration_minutes INTEGER NOT NULL,
     name             VARCHAR(255),
     attempt_count    INTEGER DEFAULT 0,
-    skill            test_part_skill_t,
+    skill            vstep_test_part_skill_t,
     test_id          INTEGER NOT NULL,
     CONSTRAINT fk_vstep_sections_tests FOREIGN KEY (test_id) REFERENCES tests (id)
 );
@@ -905,20 +913,45 @@ COMMENT ON COLUMN multiple_choice_questions.type IS 'Loại câu hỏi (L cho Li
 COMMENT ON COLUMN multiple_choice_questions.topic_id IS 'Chủ đề của câu hỏi (tùy chọn).';
 COMMENT ON COLUMN multiple_choice_questions.part_id IS 'ID của phần thi (vstep_listening_parts hoặc vstep_reading_parts) mà câu hỏi này thuộc về. Logic join cần được xử lý ở application-level.';
 
-
--- Lịch sử làm một phần thi VSTEP của người dùng
-CREATE TABLE IF NOT EXISTS vstep_section_histories
+-- Lịch sử làm một bài thi VSTEP đầy đủ
+CREATE TABLE IF NOT EXISTS full_vstep_test_histories
 (
     id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     start_time TIMESTAMP,
     end_time   TIMESTAMP,
-    score      NUMERIC(5, 2),
+    score      NUMERIC,
     review     TEXT,
     status     test_status_t,
-    user_id    INTEGER,
-    section_id INTEGER,
+    user_id    INTEGER NOT NULL,
+    test_id    INTEGER NOT NULL,
+    CONSTRAINT fk_full_vstep_test_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_full_vstep_test_histories_tests FOREIGN KEY (test_id) REFERENCES tests (id)
+);
+COMMENT ON TABLE full_vstep_test_histories IS 'Lưu lại lịch sử làm một bài thi VSTEP đầy đủ của người dùng.';
+COMMENT ON COLUMN full_vstep_test_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài thi đầy đủ.';
+COMMENT ON COLUMN full_vstep_test_histories.start_time IS 'Thời điểm bắt đầu.';
+COMMENT ON COLUMN full_vstep_test_histories.end_time IS 'Thời điểm kết thúc.';
+COMMENT ON COLUMN full_vstep_test_histories.score IS 'Tổng điểm của bài thi.';
+COMMENT ON COLUMN full_vstep_test_histories.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
+COMMENT ON COLUMN full_vstep_test_histories.status IS 'Trạng thái bài thi.';
+COMMENT ON COLUMN full_vstep_test_histories.user_id IS 'ID của người làm bài.';
+COMMENT ON COLUMN full_vstep_test_histories.test_id IS 'ID của đề thi đã làm.';
+
+-- Lịch sử làm một phần thi VSTEP của người dùng
+CREATE TABLE IF NOT EXISTS vstep_section_histories
+(
+    id                   INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    start_time           TIMESTAMP,
+    end_time             TIMESTAMP,
+    score                NUMERIC(5, 2),
+    review               TEXT,
+    status               test_status_t,
+    user_id              INTEGER NOT NULL,
+    section_id           INTEGER NOT NULL,
+    full_test_history_id INTEGER,
     CONSTRAINT fk_vstep_section_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
-    CONSTRAINT fk_vstep_section_histories_sections FOREIGN KEY (section_id) REFERENCES vstep_sections (id)
+    CONSTRAINT fk_vstep_section_histories_sections FOREIGN KEY (section_id) REFERENCES vstep_sections (id),
+    CONSTRAINT fk_vstep_section_histories_full_test FOREIGN KEY (full_test_history_id) REFERENCES full_vstep_test_histories (id)
 );
 COMMENT ON TABLE vstep_section_histories IS 'Lưu lại lịch sử các lần làm một phần thi VSTEP của người dùng.';
 COMMENT ON COLUMN vstep_section_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài.';
@@ -929,6 +962,7 @@ COMMENT ON COLUMN vstep_section_histories.review IS 'Kết quả đạt được
 COMMENT ON COLUMN vstep_section_histories.status IS 'Trạng thái bài làm (Đang làm, Đã hoàn thành, Đã hủy).';
 COMMENT ON COLUMN vstep_section_histories.user_id IS 'ID của người làm bài.';
 COMMENT ON COLUMN vstep_section_histories.section_id IS 'ID của phần thi VSTEP đã làm.';
+COMMENT ON COLUMN vstep_section_histories.full_test_history_id IS 'ID của đề thi VSTEP đã làm.';
 
 
 -- Câu trả lời của người dùng cho một phần thi VSTEP
@@ -938,7 +972,7 @@ CREATE TABLE IF NOT EXISTS user_vstep_part_answers
     answer          TEXT,
     score           NUMERIC(5, 2),
     review          TEXT,
-    type            test_part_skill_t,
+    type            vstep_test_part_skill_t,
     part_history_id INTEGER NOT NULL,
     CONSTRAINT fk_user_answers_vstep_section_histories FOREIGN KEY (part_history_id) REFERENCES vstep_section_histories (id)
 );
@@ -950,32 +984,6 @@ COMMENT ON COLUMN user_vstep_part_answers.review IS 'Kết quả đạt được
 COMMENT ON COLUMN user_vstep_part_answers.type IS 'Part này thuộc phần kỹ năng nào (S, L, R, W).';
 COMMENT ON COLUMN user_vstep_part_answers.part_history_id IS 'ID của lượt làm bài mà câu trả lời này thuộc về.';
 
-
--- Lịch sử làm một bài thi VSTEP đầy đủ
-CREATE TABLE IF NOT EXISTS full_test_histories
-(
-    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    start_time TIMESTAMP,
-    end_time   TIMESTAMP,
-    score      NUMERIC,
-    review     TEXT,
-    status     test_status_t,
-    user_id    INTEGER,
-    test_id    INTEGER,
-    CONSTRAINT fk_full_test_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
-    CONSTRAINT fk_full_test_histories_tests FOREIGN KEY (test_id) REFERENCES tests (id)
-);
-COMMENT ON TABLE full_test_histories IS 'Lưu lại lịch sử làm một bài thi VSTEP đầy đủ của người dùng.';
-COMMENT ON COLUMN full_test_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài thi đầy đủ.';
-COMMENT ON COLUMN full_test_histories.start_time IS 'Thời điểm bắt đầu.';
-COMMENT ON COLUMN full_test_histories.end_time IS 'Thời điểm kết thúc.';
-COMMENT ON COLUMN full_test_histories.score IS 'Tổng điểm của bài thi.';
-COMMENT ON COLUMN full_test_histories.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
-COMMENT ON COLUMN full_test_histories.status IS 'Trạng thái bài thi.';
-COMMENT ON COLUMN full_test_histories.user_id IS 'ID của người làm bài.';
-COMMENT ON COLUMN full_test_histories.test_id IS 'ID của đề thi đã làm.';
-
-
 -- ================================================================================= --
 -- SECTION 7: FLYER TEST STRUCTURE & HISTORIES
 -- Các bảng định nghĩa cấu trúc của một bài thi Flyer và lịch sử làm bài của người dùng.
@@ -985,20 +993,18 @@ COMMENT ON COLUMN full_test_histories.test_id IS 'ID của đề thi đã làm.'
 CREATE TABLE IF NOT EXISTS flyer_sections
 (
     id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    part_number      VARCHAR(10),
     duration_minutes INTEGER NOT NULL,
     name             VARCHAR(255),
     attempt_count    INTEGER DEFAULT 0,
-    skill            test_part_skill_t,
+    skill            flyer_test_part_skill_t,
     test_id          INTEGER,
     CONSTRAINT fk_flyer_sections_tests FOREIGN KEY (test_id) REFERENCES tests (id)
 );
 COMMENT ON TABLE flyer_sections IS 'Định nghĩa một phần thi trong một đề Flyer.';
 COMMENT ON COLUMN flyer_sections.id IS 'ID định danh duy nhất cho mỗi phần thi Flyer.';
-COMMENT ON COLUMN flyer_sections.part_number IS 'Số thứ tự của phần thi (ví dụ "Part 1").';
 COMMENT ON COLUMN flyer_sections.duration_minutes IS 'Thời gian làm bài cho phần này (phút).';
-COMMENT ON COLUMN flyer_sections.name IS 'Tên của phần thi (ví dụ "Vocabulary and Grammar").';
-COMMENT ON COLUMN flyer_sections.attempt_count IS 'Tổng số lượt làm phần thi này.';
+COMMENT ON COLUMN flyer_sections.name IS 'Tên của phần thi (ví dụ "Flyer test số 1").';
+COMMENT ON COLUMN flyer_sections.attempt_count IS 'Tổng số lượt làm phần thi này(S, L, RW).';
 COMMENT ON COLUMN flyer_sections.skill IS 'Kỹ năng được kiểm tra.';
 COMMENT ON COLUMN flyer_sections.test_id IS 'ID của đề thi Flyer chứa phần thi này.';
 
@@ -1006,32 +1012,63 @@ COMMENT ON COLUMN flyer_sections.test_id IS 'ID của đề thi Flyer chứa ph�
 -- Chi tiết phần Đọc & Viết của Flyer
 CREATE TABLE IF NOT EXISTS flyer_reading_writing_parts
 (
-    id       INTEGER PRIMARY KEY,
-    content  TEXT,
-    topic_id INTEGER NOT NULL,
-    CONSTRAINT fk_flyer_rw_parts_sections FOREIGN KEY (id) REFERENCES flyer_sections (id),
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    part_number VARCHAR(10),
+    content     TEXT,
+    image_url   VARCHAR(255),
+    topic_id    INTEGER,
+    section_id  INTEGER NOT NULL,
+    CONSTRAINT fk_flyer_rw_parts_sections FOREIGN KEY (section_id) REFERENCES flyer_sections (id),
     CONSTRAINT fk_flyer_rw_parts_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
 );
-COMMENT ON TABLE flyer_reading_writing_parts IS 'Lưu trữ nội dung chi tiết (1-1) cho một phần của phần thi Đọc & Viết của Flyer.';
+COMMENT ON TABLE flyer_reading_writing_parts IS 'Lưu trữ nội dung chi tiết (1-1) cho một part của phần thi Đọc & Viết của Flyer.';
 COMMENT ON COLUMN flyer_reading_writing_parts.id IS 'ID tham chiếu đến flyer_sections (quan hệ 1-1).';
+COMMENT ON COLUMN flyer_reading_writing_parts.part_number IS 'Số thứ tự của phần thi (ví dụ "Part 1").';
 COMMENT ON COLUMN flyer_reading_writing_parts.content IS 'Nội dung văn bản, câu chuyện hoặc mô tả cho phần thi.';
+COMMENT ON COLUMN flyer_reading_writing_parts.image_url IS 'URL đến hình ảnh liên quan đến bài đọc.';
 COMMENT ON COLUMN flyer_reading_writing_parts.topic_id IS 'Chủ đề chính của phần thi.';
+COMMENT ON COLUMN flyer_reading_writing_parts.section_id IS 'ID của section chứa phần này.';
 
 
 -- Chi tiết phần Nghe của Flyer
 CREATE TABLE IF NOT EXISTS flyer_listening_parts
 (
-    id         INTEGER PRIMARY KEY,
-    audio_url  VARCHAR(255),
-    transcript TEXT,
-    image_url  VARCHAR(255),
-    CONSTRAINT fk_flyer_listening_parts_sections FOREIGN KEY (id) REFERENCES flyer_sections (id)
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    part_number VARCHAR(10),
+    audio_url   VARCHAR(255),
+    content     TEXT,
+    transcript  TEXT,
+    image_url   VARCHAR(255),
+    section_id  INTEGER NOT NULL,
+    CONSTRAINT fk_flyer_listening_parts_sections FOREIGN KEY (section_id) REFERENCES flyer_sections (id)
 );
 COMMENT ON TABLE flyer_listening_parts IS 'Lưu trữ nội dung chi tiết (1-1) cho một phần của phần thi Nghe của Flyer.';
 COMMENT ON COLUMN flyer_listening_parts.id IS 'ID tham chiếu đến flyer_sections (quan hệ 1-1).';
+COMMENT ON COLUMN flyer_listening_parts.part_number IS 'Số thứ tự của phần thi (ví dụ "Part 1").';
+COMMENT ON COLUMN flyer_listening_parts.audio_url IS 'URL đến file âm thanh của bài nghe.';
+COMMENT ON COLUMN flyer_listening_parts.content IS 'Chứa nội dung của phần.';
+COMMENT ON COLUMN flyer_listening_parts.transcript IS 'Nội dung văn bản của bài nghe.';
+COMMENT ON COLUMN flyer_listening_parts.image_url IS 'URL đến hình ảnh liên quan đến bài nghe.';
+COMMENT ON COLUMN flyer_listening_parts.section_id IS 'ID của section chứa phần này.';
+
+-- Chi tiết phần Nói của Flyer
+CREATE TABLE IF NOT EXISTS flyer_speaking_parts
+(
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    part_number VARCHAR(10),
+    audio_url   VARCHAR(255),
+    transcript  TEXT,
+    image_url   VARCHAR(255),
+    section_id  INTEGER NOT NULL,
+    CONSTRAINT fk_flyer_listening_parts_sections FOREIGN KEY (section_id) REFERENCES flyer_sections (id)
+);
+COMMENT ON TABLE flyer_listening_parts IS 'Lưu trữ nội dung chi tiết (1-1) cho một phần của phần thi Nói của Flyer.';
+COMMENT ON COLUMN flyer_listening_parts.id IS 'ID tham chiếu đến flyer_sections.';
+COMMENT ON COLUMN flyer_listening_parts.part_number IS 'Số thứ tự của phần thi (ví dụ "Part 1").';
 COMMENT ON COLUMN flyer_listening_parts.audio_url IS 'URL đến file âm thanh của bài nghe.';
 COMMENT ON COLUMN flyer_listening_parts.transcript IS 'Nội dung văn bản của bài nghe.';
 COMMENT ON COLUMN flyer_listening_parts.image_url IS 'URL đến hình ảnh liên quan đến bài nghe.';
+COMMENT ON COLUMN flyer_listening_parts.section_id IS 'ID của section chứa phần này.';
 
 
 -- Bảng câu hỏi cho bài thi Flyer
@@ -1045,9 +1082,7 @@ CREATE TABLE IF NOT EXISTS flyer_questions
     topic_id        INTEGER,
     type            flyer_question_type_t,
     part_id         INTEGER NOT NULL,
-    CONSTRAINT uq_flyer_question_type_part UNIQUE (type, part_id),
-    CONSTRAINT fk_flyer_questions_topics FOREIGN KEY (topic_id) REFERENCES topics (id),
-    CONSTRAINT fk_flyer_questions_sections FOREIGN KEY (part_id) REFERENCES flyer_sections (id)
+    CONSTRAINT fk_flyer_questions_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
 );
 COMMENT ON TABLE flyer_questions IS 'Lưu trữ các câu hỏi cho các phần thi của Flyer.';
 COMMENT ON COLUMN flyer_questions.id IS 'ID định danh duy nhất cho mỗi câu hỏi.';
@@ -1056,7 +1091,7 @@ COMMENT ON COLUMN flyer_questions.explanation IS 'Giải thích đáp án.';
 COMMENT ON COLUMN flyer_questions.image_url IS 'URL hình ảnh minh họa cho câu hỏi.';
 COMMENT ON COLUMN flyer_questions.question_number IS 'Số thứ tự của câu hỏi trong phần thi.';
 COMMENT ON COLUMN flyer_questions.topic_id IS 'Chủ đề của câu hỏi.';
-COMMENT ON COLUMN flyer_questions.type IS 'Loại câu hỏi (L cho Nghe, RW cho Đọc & Viết).';
+COMMENT ON COLUMN flyer_questions.type IS 'Loại câu hỏi (S, L, RW).';
 COMMENT ON COLUMN flyer_questions.part_id IS 'ID của phần thi (flyer_sections) mà câu hỏi này thuộc về.';
 
 
@@ -1066,54 +1101,91 @@ CREATE TABLE IF NOT EXISTS flyer_part_answers
     id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     image_url   VARCHAR(255),
     part_id     INTEGER NOT NULL,
+    content     TEXT,
+    is_correct  BOOlEAN,
+    type        flyer_question_type_t,
     question_id INTEGER,
-    CONSTRAINT fk_flyer_part_answers_questions FOREIGN KEY (question_id) REFERENCES flyer_questions (id),
-    CONSTRAINT fk_flyer_part_answers_sections FOREIGN KEY (part_id) REFERENCES flyer_sections (id)
+    CONSTRAINT fk_flyer_part_answers_questions FOREIGN KEY (question_id) REFERENCES flyer_questions (id)
 );
 COMMENT ON TABLE flyer_part_answers IS 'Lưu trữ các lựa chọn trả lời, thường là hình ảnh, cho các câu hỏi Flyer.';
 COMMENT ON COLUMN flyer_part_answers.id IS 'ID định danh duy nhất.';
 COMMENT ON COLUMN flyer_part_answers.image_url IS 'URL hình ảnh của một lựa chọn trả lời.';
 COMMENT ON COLUMN flyer_part_answers.part_id IS 'ID của phần thi chứa lựa chọn này.';
+COMMENT ON COLUMN flyer_part_answers.content IS 'ID của phần thi chứa lựa chọn này.';
+COMMENT ON COLUMN flyer_part_answers.is_correct IS 'Là đáp án đúng cho câu hỏi mà nó thuộc về.';
+COMMENT ON COLUMN flyer_questions.type IS 'Loại câu hỏi (S, L, RW).';
 COMMENT ON COLUMN flyer_part_answers.question_id IS 'ID của câu hỏi mà lựa chọn này thuộc về (có thể null nếu áp dụng cho cả phần).';
 
-
--- Lịch sử làm một phần thi Flyer
-CREATE TABLE IF NOT EXISTS flyer_section_histories
+-- Lịch sử làm một bài thi VSTEP đầy đủ
+CREATE TABLE IF NOT EXISTS full_flyer_test_histories
 (
     id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     start_time TIMESTAMP,
     end_time   TIMESTAMP,
     score      NUMERIC,
-    status     VARCHAR(10),
-    user_id    INTEGER,
-    part_id    INTEGER,
+    review     TEXT,
+    status     test_status_t,
+    user_id    INTEGER NOT NULL,
+    test_id    INTEGER NOT NULL,
+    CONSTRAINT fk_full_flyer_test_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_full_flyer_test_histories_tests FOREIGN KEY (test_id) REFERENCES tests (id)
+);
+COMMENT ON TABLE full_flyer_test_histories IS 'Lưu lại lịch sử làm một bài thi FLYER đầy đủ của người dùng.';
+COMMENT ON COLUMN full_flyer_test_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài thi đầy đủ.';
+COMMENT ON COLUMN full_flyer_test_histories.start_time IS 'Thời điểm bắt đầu.';
+COMMENT ON COLUMN full_flyer_test_histories.end_time IS 'Thời điểm kết thúc.';
+COMMENT ON COLUMN full_flyer_test_histories.score IS 'Tổng điểm của bài thi.';
+COMMENT ON COLUMN full_flyer_test_histories.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
+COMMENT ON COLUMN full_flyer_test_histories.status IS 'Trạng thái bài thi.';
+COMMENT ON COLUMN full_flyer_test_histories.user_id IS 'ID của người làm bài.';
+COMMENT ON COLUMN full_flyer_test_histories.test_id IS 'ID của đề thi đã làm.';
+
+-- Lịch sử làm một phần thi Flyer
+CREATE TABLE IF NOT EXISTS flyer_section_histories
+(
+    id                   INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    start_time           TIMESTAMP,
+    end_time             TIMESTAMP,
+    review               TEXT,
+    score                NUMERIC,
+    status               test_status_t,
+    user_id              INTEGER NOT NULL,
+    section_id           INTEGER NOT NULL,
+    full_test_history_id INTEGER,
     CONSTRAINT fk_flyer_section_histories_users FOREIGN KEY (user_id) REFERENCES users (id),
-    CONSTRAINT fk_flyer_section_histories_sections FOREIGN KEY (part_id) REFERENCES flyer_sections (id)
+    CONSTRAINT fk_flyer_full_test_histories_users FOREIGN KEY (full_test_history_id) REFERENCES full_flyer_test_histories (id),
+    CONSTRAINT fk_flyer_section_histories_sections FOREIGN KEY (section_id) REFERENCES flyer_sections (id)
 );
 COMMENT ON TABLE flyer_section_histories IS 'Lưu lại lịch sử làm các phần thi Flyer của người dùng.';
 COMMENT ON COLUMN flyer_section_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài.';
 COMMENT ON COLUMN flyer_section_histories.start_time IS 'Thời điểm bắt đầu làm bài.';
 COMMENT ON COLUMN flyer_section_histories.end_time IS 'Thời điểm nộp bài.';
+COMMENT ON COLUMN flyer_section_histories.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
 COMMENT ON COLUMN flyer_section_histories.score IS 'Điểm số đạt được.';
 COMMENT ON COLUMN flyer_section_histories.status IS 'Trạng thái bài làm (ví dụ: COMPLETED).';
 COMMENT ON COLUMN flyer_section_histories.user_id IS 'ID của người làm bài.';
-COMMENT ON COLUMN flyer_section_histories.part_id IS 'ID của phần thi Flyer đã làm.';
+COMMENT ON COLUMN flyer_section_histories.section_id IS 'ID của phần thi Flyer đã làm.';
+COMMENT ON COLUMN flyer_section_histories.full_test_history_id IS 'ID của đề thi Flyer đã làm.';
 
 
 -- Câu trả lời của người dùng cho một phần thi Flyer
-CREATE TABLE IF NOT EXISTS user_flyer_section_answers
+CREATE TABLE IF NOT EXISTS user_flyer_part_answers
 (
     id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     answer          TEXT,
+    score           NUMERIC(5, 2),
+    review          TEXT,
+    type            flyer_test_part_skill_t,
     part_history_id INTEGER NOT NULL,
     CONSTRAINT fk_user_answers_flyer_section_histories FOREIGN KEY (part_history_id) REFERENCES flyer_section_histories (id)
 );
-COMMENT ON TABLE user_flyer_section_answers IS 'Lưu các câu trả lời chi tiết của người dùng cho một lượt làm bài thi Flyer.';
-COMMENT ON COLUMN user_flyer_section_answers.id IS 'ID định danh duy nhất cho mỗi câu trả lời.';
-COMMENT ON COLUMN user_flyer_section_answers.answer IS 'Nội dung câu trả lời của người dùng.';
-COMMENT ON COLUMN user_flyer_section_answers.part_history_id IS 'ID của lượt làm bài mà câu trả lời này thuộc về.';
-
-
+COMMENT ON TABLE user_flyer_part_answers IS 'Lưu các câu trả lời chi tiết của người dùng cho một lượt làm bài thi Flyer.';
+COMMENT ON COLUMN user_flyer_part_answers.id IS 'ID định danh duy nhất cho mỗi câu trả lời.';
+COMMENT ON COLUMN user_flyer_part_answers.answer IS 'Nội dung câu trả lời của người dùng.';
+COMMENT ON COLUMN user_flyer_part_answers.score IS 'Kết quả đạt được với câu trả lời này(thang điểm 10).';
+COMMENT ON COLUMN user_flyer_part_answers.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
+COMMENT ON COLUMN user_flyer_part_answers.type IS 'Part này thuộc phần kỹ năng nào (S, L, RW).';
+COMMENT ON COLUMN user_flyer_part_answers.part_history_id IS 'ID của lượt làm bài mà câu trả lời này thuộc về.';
 -- ================================================================================= --
 -- SCRIPT REFACTORING COMPLETE
 -- ================================================================================= --
