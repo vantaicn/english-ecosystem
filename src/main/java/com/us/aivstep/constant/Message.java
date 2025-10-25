@@ -32,4 +32,9 @@ public class Message {
     public static final String COMMENT_LIST_SUCCESS = "comment.list.success";
     public static final String COMMENT_NOT_FOUND = "comment.not.found";
     public static final String COMMENT_ACCESS_DENIED = "comment.access.denied";
+    
+    // Interaction messages
+    public static final String INTERACTION_SUCCESS = "interaction.success";
+    public static final String INTERACTION_REMOVED = "interaction.removed";
+    public static final String INTERACTION_ALREADY_EXISTS = "interaction.already.exists";
 }

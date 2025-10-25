@@ -16,6 +16,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "user_comment_interactions")
@@ -31,6 +33,7 @@ public class UserCommentInteraction {
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "interaction_type_t", nullable = false)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private InteractionType type;
 
     @ManyToOne(fetch = FetchType.LAZY)

@@ -4,6 +4,8 @@ import static com.us.aivstep.constant.Message.COMMENT_CREATE_SUCCESS;
 import static com.us.aivstep.constant.Message.COMMENT_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.COMMENT_LIST_SUCCESS;
 import static com.us.aivstep.constant.Message.COMMENT_UPDATE_SUCCESS;
+import static com.us.aivstep.constant.Message.INTERACTION_REMOVED;
+import static com.us.aivstep.constant.Message.INTERACTION_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_CREATE_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_DETAIL_SUCCESS;
 
@@ -12,6 +14,8 @@ import com.us.aivstep.dto.forum.CommentListResponse;
 import com.us.aivstep.dto.forum.CommentResponse;
 import com.us.aivstep.dto.forum.CreateCommentRequest;
 import com.us.aivstep.dto.forum.CreatePostRequest;
+import com.us.aivstep.dto.forum.InteractionRequest;
+import com.us.aivstep.dto.forum.InteractionResponse;
 import com.us.aivstep.dto.forum.PostDetailResponse;
 import com.us.aivstep.dto.forum.PostResponse;
 import com.us.aivstep.dto.forum.UpdateCommentRequest;
@@ -27,6 +31,7 @@ import jakarta.validation.Valid;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -252,6 +257,136 @@ public class ForumController {
         
         response.put("message", COMMENT_DETAIL_SUCCESS);
         response.put("data", commentResponse);
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Likes or dislikes a post.
+     */
+    @Operation(summary = "Interact with a post", 
+        description = "Likes or dislikes a post. If user already interacted with same type, removes interaction. If different type, updates interaction.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Interaction successful",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = InteractionResponse.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid request data",
+            content = @Content),
+        @ApiResponse(responseCode = "401", description = "User not authenticated",
+            content = @Content),
+        @ApiResponse(responseCode = "404", description = "Post not found",
+            content = @Content)
+    })
+    @PostMapping("/posts/{postId}/interact")
+    public ResponseEntity<?> interactWithPost(
+        @Parameter(description = "Post ID", required = true)
+        @PathVariable Long postId,
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Interaction details",
+            required = true,
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = InteractionRequest.class))
+        )
+        @Valid @RequestBody InteractionRequest request) {
+        
+        Map<String, Object> response = new HashMap<>();
+        Long userId = AuthUtil.getCurrentUserId();
+        InteractionResponse interactionResponse = forumService.interactWithPost(postId, request, userId);
+        
+        response.put("message", INTERACTION_SUCCESS);
+        response.put("data", interactionResponse);
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Likes or dislikes a comment.
+     */
+    @Operation(summary = "Interact with a comment", 
+        description = "Likes or dislikes a comment. If user already interacted with same type, removes interaction. If different type, updates interaction.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Interaction successful",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = InteractionResponse.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid request data",
+            content = @Content),
+        @ApiResponse(responseCode = "401", description = "User not authenticated",
+            content = @Content),
+        @ApiResponse(responseCode = "404", description = "Comment not found",
+            content = @Content)
+    })
+    @PostMapping("/comments/{commentId}/interact")
+    public ResponseEntity<?> interactWithComment(
+        @Parameter(description = "Comment ID", required = true)
+        @PathVariable Long commentId,
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Interaction details",
+            required = true,
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = InteractionRequest.class))
+        )
+        @Valid @RequestBody InteractionRequest request) {
+        
+        Map<String, Object> response = new HashMap<>();
+        Long userId = AuthUtil.getCurrentUserId();
+        InteractionResponse interactionResponse = forumService.interactWithComment(commentId, request, userId);
+        
+        response.put("message", INTERACTION_SUCCESS);
+        response.put("data", interactionResponse);
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Removes interaction from a post.
+     */
+    @Operation(summary = "Remove post interaction", 
+        description = "Removes user's interaction (like/dislike) from a post")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Interaction removed successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = InteractionResponse.class))),
+        @ApiResponse(responseCode = "401", description = "User not authenticated",
+            content = @Content),
+        @ApiResponse(responseCode = "404", description = "Post not found",
+            content = @Content)
+    })
+    @DeleteMapping("/posts/{postId}/interact")
+    public ResponseEntity<?> removePostInteraction(
+        @Parameter(description = "Post ID", required = true)
+        @PathVariable Long postId) {
+        
+        Map<String, Object> response = new HashMap<>();
+        Long userId = AuthUtil.getCurrentUserId();
+        InteractionResponse interactionResponse = forumService.removePostInteraction(postId, userId);
+        
+        response.put("message", INTERACTION_REMOVED);
+        response.put("data", interactionResponse);
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Removes interaction from a comment.
+     */
+    @Operation(summary = "Remove comment interaction", 
+        description = "Removes user's interaction (like/dislike) from a comment")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Interaction removed successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = InteractionResponse.class))),
+        @ApiResponse(responseCode = "401", description = "User not authenticated",
+            content = @Content),
+        @ApiResponse(responseCode = "404", description = "Comment not found",
+            content = @Content)
+    })
+    @DeleteMapping("/comments/{commentId}/interact")
+    public ResponseEntity<?> removeCommentInteraction(
+        @Parameter(description = "Comment ID", required = true)
+        @PathVariable Long commentId) {
+        
+        Map<String, Object> response = new HashMap<>();
+        Long userId = AuthUtil.getCurrentUserId();
+        InteractionResponse interactionResponse = forumService.removeCommentInteraction(commentId, userId);
+        
+        response.put("message", INTERACTION_REMOVED);
+        response.put("data", interactionResponse);
         return ResponseEntity.ok(response);
     }
 }

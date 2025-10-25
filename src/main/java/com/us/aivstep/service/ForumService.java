@@ -4,9 +4,12 @@ import com.us.aivstep.dto.forum.CommentListResponse;
 import com.us.aivstep.dto.forum.CommentResponse;
 import com.us.aivstep.dto.forum.CreateCommentRequest;
 import com.us.aivstep.dto.forum.CreatePostRequest;
+import com.us.aivstep.dto.forum.InteractionRequest;
+import com.us.aivstep.dto.forum.InteractionResponse;
 import com.us.aivstep.dto.forum.PostDetailResponse;
 import com.us.aivstep.dto.forum.PostResponse;
 import com.us.aivstep.dto.forum.UpdateCommentRequest;
+import com.us.aivstep.enums.forum.InteractionType;
 
 /**
  * Service interface for forum operations.
@@ -72,4 +75,42 @@ public interface ForumService {
      * @return CommentResponse with comment details and replies
      */
     CommentResponse getCommentById(Long commentId);
+    
+    /**
+     * Likes or dislikes a post.
+     *
+     * @param postId the post ID
+     * @param request the interaction request
+     * @param userId the ID of the user
+     * @return InteractionResponse with updated counts
+     */
+    InteractionResponse interactWithPost(Long postId, InteractionRequest request, Long userId);
+    
+    /**
+     * Likes or dislikes a comment.
+     *
+     * @param commentId the comment ID
+     * @param request the interaction request
+     * @param userId the ID of the user
+     * @return InteractionResponse with updated counts
+     */
+    InteractionResponse interactWithComment(Long commentId, InteractionRequest request, Long userId);
+    
+    /**
+     * Removes interaction from a post.
+     *
+     * @param postId the post ID
+     * @param userId the ID of the user
+     * @return InteractionResponse with updated counts
+     */
+    InteractionResponse removePostInteraction(Long postId, Long userId);
+    
+    /**
+     * Removes interaction from a comment.
+     *
+     * @param commentId the comment ID
+     * @param userId the ID of the user
+     * @return InteractionResponse with updated counts
+     */
+    InteractionResponse removeCommentInteraction(Long commentId, Long userId);
 }

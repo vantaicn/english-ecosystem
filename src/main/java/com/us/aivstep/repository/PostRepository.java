@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Repository interface for forum operations.
@@ -89,4 +90,17 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     @Query("SELECT p FROM Post p JOIN FETCH p.author WHERE p.id = :id")
     Optional<Post> findByIdWithAuthor(@Param("id") Long id);
+
+    /**
+     * Updates post like/dislike counts.
+     *
+     * @param postId       the post ID
+     * @param likeCount    the new like count
+     * @param dislikeCount the new dislike count
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query("UPDATE Post p SET p.likeCount = :likeCount, p.dislikeCount = :dislikeCount WHERE p.id = :postId")
+    void updatePostCounts(@Param("postId") Long postId, @Param("likeCount") Integer likeCount,
+                          @Param("dislikeCount") Integer dislikeCount);
 }
