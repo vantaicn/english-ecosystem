@@ -192,8 +192,8 @@ CREATE INDEX IF NOT EXISTS idx_flyer_part_answers_part_id ON flyer_part_answers 
 
 -- flyer_section_histories:
 CREATE INDEX IF NOT EXISTS idx_flyer_section_histories_user_id ON flyer_section_histories (user_id);
-CREATE INDEX IF NOT EXISTS idx_flyer_section_histories_part_id ON flyer_section_histories (part_id);
-CREATE INDEX IF NOT EXISTS idx_flyer_section_histories_user_part ON flyer_section_histories (user_id, part_id, start_time DESC);
+CREATE INDEX IF NOT EXISTS idx_flyer_section_histories_section_id ON flyer_section_histories (section_id);
+CREATE INDEX IF NOT EXISTS idx_flyer_section_histories_user_part ON flyer_section_histories (user_id, section_id, start_time DESC);
 
 -- user_flyer_part_answers:
 CREATE INDEX IF NOT EXISTS idx_user_flyer_part_answers_part_history_id ON user_flyer_part_answers (part_history_id);
