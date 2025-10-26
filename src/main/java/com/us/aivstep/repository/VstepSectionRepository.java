@@ -3,6 +3,7 @@ package com.us.aivstep.repository;
 import com.us.aivstep.entity.VstepSection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -11,7 +12,8 @@ import org.springframework.stereotype.Repository;
  * Repository interface for VstepSection entity operations.
  */
 @Repository
-public interface VstepSectionRepository extends JpaRepository<VstepSection, Long> {
+public interface VstepSectionRepository extends JpaRepository<VstepSection, Long>,
+        JpaSpecificationExecutor<VstepSection> {
     
     /**
      * Find all sections belonging to a test.

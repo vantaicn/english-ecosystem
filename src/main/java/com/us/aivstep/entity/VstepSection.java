@@ -1,6 +1,7 @@
 package com.us.aivstep.entity;
 
 import com.us.aivstep.enums.vstep.EVstepSkill;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -11,7 +12,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -52,4 +56,45 @@ public class VstepSection {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "test_id")
     private Test test;
+    
+    // Relationships with different part types based on skill
+    @OneToMany(mappedBy = "section", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<VstepListeningPart> listeningParts = new ArrayList<>();
+    
+    @OneToMany(mappedBy = "section", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<VstepReadingPart> readingParts = new ArrayList<>();
+    
+    @OneToMany(mappedBy = "section", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<VstepWritingPart> writingParts = new ArrayList<>();
+    
+    @OneToMany(mappedBy = "section", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<VstepSpeakingPart> speakingParts = new ArrayList<>();
+    
+    /**
+     * Get parts based on skill type.
+     */
+    public List<?> getParts() {
+        return switch (skill) {
+            case L -> listeningParts;
+            case R -> readingParts;
+            case W -> writingParts;
+            case S -> speakingParts;
+        };
+    }
+    
+    /**
+     * Count total parts in this section.
+     */
+    public int getPartCount() {
+        return switch (skill) {
+            case L -> listeningParts.size();
+            case R -> readingParts.size();
+            case W -> writingParts.size();
+            case S -> speakingParts.size();
+        };
+    }
 }

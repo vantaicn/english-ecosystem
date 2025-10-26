@@ -25,4 +25,12 @@ public class Message {
     public static final String TEST_CREATE_SUCCESS = "test.create.success";
     public static final String TEST_UPDATE_SUCCESS = "test.update.success";
     public static final String TEST_DELETE_SUCCESS = "test.delete.success";
+    
+    // VSTEP Section Messages
+    public static final String SECTION_NOT_FOUND = "section.not.found";
+    public static final String SECTION_LIST_SUCCESS = "section.list.success";
+    public static final String SECTION_DETAIL_SUCCESS = "section.detail.success";
+    public static final String SECTION_CREATE_SUCCESS = "section.create.success";
+    public static final String SECTION_UPDATE_SUCCESS = "section.update.success";
+    public static final String SECTION_DELETE_SUCCESS = "section.delete.success";
 }

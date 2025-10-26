@@ -45,7 +45,7 @@ public class SecurityConfig {
                 ).permitAll()
                 // .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 // .requestMatchers("/api/v1/user/**").hasAnyRole("USER", "ADMIN")
-            // .anyRequest().authenticated()
+                // .anyRequest().authenticated()
                 .anyRequest().permitAll()
             )
             .exceptionHandling(ex -> ex
