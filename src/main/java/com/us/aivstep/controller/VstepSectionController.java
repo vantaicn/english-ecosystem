@@ -17,6 +17,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -150,16 +151,19 @@ public class VstepSectionController {
     
     /**
      * Get a VSTEP section by ID.
-     * Supports both overview and full detail views.
+     * Supports optional filtering of parts by part numbers.
      *
      * @param id section ID
-     * @param full whether to include full details (parts)
-     * @return section overview or detail response
+     * @param partNumbers optional list of part numbers to include (e.g., 1,2,3). 
+     *                    If not provided, returns section info without parts.
+     * @return section detail response with requested parts
      */
     @GetMapping("/{id}")
     @Operation(
             summary = "Get a VSTEP section by ID",
-            description = "Retrieves a single VSTEP section by its ID. Use full=true to include all parts.",
+            description = "Retrieves a single VSTEP section by its ID. "
+                    + "Use part_numbers parameter to specify which parts to include (e.g., part_numbers=1,2,3). "
+                    + "If not provided, returns section info without detailed parts.",
             responses = {
                 @ApiResponse(
                         responseCode = "200",
@@ -174,10 +178,11 @@ public class VstepSectionController {
             @Parameter(description = "Section ID")
             @PathVariable Long id,
             
-            @Parameter(description = "Include full details with parts")
-            @RequestParam(defaultValue = "false") boolean full
+            @Parameter(description = "Comma-separated list of part numbers to include (e.g., 1,2,3). "
+                    + "Omit to get section info without parts.")
+            @RequestParam(name = "part_numbers", required = false) List<Integer> partNumbers
     ) {
-        Object response = vstepSectionService.getVstepSectionById(id, full);
+        Object response = vstepSectionService.getVstepSectionById(id, partNumbers);
         
         Map<String, Object> body = new HashMap<>();
         body.put("message", Message.SECTION_DETAIL_SUCCESS);

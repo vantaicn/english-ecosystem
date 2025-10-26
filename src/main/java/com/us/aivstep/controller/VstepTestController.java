@@ -141,7 +141,7 @@ public class VstepTestController {
         @ApiResponse(responseCode = "404", description = "Test not found",
             content = @Content)
     })
-    @GetMapping("/{id}/full")
+    @GetMapping("/{id}/details")
     public ResponseEntity<?> getVstepTestFull(
         @Parameter(description = "Test ID", required = true)
         @PathVariable Long id) {

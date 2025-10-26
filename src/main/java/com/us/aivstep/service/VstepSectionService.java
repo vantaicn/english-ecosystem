@@ -6,6 +6,7 @@ import com.us.aivstep.dto.vstep.UpdateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
 import com.us.aivstep.dto.vstep.VstepSectionListResponse;
 import com.us.aivstep.enums.vstep.EVstepSkill;
+import java.util.List;
 import org.springframework.data.domain.Pageable;
 
 /**
@@ -38,13 +39,14 @@ public interface VstepSectionService {
     );
     
     /**
-     * Get a VSTEP section by ID.
+     * Get a VSTEP section by ID with optional part filtering.
      *
      * @param id section ID
-     * @param full whether to include full details (parts)
+     * @param partNumbers optional list of part numbers to include. 
+     *                    If null or empty, returns section info without parts.
      * @return section overview or detail response
      */
-    Object getVstepSectionById(Long id, boolean full);
+    Object getVstepSectionById(Long id, List<Integer> partNumbers);
     
     /**
      * Update a VSTEP section.

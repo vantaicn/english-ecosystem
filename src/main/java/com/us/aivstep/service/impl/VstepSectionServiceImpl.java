@@ -74,7 +74,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         
         return CreateVstepSectionResponse.builder()
                 .message(Message.SECTION_CREATE_SUCCESS)
-                .section(mapToDetailResponse(savedSection))
+                .section(mapToDetailResponseWithoutParts(savedSection))
                 .build();
     }
     
@@ -129,16 +129,18 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     
     @Override
     @Transactional(readOnly = true)
-    public Object getVstepSectionById(Long id, boolean full) {
-        log.info("Getting VSTEP section by ID: {}, full: {}", id, full);
+    public Object getVstepSectionById(Long id, List<Integer> partNumbers) {
+        log.info("Getting VSTEP section by ID: {}, partNumbers: {}", id, partNumbers);
         
         VstepSection section = vstepSectionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
         
-        if (full) {
-            return mapToDetailResponse(section);
-        } else {
+        if (partNumbers == null || partNumbers.isEmpty()) {
+            // Return overview without parts
             return mapToOverviewResponse(section);
+        } else {
+            // Return detail with filtered parts
+            return mapToDetailResponse(section, partNumbers);
         }
     }
     
@@ -178,7 +180,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         
         log.info("Updated VSTEP section with ID: {}", id);
         
-        return mapToDetailResponse(updatedSection);
+        return mapToDetailResponseWithoutParts(updatedSection);
     }
     
     @Override
@@ -216,31 +218,64 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     }
     
     /**
-     * Map VstepSection entity to detail response.
+     * Map VstepSection entity to detail response without parts (for create/update).
      */
-    private VstepSectionDetailResponse mapToDetailResponse(VstepSection section) {
+    private VstepSectionDetailResponse mapToDetailResponseWithoutParts(VstepSection section) {
+        return VstepSectionDetailResponse.builder()
+                .id(section.getId())
+                .skill(section.getSkill())
+                .durationMinutes(section.getDurationMinutes())
+                .name(section.getName())
+                .testId(section.getTest() != null ? section.getTest().getId() : null)
+                .testName(section.getTest() != null ? section.getTest().getName() : null)
+                .isStandalone(section.getTest() == null)
+                .listeningParts(null)
+                .readingParts(null)
+                .writingParts(null)
+                .speakingParts(null)
+                .totalParts(0)
+                .totalQuestions(0)
+                .build();
+    }
+    
+    /**
+     * Map VstepSection entity to detail response with part filtering.
+     *
+     * @param section the section entity
+     * @param partNumbers list of part numbers to include
+     * @return detail response with filtered parts
+     */
+    private VstepSectionDetailResponse mapToDetailResponse(VstepSection section, List<Integer> partNumbers) {
         // Fetch all parts for this section
         List<ListeningPartDetailResponse> listeningParts = listeningPartRepository
                 .findBySectionId(section.getId()).stream()
+                .filter(part -> partNumbers.contains(
+                        part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : -1))
                 .map(ListeningPartDetailResponse::fromEntity)
                 .toList();
         
         List<ReadingPartDetailResponse> readingParts = readingPartRepository
                 .findBySectionId(section.getId()).stream()
+                .filter(part -> partNumbers.contains(
+                        part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : -1))
                 .map(ReadingPartDetailResponse::fromEntity)
                 .toList();
         
         List<WritingPartDetailResponse> writingParts = writingPartRepository
                 .findBySectionId(section.getId()).stream()
+                .filter(part -> partNumbers.contains(
+                        part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : -1))
                 .map(WritingPartDetailResponse::fromEntity)
                 .toList();
         
         List<SpeakingPartDetailResponse> speakingParts = speakingPartRepository
                 .findBySectionId(section.getId()).stream()
+                .filter(part -> partNumbers.contains(
+                        part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : -1))
                 .map(SpeakingPartDetailResponse::fromEntity)
                 .toList();
         
-        // Calculate totals
+        // Calculate totals for filtered parts
         int totalParts = listeningParts.size() + readingParts.size() 
                 + writingParts.size() + speakingParts.size();
         
@@ -259,10 +294,10 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .testId(section.getTest() != null ? section.getTest().getId() : null)
                 .testName(section.getTest() != null ? section.getTest().getName() : null)
                 .isStandalone(section.getTest() == null)
-                .listeningParts(listeningParts)
-                .readingParts(readingParts)
-                .writingParts(writingParts)
-                .speakingParts(speakingParts)
+                .listeningParts(listeningParts.isEmpty() ? null : listeningParts)
+                .readingParts(readingParts.isEmpty() ? null : readingParts)
+                .writingParts(writingParts.isEmpty() ? null : writingParts)
+                .speakingParts(speakingParts.isEmpty() ? null : speakingParts)
                 .totalParts(totalParts)
                 .totalQuestions(totalQuestions)
                 .build();

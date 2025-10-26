@@ -4,6 +4,9 @@ import static com.us.aivstep.constant.Message.TEST_NOT_FOUND;
 
 import com.us.aivstep.dto.vstep.CreateVstepTestRequest;
 import com.us.aivstep.dto.vstep.CreateVstepTestResponse;
+import com.us.aivstep.dto.vstep.ListeningPartDetailResponse;
+import com.us.aivstep.dto.vstep.ReadingPartDetailResponse;
+import com.us.aivstep.dto.vstep.SpeakingPartDetailResponse;
 import com.us.aivstep.dto.vstep.UpdateVstepTestRequest;
 import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
 import com.us.aivstep.dto.vstep.VstepSectionRequest;
@@ -11,6 +14,7 @@ import com.us.aivstep.dto.vstep.VstepSectionSummary;
 import com.us.aivstep.dto.vstep.VstepTestDetailResponse;
 import com.us.aivstep.dto.vstep.VstepTestListResponse;
 import com.us.aivstep.dto.vstep.VstepTestOverviewResponse;
+import com.us.aivstep.dto.vstep.WritingPartDetailResponse;
 import com.us.aivstep.entity.Test;
 import com.us.aivstep.entity.VstepSection;
 import com.us.aivstep.enums.vstep.ETestLabel;
@@ -21,7 +25,6 @@ import com.us.aivstep.repository.VstepReadingPartRepository;
 import com.us.aivstep.repository.VstepSectionRepository;
 import com.us.aivstep.repository.VstepSpeakingPartRepository;
 import com.us.aivstep.repository.VstepWritingPartRepository;
-import com.us.aivstep.service.VstepSectionService;
 import com.us.aivstep.service.VstepTestService;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +45,6 @@ public class VstepTestServiceImpl implements VstepTestService {
 
     private final TestRepository testRepository;
     private final VstepSectionRepository vstepSectionRepository;
-    private final VstepSectionService vstepSectionService;
     private final VstepListeningPartRepository listeningPartRepository;
     private final VstepReadingPartRepository readingPartRepository;
     private final VstepWritingPartRepository writingPartRepository;
@@ -52,7 +54,6 @@ public class VstepTestServiceImpl implements VstepTestService {
     @Autowired
     public VstepTestServiceImpl(TestRepository testRepository,
                                 VstepSectionRepository vstepSectionRepository,
-                                VstepSectionService vstepSectionService,
                                 VstepListeningPartRepository listeningPartRepository,
                                 VstepReadingPartRepository readingPartRepository,
                                 VstepWritingPartRepository writingPartRepository,
@@ -60,7 +61,6 @@ public class VstepTestServiceImpl implements VstepTestService {
                                 MultipleChoiceQuestionRepository questionRepository) {
         this.testRepository = testRepository;
         this.vstepSectionRepository = vstepSectionRepository;
-        this.vstepSectionService = vstepSectionService;
         this.listeningPartRepository = listeningPartRepository;
         this.readingPartRepository = readingPartRepository;
         this.writingPartRepository = writingPartRepository;
@@ -201,11 +201,13 @@ public class VstepTestServiceImpl implements VstepTestService {
 
         List<VstepSection> sections = vstepSectionRepository.findByTestId(testId);
         
-        // Get full section details with parts and questions
-        List<VstepSectionDetailResponse> sectionDetails = sections.stream()
-            .map(section -> (VstepSectionDetailResponse) vstepSectionService
-                    .getVstepSectionById(section.getId(), true))
-            .collect(Collectors.toList());
+        // Get full section details with all parts and questions  
+        // We need all parts for full test view, so we'll fetch them directly
+        List<VstepSectionDetailResponse> sectionDetails = new ArrayList<>();
+        for (VstepSection section : sections) {
+            VstepSectionDetailResponse detail = mapSectionToFullDetail(section);
+            sectionDetails.add(detail);
+        }
 
         return VstepTestDetailResponse.builder()
             .id(test.getId())
@@ -259,5 +261,57 @@ public class VstepTestServiceImpl implements VstepTestService {
         // For now, do hard delete
         // TODO: Change to soft delete when deleted_at field is added
         testRepository.delete(test);
+    }
+    
+    /**
+     * Map VstepSection to full detail response with all parts.
+     */
+    private VstepSectionDetailResponse mapSectionToFullDetail(VstepSection section) {
+        // Fetch all parts
+        List<ListeningPartDetailResponse> listeningParts = listeningPartRepository
+                .findBySectionId(section.getId()).stream()
+                .map(ListeningPartDetailResponse::fromEntity)
+                .collect(Collectors.toList());
+        
+        List<ReadingPartDetailResponse> readingParts = readingPartRepository
+                .findBySectionId(section.getId()).stream()
+                .map(ReadingPartDetailResponse::fromEntity)
+                .collect(Collectors.toList());
+        
+        List<WritingPartDetailResponse> writingParts = writingPartRepository
+                .findBySectionId(section.getId()).stream()
+                .map(WritingPartDetailResponse::fromEntity)
+                .collect(Collectors.toList());
+        
+        List<SpeakingPartDetailResponse> speakingParts = speakingPartRepository
+                .findBySectionId(section.getId()).stream()
+                .map(SpeakingPartDetailResponse::fromEntity)
+                .collect(Collectors.toList());
+        
+        int totalParts = listeningParts.size() + readingParts.size() 
+                + writingParts.size() + speakingParts.size();
+        
+        int totalQuestions = listeningParts.stream()
+                .mapToInt(ListeningPartDetailResponse::getQuestionCount)
+                .sum()
+                + readingParts.stream()
+                .mapToInt(ReadingPartDetailResponse::getQuestionCount)
+                .sum();
+        
+        return VstepSectionDetailResponse.builder()
+                .id(section.getId())
+                .skill(section.getSkill())
+                .durationMinutes(section.getDurationMinutes())
+                .name(section.getName())
+                .testId(section.getTest() != null ? section.getTest().getId() : null)
+                .testName(section.getTest() != null ? section.getTest().getName() : null)
+                .isStandalone(section.getTest() == null)
+                .listeningParts(listeningParts)
+                .readingParts(readingParts)
+                .writingParts(writingParts)
+                .speakingParts(speakingParts)
+                .totalParts(totalParts)
+                .totalQuestions(totalQuestions)
+                .build();
     }
 }
