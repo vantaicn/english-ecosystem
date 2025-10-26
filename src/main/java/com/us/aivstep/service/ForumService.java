@@ -7,9 +7,14 @@ import com.us.aivstep.dto.forum.CreatePostRequest;
 import com.us.aivstep.dto.forum.InteractionRequest;
 import com.us.aivstep.dto.forum.InteractionResponse;
 import com.us.aivstep.dto.forum.PostDetailResponse;
+import com.us.aivstep.dto.forum.PostFilterRequest;
+import com.us.aivstep.dto.forum.PostFilterResponse;
 import com.us.aivstep.dto.forum.PostResponse;
+import com.us.aivstep.dto.forum.TopicListResponse;
+import com.us.aivstep.dto.forum.TopicResponse;
 import com.us.aivstep.dto.forum.UpdateCommentRequest;
 import com.us.aivstep.enums.forum.InteractionType;
+import com.us.aivstep.enums.forum.TopicType;
 
 /**
  * Service interface for forum operations.
@@ -113,4 +118,19 @@ public interface ForumService {
      * @return InteractionResponse with updated counts
      */
     InteractionResponse removeCommentInteraction(Long commentId, Long userId);
+    
+    /**
+     * Retrieves all topics with type POST.
+     *
+     * @return TopicListResponse with all POST topics
+     */
+    TopicListResponse getPostTopics();
+    
+    /**
+     * Filters posts by various criteria.
+     *
+     * @param request the filter request with criteria
+     * @return PostFilterResponse with filtered posts
+     */
+    PostFilterResponse filterPosts(PostFilterRequest request);
 }

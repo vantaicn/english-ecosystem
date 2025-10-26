@@ -11,9 +11,14 @@ import com.us.aivstep.dto.forum.CreatePostRequest;
 import com.us.aivstep.dto.forum.InteractionRequest;
 import com.us.aivstep.dto.forum.InteractionResponse;
 import com.us.aivstep.dto.forum.PostDetailResponse;
+import com.us.aivstep.dto.forum.PostFilterRequest;
+import com.us.aivstep.dto.forum.PostFilterResponse;
 import com.us.aivstep.dto.forum.PostResponse;
+import com.us.aivstep.dto.forum.TopicListResponse;
+import com.us.aivstep.dto.forum.TopicResponse;
 import com.us.aivstep.dto.forum.UpdateCommentRequest;
 import com.us.aivstep.entity.Post;
+import com.us.aivstep.entity.Topic;
 import com.us.aivstep.entity.User;
 import com.us.aivstep.entity.UserComment;
 import com.us.aivstep.entity.UserCommentInteraction;
@@ -23,16 +28,22 @@ import com.us.aivstep.entity.UserPostInteractionKey;
 import com.us.aivstep.enums.forum.CommentStatus;
 import com.us.aivstep.enums.forum.InteractionType;
 import com.us.aivstep.enums.forum.PostStatus;
+import com.us.aivstep.enums.forum.TopicType;
 import com.us.aivstep.repository.PostRepository;
+import com.us.aivstep.repository.TopicRepository;
 import com.us.aivstep.repository.UserCommentInteractionRepository;
 import com.us.aivstep.repository.UserCommentRepository;
 import com.us.aivstep.repository.UserPostInteractionRepository;
 import com.us.aivstep.repository.UserRepository;
 import com.us.aivstep.service.ForumService;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -50,6 +61,7 @@ public class ForumServiceImpl implements ForumService {
     private final UserCommentRepository userCommentRepository;
     private final UserPostInteractionRepository userPostInteractionRepository;
     private final UserCommentInteractionRepository userCommentInteractionRepository;
+    private final TopicRepository topicRepository;
 
     @Autowired
     public ForumServiceImpl(
@@ -57,12 +69,14 @@ public class ForumServiceImpl implements ForumService {
         UserRepository userRepository,
         UserCommentRepository userCommentRepository,
         UserPostInteractionRepository userPostInteractionRepository,
-        UserCommentInteractionRepository userCommentInteractionRepository) {
+        UserCommentInteractionRepository userCommentInteractionRepository,
+        TopicRepository topicRepository) {
         this.postRepository = postRepository;
         this.userRepository = userRepository;
         this.userCommentRepository = userCommentRepository;
         this.userPostInteractionRepository = userPostInteractionRepository;
         this.userCommentInteractionRepository = userCommentInteractionRepository;
+        this.topicRepository = topicRepository;
     }
 
     /**
@@ -477,5 +491,85 @@ public class ForumServiceImpl implements ForumService {
             userCommentInteractionRepository.countByCommentIdAndType(commentId, InteractionType.DISLIKE);
 
         userCommentRepository.updateCommentCounts(commentId, (int) likeCount, (int) dislikeCount);
+    }
+
+    /**
+     * Retrieves all topics with type POST.
+     *
+     * @return TopicListResponse with all POST topics
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public TopicListResponse getPostTopics() {
+        List<Topic> topics = topicRepository.findByType(TopicType.POST);
+        List<TopicResponse> topicResponses = topics.stream()
+            .map(TopicResponse::fromEntity)
+            .collect(Collectors.toList());
+        return TopicListResponse.fromTopics(topicResponses);
+    }
+
+    /**
+     * Filters posts by various criteria.
+     *
+     * @param request the filter request with criteria
+     * @return PostFilterResponse with filtered posts
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public PostFilterResponse filterPosts(PostFilterRequest request) {
+        // Convert 1-based page to 0-based for Spring Data JPA
+        int zeroBasedPage = Math.max(0, request.getPage() - 1);
+        Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
+
+        // Determine which repository method to use based on provided filters
+        Page<Post> postPage = getFilteredPosts(request, pageable);
+
+        return PostFilterResponse.fromPosts(
+            postPage.getContent(),
+            (int) postPage.getTotalElements(),
+            postPage.getTotalPages(),
+            postPage.getNumber() + 1, // Convert back to 1-based for response
+            postPage.getSize()
+        );
+    }
+
+    /**
+     * Determines the appropriate repository method based on filter criteria.
+     *
+     * @param request  the filter request
+     * @param pageable pagination information
+     * @return Page of filtered posts
+     */
+    private Page<Post> getFilteredPosts(PostFilterRequest request, Pageable pageable) {
+        Long topicId = request.getTopicId();
+        Long authorId = request.getAuthorId();
+
+        // Convert Long timestamp to Date
+        Date startTime = convertTimestampToDate(request.getStartTime(), true);  // true = use epoch if null
+        Date endTime = convertTimestampToDate(request.getEndTime(), false);     // false = use now if null
+
+        // Use a more flexible approach with custom query
+        return postRepository.findPostsWithFilters(topicId, authorId, startTime, endTime, pageable);
+    }
+
+    /**
+     * Converts Long timestamp to Date with fallback logic.
+     *
+     * @param timestamp      the timestamp in milliseconds (can be null)
+     * @param useEpochIfNull if true, use epoch time (1970) when null; if false, use current time
+     * @return Date object
+     */
+    private Date convertTimestampToDate(Long timestamp, boolean useEpochIfNull) {
+        if (timestamp != null) {
+            return new Date(timestamp);
+        }
+
+        if (useEpochIfNull) {
+            // Use epoch time (January 1, 1970)
+            return new Date(0L);
+        } else {
+            // Use current time
+            return new Date();
+        }
     }
 }

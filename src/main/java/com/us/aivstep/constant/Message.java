@@ -37,4 +37,10 @@ public class Message {
     public static final String INTERACTION_SUCCESS = "interaction.success";
     public static final String INTERACTION_REMOVED = "interaction.removed";
     public static final String INTERACTION_ALREADY_EXISTS = "interaction.already.exists";
+    
+    // Topic messages
+    public static final String TOPIC_LIST_SUCCESS = "topic.list.success";
+    
+    // Post filter messages
+    public static final String POST_FILTER_SUCCESS = "post.filter.success";
 }
