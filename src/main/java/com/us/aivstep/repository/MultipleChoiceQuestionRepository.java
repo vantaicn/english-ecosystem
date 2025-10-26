@@ -100,4 +100,14 @@ public interface MultipleChoiceQuestionRepository extends JpaRepository<Multiple
      */
     @Query("SELECT COUNT(q) FROM MultipleChoiceQuestion q WHERE q.readingPart.id = :partId AND q.type = 'R'")
     Long countByReadingPartId(@Param("partId") Long readingPartId);
+    
+    /**
+     * Count all questions for a section (both listening and reading parts).
+     *
+     * @param sectionId the section ID
+     * @return total count of questions
+     */
+    @Query("SELECT COUNT(q) FROM MultipleChoiceQuestion q "
+            + "WHERE (q.listeningPart.section.id = :sectionId OR q.readingPart.section.id = :sectionId)")
+    Long countBySectionId(@Param("sectionId") Long sectionId);
 }
