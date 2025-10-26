@@ -17,4 +17,12 @@ public class Message {
     public static final String FORBIDDEN = "forbidden.not.allowed";
     public static final String ERROR_RETRIEVING_USERS = "error.retrieving.users";
     public static final String AVATAR_UPDATE_SUCCESS = "avatar.update.success";
+    
+    // VSTEP Test Messages
+    public static final String TEST_NOT_FOUND = "test.not.found";
+    public static final String TEST_LIST_SUCCESS = "test.list.success";
+    public static final String TEST_DETAIL_SUCCESS = "test.detail.success";
+    public static final String TEST_CREATE_SUCCESS = "test.create.success";
+    public static final String TEST_UPDATE_SUCCESS = "test.update.success";
+    public static final String TEST_DELETE_SUCCESS = "test.delete.success";
 }

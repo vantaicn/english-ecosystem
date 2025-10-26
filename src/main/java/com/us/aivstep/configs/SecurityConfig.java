@@ -43,9 +43,10 @@ public class SecurityConfig {
                     "/swagger-ui/**",
                     "/swagger-ui.html"
                 ).permitAll()
-                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/user/**").hasAnyRole("USER", "ADMIN")
-                .anyRequest().authenticated()
+                // .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                // .requestMatchers("/api/v1/user/**").hasAnyRole("USER", "ADMIN")
+            // .anyRequest().authenticated()
+                .anyRequest().permitAll()
             )
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint(customAuthEntryPoint)
