@@ -3,6 +3,8 @@ package com.us.aivstep.dto.vstep;
 import com.us.aivstep.entity.VstepListeningPart;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -42,6 +44,9 @@ public class ListeningPartDetailResponse {
     @Schema(description = "Number of questions in this part", example = "10")
     private Integer questionCount;
 
+    @Schema(description = "List of multiple choice questions")
+    private List<MultipleChoiceQuestionDetailResponse> questions;
+
     @Schema(description = "Creation timestamp")
     private LocalDateTime createdAt;
 
@@ -60,6 +65,14 @@ public class ListeningPartDetailResponse {
                 .replaceAll(", ,", ",")
                 .replaceAll("^, |, $", "");
         
+        // Convert questions to DTOs
+        List<MultipleChoiceQuestionDetailResponse> questionDtos = null;
+        if (entity.getQuestions() != null && !entity.getQuestions().isEmpty()) {
+            questionDtos = entity.getQuestions().stream()
+                    .map(MultipleChoiceQuestionDetailResponse::fromEntity)
+                    .collect(Collectors.toList());
+        }
+        
         return ListeningPartDetailResponse.builder()
                 .id(entity.getId())
                 .sectionId(entity.getSection().getId())
@@ -69,6 +82,7 @@ public class ListeningPartDetailResponse {
                 .transcript(entity.getTranscript())
                 .topics(topics.isEmpty() ? null : topics)
                 .questionCount(entity.getQuestions() != null ? entity.getQuestions().size() : 0)
+                .questions(questionDtos)
                 .createdAt(null) // No timestamp fields in entity yet
                 .updatedAt(null)
                 .build();

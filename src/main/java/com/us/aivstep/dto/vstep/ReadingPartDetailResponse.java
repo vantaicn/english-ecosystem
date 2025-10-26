@@ -2,6 +2,8 @@ package com.us.aivstep.dto.vstep;
 
 import com.us.aivstep.entity.VstepReadingPart;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -38,10 +40,21 @@ public class ReadingPartDetailResponse {
     @Schema(description = "Number of questions in this part", example = "10")
     private Integer questionCount;
 
+    @Schema(description = "List of multiple choice questions")
+    private List<MultipleChoiceQuestionDetailResponse> questions;
+
     /**
      * Convert entity to DTO.
      */
     public static ReadingPartDetailResponse fromEntity(VstepReadingPart entity) {
+        // Convert questions to DTOs
+        List<MultipleChoiceQuestionDetailResponse> questionDtos = null;
+        if (entity.getQuestions() != null && !entity.getQuestions().isEmpty()) {
+            questionDtos = entity.getQuestions().stream()
+                    .map(MultipleChoiceQuestionDetailResponse::fromEntity)
+                    .collect(Collectors.toList());
+        }
+        
         return ReadingPartDetailResponse.builder()
                 .id(entity.getId())
                 .sectionId(entity.getSection().getId())
@@ -50,6 +63,7 @@ public class ReadingPartDetailResponse {
                 .passage(entity.getPassage())
                 .topic(entity.getTopic())
                 .questionCount(entity.getQuestions() != null ? entity.getQuestions().size() : 0)
+                .questions(questionDtos)
                 .build();
     }
 }
