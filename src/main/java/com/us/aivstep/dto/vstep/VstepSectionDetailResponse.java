@@ -2,6 +2,7 @@ package com.us.aivstep.dto.vstep;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.us.aivstep.enums.vstep.EVstepSkill;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -34,5 +35,21 @@ public class VstepSectionDetailResponse {
     @JsonProperty("is_standalone")
     private Boolean isStandalone;
     
-    // TODO: Add parts list when part DTOs are created
+    @JsonProperty("listening_parts")
+    private List<ListeningPartDetailResponse> listeningParts;
+    
+    @JsonProperty("reading_parts")
+    private List<ReadingPartDetailResponse> readingParts;
+    
+    @JsonProperty("writing_parts")
+    private List<WritingPartDetailResponse> writingParts;
+    
+    @JsonProperty("speaking_parts")
+    private List<SpeakingPartDetailResponse> speakingParts;
+    
+    @JsonProperty("total_parts")
+    private Integer totalParts;
+    
+    @JsonProperty("total_questions")
+    private Integer totalQuestions;
 }

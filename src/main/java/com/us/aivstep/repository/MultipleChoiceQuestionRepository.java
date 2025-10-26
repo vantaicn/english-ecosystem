@@ -3,6 +3,8 @@ package com.us.aivstep.repository;
 import com.us.aivstep.entity.MultipleChoiceQuestion;
 import com.us.aivstep.enums.vstep.EMcqType;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -43,6 +45,43 @@ public interface MultipleChoiceQuestionRepository extends JpaRepository<Multiple
      * @return List of questions
      */
     List<MultipleChoiceQuestion> findByType(EMcqType type);
+    
+    /**
+     * Find all questions by type with pagination.
+     *
+     * @param type the question type (L or R)
+     * @param pageable pagination information
+     * @return Page of questions
+     */
+    Page<MultipleChoiceQuestion> findByType(EMcqType type, Pageable pageable);
+    
+    /**
+     * Find all questions by part ID with pagination.
+     * Works for both listening and reading parts.
+     *
+     * @param partId the part ID
+     * @param pageable pagination information
+     * @return Page of questions
+     */
+    @Query("SELECT q FROM MultipleChoiceQuestion q "
+            + "WHERE (q.listeningPart.id = :partId OR q.readingPart.id = :partId) "
+            + "ORDER BY q.questionNumber")
+    Page<MultipleChoiceQuestion> findByPartId(@Param("partId") Long partId, Pageable pageable);
+    
+    /**
+     * Find all questions by part ID and type with pagination.
+     *
+     * @param partId the part ID
+     * @param type the question type
+     * @param pageable pagination information
+     * @return Page of questions
+     */
+    @Query("SELECT q FROM MultipleChoiceQuestion q "
+            + "WHERE (q.listeningPart.id = :partId OR q.readingPart.id = :partId) "
+            + "AND q.type = :type "
+            + "ORDER BY q.questionNumber")
+    Page<MultipleChoiceQuestion> findByPartIdAndType(
+            @Param("partId") Long partId, @Param("type") EMcqType type, Pageable pageable);
     
     /**
      * Count questions for a listening part.

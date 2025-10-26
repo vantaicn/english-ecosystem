@@ -3,15 +3,23 @@ package com.us.aivstep.service.impl;
 import com.us.aivstep.constant.Message;
 import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
+import com.us.aivstep.dto.vstep.ListeningPartDetailResponse;
+import com.us.aivstep.dto.vstep.ReadingPartDetailResponse;
+import com.us.aivstep.dto.vstep.SpeakingPartDetailResponse;
 import com.us.aivstep.dto.vstep.UpdateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
 import com.us.aivstep.dto.vstep.VstepSectionListResponse;
 import com.us.aivstep.dto.vstep.VstepSectionOverviewResponse;
+import com.us.aivstep.dto.vstep.WritingPartDetailResponse;
 import com.us.aivstep.entity.Test;
 import com.us.aivstep.entity.VstepSection;
 import com.us.aivstep.enums.vstep.EVstepSkill;
 import com.us.aivstep.repository.TestRepository;
+import com.us.aivstep.repository.VstepListeningPartRepository;
+import com.us.aivstep.repository.VstepReadingPartRepository;
 import com.us.aivstep.repository.VstepSectionRepository;
+import com.us.aivstep.repository.VstepSpeakingPartRepository;
+import com.us.aivstep.repository.VstepWritingPartRepository;
 import com.us.aivstep.service.VstepSectionService;
 import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
@@ -36,6 +44,10 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     
     private final VstepSectionRepository vstepSectionRepository;
     private final TestRepository testRepository;
+    private final VstepListeningPartRepository listeningPartRepository;
+    private final VstepReadingPartRepository readingPartRepository;
+    private final VstepWritingPartRepository writingPartRepository;
+    private final VstepSpeakingPartRepository speakingPartRepository;
     
     @Override
     @Transactional
@@ -124,7 +136,6 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
         
         if (full) {
-            // TODO: Include parts when part entities are created
             return mapToDetailResponse(section);
         } else {
             return mapToOverviewResponse(section);
@@ -208,6 +219,38 @@ public class VstepSectionServiceImpl implements VstepSectionService {
      * Map VstepSection entity to detail response.
      */
     private VstepSectionDetailResponse mapToDetailResponse(VstepSection section) {
+        // Fetch all parts for this section
+        List<ListeningPartDetailResponse> listeningParts = listeningPartRepository
+                .findBySectionId(section.getId()).stream()
+                .map(ListeningPartDetailResponse::fromEntity)
+                .toList();
+        
+        List<ReadingPartDetailResponse> readingParts = readingPartRepository
+                .findBySectionId(section.getId()).stream()
+                .map(ReadingPartDetailResponse::fromEntity)
+                .toList();
+        
+        List<WritingPartDetailResponse> writingParts = writingPartRepository
+                .findBySectionId(section.getId()).stream()
+                .map(WritingPartDetailResponse::fromEntity)
+                .toList();
+        
+        List<SpeakingPartDetailResponse> speakingParts = speakingPartRepository
+                .findBySectionId(section.getId()).stream()
+                .map(SpeakingPartDetailResponse::fromEntity)
+                .toList();
+        
+        // Calculate totals
+        int totalParts = listeningParts.size() + readingParts.size() 
+                + writingParts.size() + speakingParts.size();
+        
+        int totalQuestions = listeningParts.stream()
+                .mapToInt(ListeningPartDetailResponse::getQuestionCount)
+                .sum()
+                + readingParts.stream()
+                .mapToInt(ReadingPartDetailResponse::getQuestionCount)
+                .sum();
+        
         return VstepSectionDetailResponse.builder()
                 .id(section.getId())
                 .skill(section.getSkill())
@@ -216,7 +259,12 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .testId(section.getTest() != null ? section.getTest().getId() : null)
                 .testName(section.getTest() != null ? section.getTest().getName() : null)
                 .isStandalone(section.getTest() == null)
-                // TODO: Add parts list when part DTOs are created
+                .listeningParts(listeningParts)
+                .readingParts(readingParts)
+                .writingParts(writingParts)
+                .speakingParts(speakingParts)
+                .totalParts(totalParts)
+                .totalQuestions(totalQuestions)
                 .build();
     }
 }
