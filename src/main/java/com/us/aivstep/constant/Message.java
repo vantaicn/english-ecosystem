@@ -17,4 +17,30 @@ public class Message {
     public static final String FORBIDDEN = "forbidden.not.allowed";
     public static final String ERROR_RETRIEVING_USERS = "error.retrieving.users";
     public static final String AVATAR_UPDATE_SUCCESS = "avatar.update.success";
+    
+    // Forum messages
+    public static final String POST_CREATE_SUCCESS = "post.create.success";
+    public static final String POST_DETAIL_SUCCESS = "post.detail.success";
+    public static final String POST_NOT_FOUND = "post.not.found";
+    public static final String TOPIC_NOT_FOUND = "topic.not.found";
+    public static final String SLUG_ALREADY_EXISTS = "slug.already.exists";
+    
+    // Comment messages
+    public static final String COMMENT_CREATE_SUCCESS = "comment.create.success";
+    public static final String COMMENT_UPDATE_SUCCESS = "comment.update.success";
+    public static final String COMMENT_DETAIL_SUCCESS = "comment.detail.success";
+    public static final String COMMENT_LIST_SUCCESS = "comment.list.success";
+    public static final String COMMENT_NOT_FOUND = "comment.not.found";
+    public static final String COMMENT_ACCESS_DENIED = "comment.access.denied";
+    
+    // Interaction messages
+    public static final String INTERACTION_SUCCESS = "interaction.success";
+    public static final String INTERACTION_REMOVED = "interaction.removed";
+    public static final String INTERACTION_ALREADY_EXISTS = "interaction.already.exists";
+    
+    // Topic messages
+    public static final String TOPIC_LIST_SUCCESS = "topic.list.success";
+    
+    // Post filter messages
+    public static final String POST_FILTER_SUCCESS = "post.filter.success";
 }
