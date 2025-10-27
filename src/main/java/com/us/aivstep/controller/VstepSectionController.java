@@ -1,0 +1,268 @@
+package com.us.aivstep.controller;
+
+import com.us.aivstep.constant.Message;
+import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
+import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
+import com.us.aivstep.dto.vstep.UpdateVstepSectionRequest;
+import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
+import com.us.aivstep.dto.vstep.VstepSectionListResponse;
+import com.us.aivstep.enums.vstep.EVstepSkill;
+import com.us.aivstep.service.VstepSectionService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * REST Controller for VSTEP Section management.
+ * Provides endpoints for creating, reading, updating, and deleting VSTEP sections.
+ */
+@RestController
+@RequestMapping("/api/v1/vstep-sections")
+@RequiredArgsConstructor
+@Tag(name = "VSTEP Sections", description = "APIs for managing VSTEP sections (standalone or within tests)")
+@SecurityRequirement(name = "bearerAuth")
+public class VstepSectionController {
+    
+    private final VstepSectionService vstepSectionService;
+    
+    /**
+     * Create a new VSTEP section.
+     * Admin only endpoint.
+     *
+     * @param request the section creation request
+     * @return response containing created section details
+     */
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Create a new VSTEP section",
+            description = "Creates a new standalone VSTEP section or attaches to an existing test. Admin only.",
+            responses = {
+                @ApiResponse(
+                        responseCode = "201",
+                        description = "Section created successfully",
+                        content = @Content(schema = @Schema(implementation = CreateVstepSectionResponse.class))
+                    ),
+                @ApiResponse(responseCode = "400", description = "Invalid request body"),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
+                @ApiResponse(responseCode = "404", description = "Test not found (if testId provided)")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> createVstepSection(
+            @Valid @RequestBody CreateVstepSectionRequest request
+    ) {
+        CreateVstepSectionResponse response = vstepSectionService.createVstepSection(request);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", response.getMessage());
+        body.put("data", response.getSection());
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+    
+    /**
+     * Get all VSTEP sections with optional filters.
+     * Supports pagination and filtering by skill, test ID, and standalone status.
+     *
+     * @param skill optional skill filter (S, L, R, W)
+     * @param testId optional test ID filter
+     * @param standalone optional standalone filter
+     * @param page page number (0-indexed)
+     * @param size page size
+     * @param sortBy sort field (default: id)
+     * @param sortDir sort direction (asc/desc, default: asc)
+     * @return paginated list of sections
+     */
+    @GetMapping
+    @Operation(
+            summary = "Get all VSTEP sections",
+            description = "Retrieves a paginated list of VSTEP sections with optional filters",
+            responses = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Sections retrieved successfully",
+                        content = @Content(schema = @Schema(implementation = VstepSectionListResponse.class))
+                    ),
+                @ApiResponse(responseCode = "401", description = "Not authenticated")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> getAllVstepSections(
+            @Parameter(description = "Filter by skill (S, L, R, W)")
+            @RequestParam(required = false) EVstepSkill skill,
+            
+            @Parameter(description = "Filter by test ID")
+            @RequestParam(name = "test_id", required = false) Long testId,
+            
+            @Parameter(description = "Filter by standalone status (true for standalone sections only)")
+            @RequestParam(required = false) Boolean standalone,
+            
+            @Parameter(description = "Page number (0-indexed)")
+            @RequestParam(defaultValue = "0") int page,
+            
+            @Parameter(description = "Page size")
+            @RequestParam(defaultValue = "10") int size,
+            
+            @Parameter(description = "Sort by field")
+            @RequestParam(name = "sort_by", defaultValue = "id") String sortBy,
+            
+            @Parameter(description = "Sort direction (asc/desc)")
+            @RequestParam(name = "sort_dir", defaultValue = "asc") String sortDir
+    ) {
+        Sort.Direction direction = sortDir.equalsIgnoreCase("desc") 
+                ? Sort.Direction.DESC 
+                : Sort.Direction.ASC;
+        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
+        
+        VstepSectionListResponse response = vstepSectionService.getAllVstepSections(
+                skill, testId, standalone, pageable
+        );
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", Message.SECTION_LIST_SUCCESS);
+        body.put("data", response);
+        
+        return ResponseEntity.ok(body);
+    }
+    
+    /**
+     * Get a VSTEP section by ID.
+     * Supports optional filtering of parts by part numbers.
+     *
+     * @param id section ID
+     * @param partNumbers optional list of part numbers to include (e.g., 1,2,3). 
+     *                    If not provided, returns section info without parts.
+     * @return section detail response with requested parts
+     */
+    @GetMapping("/{id}")
+    @Operation(
+            summary = "Get a VSTEP section by ID",
+            description = "Retrieves a single VSTEP section by its ID. "
+                    + "Use part_numbers parameter to specify which parts to include (e.g., part_numbers=1,2,3). "
+                    + "If not provided, returns section info without detailed parts.",
+            responses = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Section retrieved successfully",
+                        content = @Content(schema = @Schema(implementation = VstepSectionDetailResponse.class))
+                    ),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "404", description = "Section not found")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> getVstepSectionById(
+            @Parameter(description = "Section ID")
+            @PathVariable Long id,
+            
+            @Parameter(description = "Comma-separated list of part numbers to include (e.g., 1,2,3). "
+                    + "Omit to get section info without parts.")
+            @RequestParam(name = "part_numbers", required = false) List<Integer> partNumbers
+    ) {
+        Object response = vstepSectionService.getVstepSectionById(id, partNumbers);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", Message.SECTION_DETAIL_SUCCESS);
+        body.put("data", response);
+        
+        return ResponseEntity.ok(body);
+    }
+    
+    /**
+     * Update a VSTEP section.
+     * Admin only endpoint.
+     *
+     * @param id section ID
+     * @param request the section update request
+     * @return updated section details
+     */
+    @PatchMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Update a VSTEP section",
+            description = "Updates an existing VSTEP section. Admin only.",
+            responses = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Section updated successfully",
+                        content = @Content(schema = @Schema(implementation = VstepSectionDetailResponse.class))
+                    ),
+                @ApiResponse(responseCode = "400", description = "Invalid request body"),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
+                @ApiResponse(responseCode = "404", description = "Section or test not found")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> updateVstepSection(
+            @Parameter(description = "Section ID")
+            @PathVariable Long id,
+            
+            @Valid @RequestBody UpdateVstepSectionRequest request
+    ) {
+        VstepSectionDetailResponse response = vstepSectionService.updateVstepSection(id, request);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", Message.SECTION_UPDATE_SUCCESS);
+        body.put("data", response);
+        
+        return ResponseEntity.ok(body);
+    }
+    
+    /**
+     * Delete a VSTEP section.
+     * Admin only endpoint.
+     *
+     * @param id section ID
+     * @return success message
+     */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Delete a VSTEP section",
+            description = "Deletes a VSTEP section (hard delete). Admin only.",
+            responses = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Section deleted successfully"
+                    ),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
+                @ApiResponse(responseCode = "404", description = "Section not found")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> deleteVstepSection(
+            @Parameter(description = "Section ID")
+            @PathVariable Long id
+    ) {
+        vstepSectionService.deleteVstepSection(id);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", Message.SECTION_DELETE_SUCCESS);
+        body.put("data", null);
+        
+        return ResponseEntity.ok(body);
+    }
+}

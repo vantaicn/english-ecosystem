@@ -18,6 +18,22 @@ public class Message {
     public static final String ERROR_RETRIEVING_USERS = "error.retrieving.users";
     public static final String AVATAR_UPDATE_SUCCESS = "avatar.update.success";
     
+    // VSTEP Test Messages
+    public static final String TEST_NOT_FOUND = "test.not.found";
+    public static final String TEST_LIST_SUCCESS = "test.list.success";
+    public static final String TEST_DETAIL_SUCCESS = "test.detail.success";
+    public static final String TEST_CREATE_SUCCESS = "test.create.success";
+    public static final String TEST_UPDATE_SUCCESS = "test.update.success";
+    public static final String TEST_DELETE_SUCCESS = "test.delete.success";
+    
+    // VSTEP Section Messages
+    public static final String SECTION_NOT_FOUND = "section.not.found";
+    public static final String SECTION_LIST_SUCCESS = "section.list.success";
+    public static final String SECTION_DETAIL_SUCCESS = "section.detail.success";
+    public static final String SECTION_CREATE_SUCCESS = "section.create.success";
+    public static final String SECTION_UPDATE_SUCCESS = "section.update.success";
+    public static final String SECTION_DELETE_SUCCESS = "section.delete.success";
+
     // Forum messages
     public static final String POST_CREATE_SUCCESS = "post.create.success";
     public static final String POST_DETAIL_SUCCESS = "post.detail.success";

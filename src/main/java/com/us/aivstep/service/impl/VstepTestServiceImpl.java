@@ -1,0 +1,317 @@
+package com.us.aivstep.service.impl;
+
+import static com.us.aivstep.constant.Message.TEST_NOT_FOUND;
+
+import com.us.aivstep.dto.vstep.CreateVstepTestRequest;
+import com.us.aivstep.dto.vstep.CreateVstepTestResponse;
+import com.us.aivstep.dto.vstep.ListeningPartDetailResponse;
+import com.us.aivstep.dto.vstep.ReadingPartDetailResponse;
+import com.us.aivstep.dto.vstep.SpeakingPartDetailResponse;
+import com.us.aivstep.dto.vstep.UpdateVstepTestRequest;
+import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
+import com.us.aivstep.dto.vstep.VstepSectionRequest;
+import com.us.aivstep.dto.vstep.VstepSectionSummary;
+import com.us.aivstep.dto.vstep.VstepTestDetailResponse;
+import com.us.aivstep.dto.vstep.VstepTestListResponse;
+import com.us.aivstep.dto.vstep.VstepTestOverviewResponse;
+import com.us.aivstep.dto.vstep.WritingPartDetailResponse;
+import com.us.aivstep.entity.Test;
+import com.us.aivstep.entity.VstepSection;
+import com.us.aivstep.enums.vstep.ETestLabel;
+import com.us.aivstep.repository.MultipleChoiceQuestionRepository;
+import com.us.aivstep.repository.TestRepository;
+import com.us.aivstep.repository.VstepListeningPartRepository;
+import com.us.aivstep.repository.VstepReadingPartRepository;
+import com.us.aivstep.repository.VstepSectionRepository;
+import com.us.aivstep.repository.VstepSpeakingPartRepository;
+import com.us.aivstep.repository.VstepWritingPartRepository;
+import com.us.aivstep.service.VstepTestService;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+/**
+ * Implementation of VstepTestService for VSTEP test management operations.
+ */
+@Service
+public class VstepTestServiceImpl implements VstepTestService {
+
+    private final TestRepository testRepository;
+    private final VstepSectionRepository vstepSectionRepository;
+    private final VstepListeningPartRepository listeningPartRepository;
+    private final VstepReadingPartRepository readingPartRepository;
+    private final VstepWritingPartRepository writingPartRepository;
+    private final VstepSpeakingPartRepository speakingPartRepository;
+    private final MultipleChoiceQuestionRepository questionRepository;
+
+    @Autowired
+    public VstepTestServiceImpl(TestRepository testRepository,
+                                VstepSectionRepository vstepSectionRepository,
+                                VstepListeningPartRepository listeningPartRepository,
+                                VstepReadingPartRepository readingPartRepository,
+                                VstepWritingPartRepository writingPartRepository,
+                                VstepSpeakingPartRepository speakingPartRepository,
+                                MultipleChoiceQuestionRepository questionRepository) {
+        this.testRepository = testRepository;
+        this.vstepSectionRepository = vstepSectionRepository;
+        this.listeningPartRepository = listeningPartRepository;
+        this.readingPartRepository = readingPartRepository;
+        this.writingPartRepository = writingPartRepository;
+        this.speakingPartRepository = speakingPartRepository;
+        this.questionRepository = questionRepository;
+    }
+
+    /**
+     * Create a new VSTEP test with sections.
+     */
+    @Override
+    @Transactional
+    public CreateVstepTestResponse createVstepTest(CreateVstepTestRequest request) {
+        // Create test entity
+        Test test = Test.builder()
+            .name(request.getName())
+            .testLabel(ETestLabel.VSTEP)
+            .attemptCount(0)
+            .build();
+        
+        Test savedTest = testRepository.save(test);
+        
+        // Create sections
+        List<VstepSection> sections = new ArrayList<>();
+        for (VstepSectionRequest sectionRequest : request.getSections()) {
+            VstepSection section = VstepSection.builder()
+                .skill(sectionRequest.getSkill())
+                .durationMinutes(sectionRequest.getDurationMinutes())
+                .name(sectionRequest.getName())
+                .attemptCount(0)
+                .test(savedTest)
+                .build();
+            
+            sections.add(section);
+        }
+        
+        vstepSectionRepository.saveAll(sections);
+        
+        return CreateVstepTestResponse.builder()
+            .id(savedTest.getId())
+            .name(savedTest.getName())
+            .sectionsCount(sections.size())
+            .build();
+    }
+
+    /**
+     * Get paginated list of VSTEP tests.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public VstepTestListResponse getAllVstepTests(Pageable pageable) {
+        Page<Test> testPage = testRepository.findByTestLabel(ETestLabel.VSTEP, pageable);
+        
+        List<VstepTestOverviewResponse> tests = testPage.getContent().stream()
+            .map(test -> {
+                Long sectionsCount = vstepSectionRepository.countByTestId(test.getId());
+                return VstepTestOverviewResponse.builder()
+                    .id(test.getId())
+                    .name(test.getName())
+                    .testLabel(test.getTestLabel())
+                    .attemptCount(test.getAttemptCount())
+                    .sectionsCount(sectionsCount.intValue())
+                    .build();
+            })
+            .collect(Collectors.toList());
+
+        return VstepTestListResponse.builder()
+            .tests(tests)
+            .total((int) testPage.getTotalElements())
+            .totalPages(testPage.getTotalPages())
+            .page(testPage.getNumber() + 1)
+            .size(testPage.getSize())
+            .build();
+    }
+
+    /**
+     * Get VSTEP test detail by ID (overview with sections summary).
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public VstepTestDetailResponse getVstepTestById(Long testId) {
+        Test test = testRepository.findById(testId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, TEST_NOT_FOUND));
+        
+        // Verify it's a VSTEP test
+        if (test.getTestLabel() != ETestLabel.VSTEP) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test is not a VSTEP test");
+        }
+
+        List<VstepSection> sections = vstepSectionRepository.findByTestId(testId);
+        
+        List<VstepSectionSummary> sectionSummaries = sections.stream()
+            .map(section -> {
+                // Count parts for this section
+                long listeningPartsCount = listeningPartRepository.countBySectionId(section.getId());
+                long readingPartsCount = readingPartRepository.countBySectionId(section.getId());
+                long writingPartsCount = writingPartRepository.countBySectionId(section.getId());
+                long speakingPartsCount = speakingPartRepository.countBySectionId(section.getId());
+                int totalParts = (int) (listeningPartsCount + readingPartsCount 
+                        + writingPartsCount + speakingPartsCount);
+                
+                // Count questions for this section
+                long questionsCount = questionRepository.countBySectionId(section.getId());
+                
+                return VstepSectionSummary.builder()
+                    .id(section.getId())
+                    .skill(section.getSkill())
+                    .durationMinutes(section.getDurationMinutes())
+                    .name(section.getName())
+                    .partsCount(totalParts)
+                    .questionsCount((int) questionsCount)
+                    .build();
+            })
+            .collect(Collectors.toList());
+
+        return VstepTestDetailResponse.builder()
+            .id(test.getId())
+            .name(test.getName())
+            .testLabel(test.getTestLabel())
+            .attemptCount(test.getAttemptCount())
+            .sections(sectionSummaries)
+            .build();
+    }
+
+    /**
+     * Get VSTEP test full details (with all sections, parts and questions).
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public VstepTestDetailResponse getVstepTestFull(Long testId) {
+        Test test = testRepository.findById(testId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, TEST_NOT_FOUND));
+        
+        // Verify it's a VSTEP test
+        if (test.getTestLabel() != ETestLabel.VSTEP) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test is not a VSTEP test");
+        }
+
+        List<VstepSection> sections = vstepSectionRepository.findByTestId(testId);
+        
+        // Get full section details with all parts and questions  
+        // We need all parts for full test view, so we'll fetch them directly
+        List<VstepSectionDetailResponse> sectionDetails = new ArrayList<>();
+        for (VstepSection section : sections) {
+            VstepSectionDetailResponse detail = mapSectionToFullDetail(section);
+            sectionDetails.add(detail);
+        }
+
+        return VstepTestDetailResponse.builder()
+            .id(test.getId())
+            .name(test.getName())
+            .testLabel(test.getTestLabel())
+            .attemptCount(test.getAttemptCount())
+            .sectionsDetail(sectionDetails)
+            .build();
+    }
+
+    /**
+     * Update VSTEP test basic information.
+     */
+    @Override
+    @Transactional
+    public VstepTestDetailResponse updateVstepTest(Long testId, UpdateVstepTestRequest request) {
+        Test test = testRepository.findById(testId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, TEST_NOT_FOUND));
+        
+        // Verify it's a VSTEP test
+        if (test.getTestLabel() != ETestLabel.VSTEP) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test is not a VSTEP test");
+        }
+        
+        // Update fields if provided
+        if (request.getName() != null && !request.getName().isBlank()) {
+            test.setName(request.getName());
+        }
+        
+        testRepository.save(test);
+        
+        // Return updated test detail
+        return getVstepTestById(testId);
+    }
+
+    /**
+     * Delete VSTEP test (soft delete).
+     * TODO: Implement soft delete when deleted_at field is added
+     */
+    @Override
+    @Transactional
+    public void deleteVstepTest(Long testId) {
+        Test test = testRepository.findById(testId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, TEST_NOT_FOUND));
+        
+        // Verify it's a VSTEP test
+        if (test.getTestLabel() != ETestLabel.VSTEP) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test is not a VSTEP test");
+        }
+        
+        // For now, do hard delete
+        // TODO: Change to soft delete when deleted_at field is added
+        testRepository.delete(test);
+    }
+    
+    /**
+     * Map VstepSection to full detail response with all parts.
+     */
+    private VstepSectionDetailResponse mapSectionToFullDetail(VstepSection section) {
+        // Fetch all parts
+        List<ListeningPartDetailResponse> listeningParts = listeningPartRepository
+                .findBySectionId(section.getId()).stream()
+                .map(ListeningPartDetailResponse::fromEntity)
+                .collect(Collectors.toList());
+        
+        List<ReadingPartDetailResponse> readingParts = readingPartRepository
+                .findBySectionId(section.getId()).stream()
+                .map(ReadingPartDetailResponse::fromEntity)
+                .collect(Collectors.toList());
+        
+        List<WritingPartDetailResponse> writingParts = writingPartRepository
+                .findBySectionId(section.getId()).stream()
+                .map(WritingPartDetailResponse::fromEntity)
+                .collect(Collectors.toList());
+        
+        List<SpeakingPartDetailResponse> speakingParts = speakingPartRepository
+                .findBySectionId(section.getId()).stream()
+                .map(SpeakingPartDetailResponse::fromEntity)
+                .collect(Collectors.toList());
+        
+        int totalParts = listeningParts.size() + readingParts.size() 
+                + writingParts.size() + speakingParts.size();
+        
+        int totalQuestions = listeningParts.stream()
+                .mapToInt(ListeningPartDetailResponse::getQuestionCount)
+                .sum()
+                + readingParts.stream()
+                .mapToInt(ReadingPartDetailResponse::getQuestionCount)
+                .sum();
+        
+        return VstepSectionDetailResponse.builder()
+                .id(section.getId())
+                .skill(section.getSkill())
+                .durationMinutes(section.getDurationMinutes())
+                .name(section.getName())
+                .testId(section.getTest() != null ? section.getTest().getId() : null)
+                .testName(section.getTest() != null ? section.getTest().getName() : null)
+                .isStandalone(section.getTest() == null)
+                .listeningParts(listeningParts)
+                .readingParts(readingParts)
+                .writingParts(writingParts)
+                .speakingParts(speakingParts)
+                .totalParts(totalParts)
+                .totalQuestions(totalQuestions)
+                .build();
+    }
+}
