@@ -70,6 +70,13 @@ $$;
 DO
 $$
     BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'listening_exercise_level_t') THEN CREATE TYPE listening_exercise_level_t AS ENUM ('EASY', 'MEDIUM', 'HARD');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
         IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'content_label_t') THEN CREATE TYPE content_label_t AS ENUM ('FLYER', 'VSTEP');
         END IF;
     END
@@ -77,7 +84,7 @@ $$;
 DO
 $$
     BEGIN
-        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'topic_type_t') THEN CREATE TYPE topic_type_t AS ENUM ('POST', 'VOCABULARY', 'QUESTION');
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'topic_type_t') THEN CREATE TYPE topic_type_t AS ENUM ('POST', 'VOCABULARY', 'QUESTION', 'LISTENING_EXERCISE');
         END IF;
     END
 $$;
@@ -144,7 +151,20 @@ $$
         END IF;
     END
 $$;
-
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'grammar_exercises_type_t') THEN CREATE TYPE grammar_exercises_type_t AS ENUM ('FILL_IN_THE_BLANK', 'COMPLETE_THE_SENTENCE', 'REARRANGE', 'REWRITE_THE_SENTENCE');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'listening_exercises_type_t') THEN CREATE TYPE listening_exercises_type_t AS ENUM ('FILL_IN_THE_BLANK', 'DICTATION');
+        END IF;
+    END
+$$;
 
 -- ================================================================================= --
 -- SECTION 2: CORE TABLES
@@ -202,7 +222,7 @@ CREATE TABLE IF NOT EXISTS topics
 COMMENT ON TABLE topics IS 'Lưu trữ các chủ đề (topics) cho bài viết, từ vựng, câu hỏi.';
 COMMENT ON COLUMN topics.id IS 'ID định danh duy nhất cho mỗi chủ đề.';
 COMMENT ON COLUMN topics.name IS 'Tên của chủ đề.';
-COMMENT ON COLUMN topics.type IS 'Loại chủ đề (POST, VOCABULARY, QUESTION) để phân biệt các chủ đề trùng tên nhưng khác ngữ cảnh.';
+COMMENT ON COLUMN topics.type IS 'Loại chủ đề (POST, VOCABULARY, QUESTION, LISTENING_EXERCISE) để phân biệt các chủ đề trùng tên nhưng khác ngữ cảnh.';
 
 
 -- Bảng lưu trữ kiến thức ngữ pháp
@@ -572,17 +592,19 @@ CREATE TABLE IF NOT EXISTS grammar_exercises
     id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     question      TEXT,
     answer        TEXT,
+    extension     TEXT,
     explanation   TEXT,
-    question_type VARCHAR(20),
-    grammar_id    INTEGER NOT NULL,
+    question_type grammar_exercises_type_t,
+    grammar_id    INTEGER,
     CONSTRAINT fk_grammar_exercises_grammars FOREIGN KEY (grammar_id) REFERENCES grammars (id)
 );
 COMMENT ON TABLE grammar_exercises IS 'Lưu trữ các câu hỏi bài tập cho từng điểm ngữ pháp.';
 COMMENT ON COLUMN grammar_exercises.id IS 'ID định danh duy nhất cho mỗi bài tập ngữ pháp.';
 COMMENT ON COLUMN grammar_exercises.question IS 'Nội dung câu hỏi.';
 COMMENT ON COLUMN grammar_exercises.answer IS 'Đáp án đúng.';
+COMMENT ON COLUMN grammar_exercises.extension IS 'Phần mở rộng, thêm thông tin cho câu hỏi.';
 COMMENT ON COLUMN grammar_exercises.explanation IS 'Giải thích chi tiết cho đáp án.';
-COMMENT ON COLUMN grammar_exercises.question_type IS 'Loại câu hỏi (ví dụ: điền khuyết, hoàn thành câu, sắp xếp, viết lại câu).';
+COMMENT ON COLUMN grammar_exercises.question_type IS 'Loại câu hỏi (''FILL_IN_THE_BLANK'', ''COMPLETE_THE_SENTENCE'', ''REARRANGE'', ''REWRITE_THE_SENTENCE'').';
 COMMENT ON COLUMN grammar_exercises.grammar_id IS 'Khóa ngoại tham chiếu đến bài học ngữ pháp liên quan.';
 
 
@@ -608,29 +630,28 @@ COMMENT ON COLUMN pronunciation_exercises.type IS 'Loại bài tập (luyện t�
 COMMENT ON COLUMN pronunciation_exercises.pronunciation_id IS 'Khóa ngoại tham chiếu đến bài học phát âm liên quan.';
 
 
--- Bài tập nghe(điền khuyết, chép chính tả)
+-- Bài tập nghe(FILL_IN_THE_BLANK, DICTATION)
 CREATE TABLE IF NOT EXISTS listening_exercises
 (
-    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    audio_url  VARCHAR(255),
-    transcript TEXT,
-    question1  TEXT,
-    answer1    TEXT,
-    question2  TEXT,
-    answer2    TEXT,
-    question3  TEXT,
-    answer3    TEXT
+    id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    audio_url     VARCHAR(255),
+    transcript    TEXT,
+    question      TEXT, -- NULL nếu là câu DICTATION
+    answer        TEXT,
+    level         listening_exercise_level_t,
+    topic_id      INTEGER,
+    question_type listening_exercises_type_t,
+    CONSTRAINT fk_learn_vocab_histories_users FOREIGN KEY (topic_id) REFERENCES topics (id)
 );
 COMMENT ON TABLE listening_exercises IS 'Lưu các bài tập nghe ngắn, độc lập.';
 COMMENT ON COLUMN listening_exercises.id IS 'ID định danh duy nhất cho mỗi bài tập nghe.';
 COMMENT ON COLUMN listening_exercises.audio_url IS 'URL đến file âm thanh của bài nghe.';
 COMMENT ON COLUMN listening_exercises.transcript IS 'Nội dung văn bản của bài nghe.';
-COMMENT ON COLUMN listening_exercises.question1 IS 'Câu hỏi số 1.';
-COMMENT ON COLUMN listening_exercises.answer1 IS 'Đáp án cho câu hỏi số 1.';
-COMMENT ON COLUMN listening_exercises.question2 IS 'Câu hỏi số 2.';
-COMMENT ON COLUMN listening_exercises.answer2 IS 'Đáp án cho câu hỏi số 2.';
-COMMENT ON COLUMN listening_exercises.question3 IS 'Câu hỏi số 3.';
-COMMENT ON COLUMN listening_exercises.answer3 IS 'Đáp án cho câu hỏi số 3.';
+COMMENT ON COLUMN listening_exercises.question IS 'Câu hỏi cần hoàn thành';
+COMMENT ON COLUMN listening_exercises.answer IS 'Đáp án.';
+COMMENT ON COLUMN listening_exercises.level IS 'Cấp độ câu hỏi (EASY - A1,A2, MEDIUM - B1,B2, HARD - C1, C2).';
+COMMENT ON COLUMN listening_exercises.topic_id IS 'Chủ đề câu hỏi.';
+COMMENT ON COLUMN listening_exercises.question_type IS 'Loại câu hỏi (FILL_IN_THE_BLANK, DICTATION).';
 
 -- Lịch sử học từ vựng
 CREATE TABLE IF NOT EXISTS learn_vocabulary_histories
