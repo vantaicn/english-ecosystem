@@ -70,7 +70,7 @@ $$;
 DO
 $$
     BEGIN
-        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'listening_exercise_level_t') THEN CREATE TYPE listening_exercise_level_t AS ENUM ('EASY', 'MEDIUM', 'HARD');
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'exercise_level_t') THEN CREATE TYPE exercise_level_t AS ENUM ('EASY', 'MEDIUM', 'HARD');
         END IF;
     END
 $$;
@@ -84,7 +84,7 @@ $$;
 DO
 $$
     BEGIN
-        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'topic_type_t') THEN CREATE TYPE topic_type_t AS ENUM ('POST', 'VOCABULARY', 'QUESTION', 'LISTENING_EXERCISE');
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'topic_type_t') THEN CREATE TYPE topic_type_t AS ENUM ('POST', 'VOCABULARY', 'QUESTION', 'EXERCISE');
         END IF;
     END
 $$;
@@ -594,6 +594,7 @@ CREATE TABLE IF NOT EXISTS grammar_exercises
     answer        TEXT,
     extension     TEXT,
     explanation   TEXT,
+    level         exercise_level_t,
     question_type grammar_exercises_type_t,
     grammar_id    INTEGER,
     CONSTRAINT fk_grammar_exercises_grammars FOREIGN KEY (grammar_id) REFERENCES grammars (id)
@@ -602,11 +603,11 @@ COMMENT ON TABLE grammar_exercises IS 'Lưu trữ các câu hỏi bài tập cho
 COMMENT ON COLUMN grammar_exercises.id IS 'ID định danh duy nhất cho mỗi bài tập ngữ pháp.';
 COMMENT ON COLUMN grammar_exercises.question IS 'Nội dung câu hỏi.';
 COMMENT ON COLUMN grammar_exercises.answer IS 'Đáp án đúng.';
+COMMENT ON COLUMN grammar_exercises.level IS 'Cấp độ câu hỏi (EASY - A1,A2, MEDIUM - B1,B2, HARD - C1, C2).';
 COMMENT ON COLUMN grammar_exercises.extension IS 'Phần mở rộng, thêm thông tin cho câu hỏi.';
 COMMENT ON COLUMN grammar_exercises.explanation IS 'Giải thích chi tiết cho đáp án.';
 COMMENT ON COLUMN grammar_exercises.question_type IS 'Loại câu hỏi (''FILL_IN_THE_BLANK'', ''COMPLETE_THE_SENTENCE'', ''REARRANGE'', ''REWRITE_THE_SENTENCE'').';
 COMMENT ON COLUMN grammar_exercises.grammar_id IS 'Khóa ngoại tham chiếu đến bài học ngữ pháp liên quan.';
-
 
 -- Bài tập phát âm
 CREATE TABLE IF NOT EXISTS pronunciation_exercises
@@ -616,6 +617,8 @@ CREATE TABLE IF NOT EXISTS pronunciation_exercises
     audio_url        VARCHAR(255),
     ipa              TEXT,
     meaning          TEXT,
+    topic_id         INTEGER,
+    level            exercise_level_t,
     type             pronunciation_exercise_type_t,
     pronunciation_id INTEGER,
     CONSTRAINT fk_pronunciation_exercises_pronunciations FOREIGN KEY (pronunciation_id) REFERENCES pronunciations (id)
@@ -624,7 +627,9 @@ COMMENT ON TABLE pronunciation_exercises IS 'Lưu trữ các bài tập liên qu
 COMMENT ON COLUMN pronunciation_exercises.id IS 'ID định danh duy nhất cho mỗi bài tập phát âm.';
 COMMENT ON COLUMN pronunciation_exercises.question IS 'Nội dung câu hỏi (Là 1 từ, 1 câu hoặc 1 đoạn văn).';
 COMMENT ON COLUMN pronunciation_exercises.audio_url IS 'URL âm thanh cho câu hỏi/đáp án.';
+COMMENT ON COLUMN pronunciation_exercises.level IS 'Cấp độ câu hỏi (EASY - A1,A2, MEDIUM - B1,B2, HARD - C1, C2).';
 COMMENT ON COLUMN pronunciation_exercises.ipa IS 'Phiên âm của từ/câu/đoạn văn trong bài tập.';
+COMMENT ON COLUMN pronunciation_exercises.topic_id IS 'Chủ đề câu hỏi.';
 COMMENT ON COLUMN pronunciation_exercises.meaning IS 'Nghĩa của từ/câu/đoạn văn trong bài tập.';
 COMMENT ON COLUMN pronunciation_exercises.type IS 'Loại bài tập (luyện từ - WORD, luyện câu - SENTENCE, luyện đoạn văn - PARAGRAPH).';
 COMMENT ON COLUMN pronunciation_exercises.pronunciation_id IS 'Khóa ngoại tham chiếu đến bài học phát âm liên quan.';
@@ -638,7 +643,7 @@ CREATE TABLE IF NOT EXISTS listening_exercises
     transcript    TEXT,
     question      TEXT, -- NULL nếu là câu DICTATION
     answer        TEXT,
-    level         listening_exercise_level_t,
+    level         exercise_level_t,
     topic_id      INTEGER,
     question_type listening_exercises_type_t,
     CONSTRAINT fk_learn_vocab_histories_users FOREIGN KEY (topic_id) REFERENCES topics (id)
@@ -661,7 +666,6 @@ CREATE TABLE IF NOT EXISTS learn_vocabulary_histories
     learned_at    TIMESTAMP NOT NULL,
     review_at     TIMESTAMP,
     status        VARCHAR(255),
-    learn_type    learning_type_t,
     vocabulary_id INTEGER,
     CONSTRAINT fk_learn_vocab_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_learn_vocab_histories_vocabularies FOREIGN KEY (vocabulary_id) REFERENCES vocabularies (id)
@@ -672,9 +676,7 @@ COMMENT ON COLUMN learn_vocabulary_histories.learner_id IS 'ID của người h�
 COMMENT ON COLUMN learn_vocabulary_histories.learned_at IS 'Thời điểm học.';
 COMMENT ON COLUMN learn_vocabulary_histories.review_at IS 'Thời điểm cần ôn tập lại.';
 COMMENT ON COLUMN learn_vocabulary_histories.status IS 'Trạng thái của lần học.';
-COMMENT ON COLUMN learn_vocabulary_histories.learn_type IS 'Loại hình học (Vocabulary).';
 COMMENT ON COLUMN learn_vocabulary_histories.vocabulary_id IS 'ID của từ vựng đã học.';
-
 
 -- Lịch sử học ngữ pháp
 CREATE TABLE IF NOT EXISTS learn_grammar_histories
@@ -684,7 +686,6 @@ CREATE TABLE IF NOT EXISTS learn_grammar_histories
     learned_at TIMESTAMP NOT NULL,
     review_at  TIMESTAMP,
     status     VARCHAR(255),
-    learn_type learning_type_t,
     grammar_id INTEGER,
     CONSTRAINT fk_learn_grammar_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_learn_grammar_histories_grammars FOREIGN KEY (grammar_id) REFERENCES grammars (id)
@@ -695,7 +696,6 @@ COMMENT ON COLUMN learn_grammar_histories.learner_id IS 'ID của người học
 COMMENT ON COLUMN learn_grammar_histories.learned_at IS 'Thời điểm học.';
 COMMENT ON COLUMN learn_grammar_histories.review_at IS 'Thời điểm cần ôn tập lại.';
 COMMENT ON COLUMN learn_grammar_histories.status IS 'Trạng thái của lần học.';
-COMMENT ON COLUMN learn_grammar_histories.learn_type IS 'Loại hình học (Grammar).';
 COMMENT ON COLUMN learn_grammar_histories.grammar_id IS 'ID của điểm ngữ pháp đã học.';
 
 
@@ -707,7 +707,6 @@ CREATE TABLE IF NOT EXISTS learn_pronunciation_histories
     learned_at       TIMESTAMP NOT NULL,
     review_at        TIMESTAMP,
     status           VARCHAR(255),
-    learn_type       learning_type_t,
     pronunciation_id INTEGER,
     CONSTRAINT fk_learn_pron_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_learn_pron_histories_pronunciations FOREIGN KEY (pronunciation_id) REFERENCES pronunciations (id)
@@ -718,7 +717,6 @@ COMMENT ON COLUMN learn_pronunciation_histories.learner_id IS 'ID của người
 COMMENT ON COLUMN learn_pronunciation_histories.learned_at IS 'Thời điểm học.';
 COMMENT ON COLUMN learn_pronunciation_histories.review_at IS 'Thời điểm cần ôn tập lại.';
 COMMENT ON COLUMN learn_pronunciation_histories.status IS 'Trạng thái của lần học.';
-COMMENT ON COLUMN learn_pronunciation_histories.learn_type IS 'Loại hình học (Pronunciation).';
 COMMENT ON COLUMN learn_pronunciation_histories.pronunciation_id IS 'ID của bài học phát âm đã học.';
 
 
