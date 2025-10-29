@@ -59,4 +59,16 @@ public class Message {
     
     // Post filter messages
     public static final String POST_FILTER_SUCCESS = "post.filter.success";
+    
+    // Grammar messages
+    public static final String GRAMMAR_DETAIL_SUCCESS = "grammar.detail.success";
+    public static final String GRAMMAR_NOT_FOUND = "grammar.not.found";
+    
+    // Vocabulary messages
+    public static final String VOCABULARY_DETAIL_SUCCESS = "vocabulary.detail.success";
+    public static final String VOCABULARY_NOT_FOUND = "vocabulary.not.found";
+    
+    // Pronunciation messages
+    public static final String PRONUNCIATION_DETAIL_SUCCESS = "pronunciation.detail.success";
+    public static final String PRONUNCIATION_NOT_FOUND = "pronunciation.not.found";
 }
