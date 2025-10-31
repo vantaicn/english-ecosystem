@@ -67,8 +67,15 @@ public class Message {
     // Vocabulary messages
     public static final String VOCABULARY_DETAIL_SUCCESS = "vocabulary.detail.success";
     public static final String VOCABULARY_NOT_FOUND = "vocabulary.not.found";
+    public static final String VOCABULARY_LIST_SUCCESS = "vocabulary.list.success";
+    public static final String VOCAB_LEVELS_SUMMARY_SUCCESS = "vocabulary.levels.summary.success";
     
     // Pronunciation messages
     public static final String PRONUNCIATION_DETAIL_SUCCESS = "pronunciation.detail.success";
     public static final String PRONUNCIATION_NOT_FOUND = "pronunciation.not.found";
+
+    // Learn messages
+    public static final String VOCAB_LEARN_SUCCESS = "vocabulary.learn.success";
+    public static final String GRAMMAR_LEARN_SUCCESS = "grammar.learn.success";
+    public static final String PRONUNCIATION_LEARN_SUCCESS = "pronunciation.learn.success";
 }
