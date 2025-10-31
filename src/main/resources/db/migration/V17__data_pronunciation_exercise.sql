@@ -63,7 +63,6 @@ BEGIN
 SELECT id INTO topic_id FROM topics WHERE name = 'Food and Drinks' AND type = 'EXERCISE' LIMIT 1;
 INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, level, pronunciation_id, topic_id) VALUES
 -- WORD
-('ten', NULL, '/ten/', 'mười', 'WORD', 'EASY', 3, topic_id),
 ('eggs', NULL, '/eɡz/', 'trứng', 'WORD', 'EASY', 3, topic_id),
 ('bread', NULL, '/bred/', 'bánh mì', 'WORD', 'MEDIUM', 3, topic_id),
 ('healthy', NULL, '/ˈhelθi/', 'lành mạnh', 'WORD', 'MEDIUM', 3, topic_id),
@@ -295,7 +294,6 @@ BEGIN
 SELECT id INTO topic_id FROM topics WHERE name = 'Technology' AND type = 'EXERCISE' LIMIT 1;
 INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, level, pronunciation_id, topic_id) VALUES
 -- WORD
-('car', NULL, '/kɑːr/', 'xe hơi', 'WORD', 'EASY', 11, topic_id),
 ('park', NULL, '/pɑːrk/', 'công viên', 'WORD', 'EASY', 11, topic_id),
 ('smart', NULL, '/smɑːrt/', 'thông minh', 'WORD', 'MEDIUM', 11, topic_id),
 ('hard', NULL, '/hɑːrd/', 'khó, cứng', 'WORD', 'MEDIUM', 11, topic_id),
@@ -324,7 +322,6 @@ BEGIN
 SELECT id INTO topic_id FROM topics WHERE name = 'Sports' AND type = 'EXERCISE' LIMIT 1;
 INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, level, pronunciation_id, topic_id) VALUES
 -- WORD
-('cat', NULL, '/kæt/', 'con mèo', 'WORD', 'EASY', 12, topic_id),
 ('hat', NULL, '/hæt/', 'cái mũ', 'WORD', 'EASY', 12, topic_id),
 ('black', NULL, '/blæk/', 'màu đen', 'WORD', 'MEDIUM', 12, topic_id),
 ('plan', NULL, '/plæn/', 'kế hoạch', 'WORD', 'MEDIUM', 12, topic_id),
@@ -411,7 +408,6 @@ BEGIN
 SELECT id INTO topic_id FROM topics WHERE name = 'Entertainment' AND type = 'EXERCISE' LIMIT 1;
 INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, level, pronunciation_id, topic_id) VALUES
 -- WORD
-('day', NULL, '/deɪ/', 'ngày', 'WORD', 'EASY', 15, topic_id),
 ('play', NULL, '/pleɪ/', 'chơi', 'WORD', 'EASY', 15, topic_id),
 ('game', NULL, '/ɡeɪm/', 'trò chơi', 'WORD', 'MEDIUM', 15, topic_id),
 ('great', NULL, '/ɡreɪt/', 'tuyệt vời', 'WORD', 'MEDIUM', 15, topic_id),
@@ -440,7 +436,6 @@ BEGIN
 SELECT id INTO topic_id FROM topics WHERE name = 'Holidays' AND type = 'EXERCISE' LIMIT 1;
 INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, level, pronunciation_id, topic_id) VALUES
 -- WORD
-('boy', NULL, '/bɔɪ/', 'cậu bé', 'WORD', 'EASY', 16, topic_id),
 ('toy', NULL, '/tɔɪ/', 'đồ chơi', 'WORD', 'EASY', 16, topic_id),
 ('joy', NULL, '/dʒɔɪ/', 'niềm vui', 'WORD', 'MEDIUM', 16, topic_id),
 ('noise', NULL, '/nɔɪz/', 'tiếng ồn', 'WORD', 'MEDIUM', 16, topic_id),
@@ -471,7 +466,6 @@ INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, le
 -- WORD
 ('my', NULL, '/maɪ/', 'của tôi', 'WORD', 'EASY', 17, topic_id),
 ('fly', NULL, '/flaɪ/', 'bay', 'WORD', 'EASY', 17, topic_id),
-('like', NULL, '/laɪk/', 'thích', 'WORD', 'MEDIUM', 17, topic_id),
 ('white', NULL, '/waɪt/', 'màu trắng', 'WORD', 'MEDIUM', 17, topic_id),
 ('tiger', NULL, '/ˈtaɪɡər/', 'con hổ', 'WORD', 'HARD', 17, topic_id),
 ('spider', NULL, '/ˈspaɪdər/', 'con nhện', 'WORD', 'HARD', 17, topic_id),
@@ -498,7 +492,6 @@ BEGIN
 SELECT id INTO topic_id FROM topics WHERE name = 'News and Media' AND type = 'EXERCISE' LIMIT 1;
 INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, level, pronunciation_id, topic_id) VALUES
 -- WORD
-('go', NULL, '/ɡəʊ/', 'đi', 'WORD', 'EASY', 18, topic_id),
 ('no', NULL, '/nəʊ/', 'không', 'WORD', 'EASY', 18, topic_id),
 ('old', NULL, '/əʊld/', 'cũ', 'WORD', 'MEDIUM', 18, topic_id),
 ('show', NULL, '/ʃəʊ/', 'chương trình', 'WORD', 'MEDIUM', 18, topic_id),
@@ -1376,7 +1369,6 @@ SELECT id INTO topic_id FROM topics WHERE name = 'Transportation' AND type = 'EX
 INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, pronunciation_id, level, topic_id)
 VALUES
 -- WORD (6)
-('car', NULL, '/kɑːr/', 'xe hơi', 'WORD', 42, 'EASY', topic_id),
 ('red', NULL, '/red/', 'màu đỏ', 'WORD', 42, 'EASY', topic_id),
 ('road', NULL, '/rəʊd/', 'con đường', 'WORD', 42, 'MEDIUM', topic_id),
 ('train', NULL, '/treɪn/', 'tàu hỏa', 'WORD', 42, 'MEDIUM', topic_id),
@@ -1565,7 +1557,6 @@ INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, pr
 VALUES
 -- WORD (6)
 ('thin', NULL, '/θɪn/', 'gầy', 'WORD', 32, 'EASY', topic_id),
-('three', NULL, '/θriː/', 'số ba', 'WORD', 32, 'EASY', topic_id),
 ('health', NULL, '/helθ/', 'sức khỏe', 'WORD', 32, 'MEDIUM', topic_id),
 ('thanks', NULL, '/θæŋks/', 'cảm ơn', 'WORD', 32, 'MEDIUM', topic_id),
 ('healthy', NULL, '/ˈhelθi/', 'khỏe mạnh', 'WORD', 32, 'HARD', topic_id),
@@ -1611,7 +1602,6 @@ SELECT id INTO topic_id FROM topics WHERE name = 'Transportation' AND type = 'EX
 INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, pronunciation_id, level, topic_id)
 VALUES
 -- WORD (6)
-('see', NULL, '/siː/', 'thấy', 'WORD', 33, 'EASY', topic_id),
 ('bus', NULL, '/bʌs/', 'xe buýt', 'WORD', 33, 'EASY', topic_id),
 ('street', NULL, '/striːt/', 'phố', 'WORD', 33, 'MEDIUM', topic_id),
 ('fast', NULL, '/fɑːst/', 'nhanh', 'WORD', 33, 'MEDIUM', topic_id),
@@ -1850,7 +1840,6 @@ VALUES
 ('nine', NULL, '/naɪn/', 'chín', 'WORD', 38, 'EASY', topic_id),
 ('name', NULL, '/neɪm/', 'tên', 'WORD', 38, 'MEDIUM', topic_id),
 ('student', NULL, '/ˈstjuːdənt/', 'học sinh', 'WORD', 38, 'MEDIUM', topic_id),
-('opinion', NULL, '/əˈpɪnjən/', 'ý kiến', 'WORD', 38, 'HARD', topic_id),
 ('unconventional', NULL, '/ˌʌnkənˈvenʃənəl/', 'khác thường', 'WORD', 38, 'HARD', topic_id);
 END $$;
 
@@ -1894,7 +1883,6 @@ INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, pr
 VALUES
 -- WORD (6)
 ('sing', NULL, '/sɪŋ/', 'hát', 'WORD', 39, 'EASY', topic_id),
-('long', NULL, '/lɒŋ/', 'dài', 'WORD', 39, 'EASY', topic_id),
 ('song', NULL, '/sɒŋ/', 'bài hát', 'WORD', 39, 'MEDIUM', topic_id),
 ('strong', NULL, '/strɒŋ/', 'mạnh mẽ', 'WORD', 39, 'MEDIUM', topic_id),
 ('thinking', NULL, '/ˈθɪŋkɪŋ/', 'suy nghĩ', 'WORD', 39, 'HARD', topic_id),
@@ -1941,7 +1929,6 @@ INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, pr
 VALUES
 -- WORD (6)
 ('he', NULL, '/hiː/', 'anh ấy', 'WORD', 40, 'EASY', topic_id),
-('hat', NULL, '/hæt/', 'cái mũ', 'WORD', 40, 'EASY', topic_id),
 ('home', NULL, '/həʊm/', 'nhà', 'WORD', 40, 'MEDIUM', topic_id),
 ('happy', NULL, '/ˈhæpi/', 'hạnh phúc', 'WORD', 40, 'MEDIUM', topic_id),
 ('husband', NULL, '/ˈhʌzbənd/', 'chồng', 'WORD', 40, 'HARD', topic_id),
@@ -1987,7 +1974,6 @@ SELECT id INTO topic_id FROM topics WHERE name = 'School Life' AND type = 'EXERC
 INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, pronunciation_id, level, topic_id)
 VALUES
 -- WORD (6)
-('like', NULL, '/laɪk/', 'thích', 'WORD', 41, 'EASY', topic_id),
 ('long', NULL, '/lɒŋ/', 'dài', 'WORD', 41, 'EASY', topic_id),
 ('learn', NULL, '/lɜːrn/', 'học', 'WORD', 41, 'MEDIUM', topic_id),
 ('lesson', NULL, '/ˈlesən/', 'bài học', 'WORD', 41, 'MEDIUM', topic_id),
@@ -2130,7 +2116,6 @@ VALUES
 -- WORD (6)
 ('yes', NULL, '/jes/', 'vâng', 'WORD', 44, 'EASY', topic_id),
 ('you', NULL, '/juː/', 'bạn', 'WORD', 44, 'EASY', topic_id),
-('year', NULL, '/jɪər/', 'năm', 'WORD', 44, 'MEDIUM', topic_id),
 ('young', NULL, '/jʌŋ/', 'trẻ', 'WORD', 44, 'MEDIUM', topic_id),
 ('university', NULL, '/ˌjuːnɪˈvɜːrsəti/', 'đại học', 'WORD', 44, 'HARD', topic_id),
 ('opinion', NULL, '/əˈpɪnjən/', 'ý kiến', 'WORD', 44, 'HARD', topic_id);
@@ -2177,7 +2162,6 @@ VALUES
 -- WORD (6)
 ('if', NULL, '/ɪf/', 'nếu', 'WORD', 29, 'EASY', topic_id),
 ('fish', NULL, '/fɪʃ/', 'con cá', 'WORD', 29, 'EASY', topic_id),
-('food', NULL, '/fuːd/', 'thức ăn', 'WORD', 29, 'MEDIUM', topic_id),
 ('fresh', NULL, '/freʃ/', 'tươi', 'WORD', 29, 'MEDIUM', topic_id),
 ('favorite', NULL, '/ˈfeɪvərɪt/', 'yêu thích', 'WORD', 29, 'HARD', topic_id),
 ('flavorful', NULL, '/ˈfleɪvərfəl/', 'đầy hương vị', 'WORD', 29, 'HARD', topic_id);
@@ -2272,7 +2256,6 @@ VALUES
 ('sit', NULL, '/sɪt/', 'ngồi', 'WORD', 1, 'EASY', topic_id),
 ('big', NULL, '/bɪɡ/', 'to', 'WORD', 1, 'EASY', topic_id),
 ('sister', NULL, '/ˈsɪstər/', 'chị gái', 'WORD', 1, 'MEDIUM', topic_id),
-('kitchen', NULL, '/ˈkɪtʃɪn/', 'nhà bếp', 'WORD', 1, 'MEDIUM', topic_id),
 ('difficult', NULL, '/ˈdɪfɪkəlt/', 'khó', 'WORD', 1, 'HARD', topic_id),
 ('inhabitant', NULL, '/ɪnˈhæbɪtənt/', 'cư dân', 'WORD', 1, 'HARD', topic_id);
 END $$;
@@ -2514,7 +2497,6 @@ SELECT id INTO topic_id FROM topics WHERE name = 'Hobbies' AND type = 'EXERCISE'
 INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, pronunciation_id, level, topic_id)
 VALUES
 -- WORD (6)
-('book', NULL, '/bʊk/', 'sách', 'WORD', 6, 'EASY', topic_id),
 ('look', NULL, '/lʊk/', 'nhìn', 'WORD', 6, 'EASY', topic_id),
 ('good', NULL, '/ɡʊd/', 'tốt', 'WORD', 6, 'MEDIUM', topic_id),
 ('put', NULL, '/pʊt/', 'đặt', 'WORD', 6, 'MEDIUM', topic_id),
@@ -2612,7 +2594,6 @@ SELECT id INTO topic_id FROM topics WHERE name = 'Shopping' AND type = 'EXERCISE
 INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, pronunciation_id, level, topic_id)
 VALUES
 -- WORD (6)
-('hot', NULL, '/hɒt/', 'nóng', 'WORD', 8, 'EASY', topic_id),
 ('box', NULL, '/bɒks/', 'cái hộp', 'WORD', 8, 'EASY', topic_id),
 ('shop', NULL, '/ʃɒp/', 'cửa hàng', 'WORD', 8, 'MEDIUM', topic_id),
 ('on', NULL, '/ɒn/', 'trên', 'WORD', 8, 'MEDIUM', topic_id),
@@ -2809,7 +2790,6 @@ INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, pr
 VALUES
 -- WORD (6)
 ('cat', NULL, '/kæt/', 'con mèo', 'WORD', 12, 'EASY', topic_id),
-('hat', NULL, '/hæt/', 'cái mũ', 'WORD', 12, 'EASY', topic_id),
 ('animal', NULL, '/ˈænɪməl/', 'động vật', 'WORD', 12, 'MEDIUM', topic_id),
 ('black', NULL, '/blæk/', 'màu đen', 'WORD', 12, 'MEDIUM', topic_id),
 ('rabbit', NULL, '/ˈræbɪt/', 'con thỏ', 'WORD', 12, 'HARD', topic_id),
@@ -2859,7 +2839,6 @@ VALUES
 -- WORD (6)
 ('here', NULL, '/hɪər/', 'ở đây', 'WORD', 13, 'EASY', topic_id),
 ('near', NULL, '/nɪər/', 'gần', 'WORD', 13, 'EASY', topic_id),
-('year', NULL, '/jɪər/', 'năm', 'WORD', 13, 'MEDIUM', topic_id),
 ('dear', NULL, '/dɪər/', 'thân mến', 'WORD', 13, 'MEDIUM', topic_id),
 ('souvenir', NULL, '/ˌsuːvəˈnɪər/', 'quà lưu niệm', 'WORD', 13, 'HARD', topic_id),
 ('atmosphere', NULL, '/ˈætməsfɪər/', 'bầu không khí', 'WORD', 13, 'HARD', topic_id);
@@ -3045,10 +3024,8 @@ SELECT id INTO topic_id FROM topics WHERE name = 'Technology' AND type = 'EXERCI
 INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, pronunciation_id, level, topic_id)
 VALUES
 -- WORD (6)
-('my', NULL, '/maɪ/', 'của tôi', 'WORD', 17, 'EASY', topic_id),
 ('by', NULL, '/baɪ/', 'bởi', 'WORD', 17, 'EASY', topic_id),
 ('time', NULL, '/taɪm/', 'thời gian', 'WORD', 17, 'MEDIUM', topic_id),
-('like', NULL, '/laɪk/', 'thích', 'WORD', 17, 'MEDIUM', topic_id),
 ('design', NULL, '/dɪˈzaɪn/', 'thiết kế', 'WORD', 17, 'HARD', topic_id),
 ('device', NULL, '/dɪˈvaɪs/', 'thiết bị', 'WORD', 17, 'HARD', topic_id);
 END $$;
@@ -3093,7 +3070,6 @@ INSERT INTO pronunciation_exercises (question, audio_url, ipa, meaning, type, pr
 VALUES
 -- WORD (6)
 ('go', NULL, '/ɡəʊ/', 'đi', 'WORD', 18, 'EASY', topic_id),
-('no', NULL, '/nəʊ/', 'không', 'WORD', 18, 'EASY', topic_id),
 ('home', NULL, '/həʊm/', 'nhà', 'WORD', 18, 'MEDIUM', topic_id),
 ('slow', NULL, '/sləʊ/', 'chậm', 'WORD', 18, 'MEDIUM', topic_id),
 ('moment', NULL, '/ˈməʊmənt/', 'khoảnh khắc', 'WORD', 18, 'HARD', topic_id),
@@ -3564,7 +3540,6 @@ VALUES
 ('go', NULL, '/ɡəʊ/', 'đi', 'WORD', 28, 'EASY', topic_id),
 ('big', NULL, '/bɪɡ/', 'to', 'WORD', 28, 'EASY', topic_id),
 ('dog', NULL, '/dɒɡ/', 'con chó', 'WORD', 28, 'MEDIUM', topic_id),
-('green', NULL, '/ɡriːn/', 'màu xanh lá', 'WORD', 28, 'MEDIUM', topic_id),
 ('again', NULL, '/əˈɡen/', 'lại', 'WORD', 28, 'HARD', topic_id),
 ('aggressive', NULL, '/əˈɡresɪv/', 'hung hăng', 'WORD', 28, 'HARD', topic_id);
 END $$;
