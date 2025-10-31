@@ -7549,6 +7549,5 @@ $$
             (74, 'REWRITE_THE_SENTENCE', E'I will see you at the weekend.', E'I will see you _____ the weekend.',
              E'I will see you at the weekend.',
              E'Dùng "at" (cuối tuần - Anh-Anh) (Lưu ý: "on" cũng được dùng trong Anh-Mỹ).', 'HARD', topic_id7);
-
     END
 $$;

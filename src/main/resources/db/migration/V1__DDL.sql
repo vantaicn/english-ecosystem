@@ -165,6 +165,27 @@ $$
         END IF;
     END
 $$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'diamond_transaction_type_t') THEN CREATE TYPE diamond_transaction_type_t AS ENUM ('RECHARGE', 'REWARD', 'COST');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'currency_type_t') THEN CREATE TYPE currency_type_t AS ENUM ('VND', 'USD');
+        END IF;
+    END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'payment_status_t') THEN CREATE TYPE payment_status_t AS ENUM ('PENDING', 'SUCCESS', 'FAILED');
+        END IF;
+    END
+$$;
 
 -- ================================================================================= --
 -- SECTION 2: CORE TABLES
@@ -186,6 +207,7 @@ CREATE TABLE IF NOT EXISTS users
     facebook_id    VARCHAR(255) UNIQUE,
     streak         INTEGER   DEFAULT 0,
     longest_streak INTEGER   DEFAULT 0,
+    diamond        INTEGER   DEFAULT 0,
     last_login_at  TIMESTAMP,
     role           user_role_t,
     status         user_status_t,
@@ -204,11 +226,94 @@ COMMENT ON COLUMN users.google_id IS 'ID Google duy nhất dùng cho đăng nh�
 COMMENT ON COLUMN users.facebook_id IS 'ID Facebook duy nhất dùng cho đăng nhập bằng Facebook.';
 COMMENT ON COLUMN users.streak IS 'Số ngày học liên tiếp hiện tại.';
 COMMENT ON COLUMN users.longest_streak IS 'Chuỗi ngày học liên tiếp dài nhất từng đạt được.';
+COMMENT ON COLUMN users.diamond IS 'Số lượng kim cương hiện tại mà người dùng sở hữu.';
 COMMENT ON COLUMN users.last_login_at IS 'Thời điểm đăng nhập lần cuối.';
 COMMENT ON COLUMN users.role IS 'Vai trò của người dùng trong hệ thống (ADMIN, USER, COLLABORATOR).';
 COMMENT ON COLUMN users.status IS 'Trạng thái tài khoản (ACTIVE, DEACTIVE).';
 COMMENT ON COLUMN users.created_at IS 'Thời điểm tài khoản được tạo.';
 COMMENT ON COLUMN users.updated_at IS 'Thời điểm thông tin tài khoản được cập nhật lần cuối.';
+
+-- Tạo bảng chính lưu các định nghĩa/quy tắc về kim cương
+CREATE TABLE diamond_definitions
+(
+    id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    rule_code        VARCHAR(100) NOT NULL UNIQUE,
+    description      TEXT         NOT NULL,
+    diamond_amount   INT          NOT NULL CHECK (diamond_amount > 0),
+    transaction_type diamond_transaction_type_t,
+    price            DECIMAL(12, 2),
+    currency         currency_type_t
+);
+
+COMMENT ON TABLE diamond_definitions IS 'Bảng lưu trữ các định nghĩa (rules) cho giao dịch kim cương: chi phí, phần thưởng, và các gói nạp.';
+COMMENT ON COLUMN diamond_definitions.id IS 'ID định danh duy nhất cho mỗi quy tắc kim cương.';
+COMMENT ON COLUMN diamond_definitions.rule_code IS 'Mã nghiệp vụ (business key) duy nhất, dùng trong code (ví dụ: REWARD_STREAK_BONUS).';
+COMMENT ON COLUMN diamond_definitions.description IS 'Mô tả chi tiết về quy tắc hoặc mục đích của gói kim cương.';
+COMMENT ON COLUMN diamond_definitions.diamond_amount IS 'Số lượng kim cương áp dụng cho quy tắc này (luôn là số dương).';
+COMMENT ON COLUMN diamond_definitions.transaction_type IS 'Phân loại quy tắc: RECHARGE (nạp), REWARD (thưởng), COST (chi phí).';
+COMMENT ON COLUMN diamond_definitions.price IS 'Chi phí bằng tiền thật (chỉ áp dụng cho RECHARGE).';
+COMMENT ON COLUMN diamond_definitions.currency IS 'Đơn vị tiền tệ (chỉ áp dụng cho RECHARGE: VND, USD).';
+
+CREATE TABLE payment_transactions
+(
+    id                     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id                INT              NOT NULL,
+    transaction_reference  VARCHAR(100)     NOT NULL UNIQUE,
+    definition_rule_code   VARCHAR(100)     NOT NULL,
+    amount                 DECIMAL(12, 2)   NOT NULL,
+    currency               currency_type_t  NOT NULL,
+    diamond_amount         INT              NOT NULL,
+    status                 payment_status_t NOT NULL DEFAULT 'PENDING',
+    payment_method         VARCHAR(50),
+    gateway_transaction_id VARCHAR(255),
+    gateway_message        TEXT,
+    created_at             TIMESTAMP                 DEFAULT CURRENT_TIMESTAMP,
+    updated_at             TIMESTAMP,
+    completed_at           TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users (id),
+    FOREIGN KEY (definition_rule_code) REFERENCES diamond_definitions (rule_code)
+);
+
+COMMENT ON TABLE payment_transactions IS 'Lưu trữ các giao dịch thanh toán bằng tiền thật (money transactions).';
+COMMENT ON COLUMN payment_transactions.id IS 'ID định danh duy nhất cho mỗi giao dịch.';
+COMMENT ON COLUMN payment_transactions.user_id IS 'ID người dùng thực hiện giao dịch.';
+COMMENT ON COLUMN payment_transactions.transaction_reference IS 'Mã giao dịch duy nhất do hệ thống Spring Boot tạo ra để gửi cho cổng thanh toán.';
+COMMENT ON COLUMN payment_transactions.definition_rule_code IS 'Mã gói nạp (loại RECHARGE) mà người dùng đã chọn mua.';
+COMMENT ON COLUMN payment_transactions.amount IS 'Snapshot: Giá tiền thật tại thời điểm giao dịch được tạo.';
+COMMENT ON COLUMN payment_transactions.currency IS 'Loại tiền tệ được sử dụng trong giao dịch (VD: VND, USD).';
+COMMENT ON COLUMN payment_transactions.diamond_amount IS 'Snapshot: Số kim cương sẽ nhận được tại thời điểm giao dịch được tạo.';
+COMMENT ON COLUMN payment_transactions.status IS 'Trạng thái của giao dịch tiền thật (PENDING, SUCCESS, FAILED).';
+COMMENT ON COLUMN payment_transactions.payment_method IS 'Hệ thống thanh toán mà người dùng chọn (SePAY, PayOS).';
+COMMENT ON COLUMN payment_transactions.gateway_transaction_id IS 'Mã giao dịch hệ thống thanh toán (SePAY, PayOS) trả về để đối soát.';
+COMMENT ON COLUMN payment_transactions.gateway_message IS 'Lưu trữ thông điệp, mã lỗi, hoặc lý do thất bại chi tiết từ cổng thanh toán trả về.';
+COMMENT ON COLUMN payment_transactions.created_at IS 'Thời điểm giao dịch được tạo trong hệ thống.';
+COMMENT ON COLUMN payment_transactions.updated_at IS 'Thời điểm giao dịch được cập nhật gần nhất (VD: thay đổi trạng thái).';
+COMMENT ON COLUMN payment_transactions.completed_at IS 'Thời điểm giao dịch được xác nhận là SUCCESS hoặc FAILED.';
+
+CREATE TABLE diamond_transactions
+(
+    id                     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id                INT                        NOT NULL,
+    amount                 INT                        NOT NULL,
+    definition_rule_code   VARCHAR(100)               NOT NULL,
+    transaction_type       diamond_transaction_type_t NOT NULL,
+    payment_transaction_id INT,
+    balance_after          INT                        NOT NULL,
+    created_at             TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users (id),
+    FOREIGN KEY (definition_rule_code) REFERENCES diamond_definitions (rule_code),
+    FOREIGN KEY (payment_transaction_id) REFERENCES payment_transactions (id)
+);
+
+COMMENT ON TABLE diamond_transactions IS 'Hoạt động như một sổ cái (ledger), ghi lại TẤT CẢ các thay đổi (cộng/trừ) kim cương.';
+COMMENT ON COLUMN diamond_transactions.id IS 'ID định danh duy nhất cho mỗi giao dịch kim cương.';
+COMMENT ON COLUMN diamond_transactions.user_id IS 'ID người dùng thực hiện giao dịch kim cương.';
+COMMENT ON COLUMN diamond_transactions.amount IS 'Số lượng kim cương thay đổi (Dương: nạp/thưởng, Âm: tiêu dùng).';
+COMMENT ON COLUMN diamond_transactions.definition_rule_code IS 'Lý do của giao dịch (ví dụ: REWARD_STREAK_7, COST_UNLOCK_PLUS...).';
+COMMENT ON COLUMN diamond_transactions.transaction_type IS 'Loại giao dịch kim cương (RECHARGE, REWARD, COST).';
+COMMENT ON COLUMN diamond_transactions.payment_transaction_id IS 'Khóa ngoại (chỉ có giá trị khi nạp) liên kết đến giao dịch tiền thật tương ứng.';
+COMMENT ON COLUMN diamond_transactions.balance_after IS 'Số dư kim cương của người dùng ngay sau khi giao dịch này hoàn tất.';
+COMMENT ON COLUMN diamond_transactions.created_at IS 'Thời điểm giao dịch kim cương được ghi nhận trong hệ thống.';
 
 
 -- Bảng lưu trữ các chủ đề chung
@@ -590,8 +695,8 @@ COMMENT ON COLUMN grammar_notebooks.owner_id IS 'ID của người sở hữu s�
 CREATE TABLE IF NOT EXISTS grammar_exercises
 (
     id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    question      TEXT,
-    answer        TEXT,
+    question      TEXT NOT NULL,
+    answer        TEXT NOT NULL,
     extension     TEXT,
     explanation   TEXT,
     level         exercise_level_t,
@@ -616,10 +721,10 @@ COMMENT ON COLUMN grammar_exercises.grammar_id IS 'Khóa ngoại tham chiếu đ
 CREATE TABLE IF NOT EXISTS pronunciation_exercises
 (
     id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    question         TEXT,
+    question         TEXT NOT NULL,
     audio_url        VARCHAR(255),
-    ipa              TEXT,
-    meaning          TEXT,
+    ipa              TEXT NOT NULL,
+    meaning          TEXT NOT NULL,
     topic_id         INTEGER,
     level            exercise_level_t,
     type             pronunciation_exercise_type_t,
@@ -644,7 +749,7 @@ CREATE TABLE IF NOT EXISTS listening_exercises
 (
     id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     audio_url     VARCHAR(255),
-    transcript    TEXT,
+    transcript    TEXT NOT NULL,
     question      TEXT, -- NULL nếu là câu DICTATION
     answer        TEXT,
     level         exercise_level_t,
@@ -666,8 +771,8 @@ COMMENT ON COLUMN listening_exercises.question_type IS 'Loại câu hỏi (FILL_
 CREATE TABLE IF NOT EXISTS learn_vocabulary_histories
 (
     id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    learner_id    INTEGER   NOT NULL,
-    learned_at    TIMESTAMP NOT NULL,
+    learner_id    INTEGER NOT NULL,
+    learned_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     review_at     TIMESTAMP,
     status        VARCHAR(255),
     vocabulary_id INTEGER,
@@ -686,8 +791,8 @@ COMMENT ON COLUMN learn_vocabulary_histories.vocabulary_id IS 'ID của từ v�
 CREATE TABLE IF NOT EXISTS learn_grammar_histories
 (
     id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    learner_id INTEGER   NOT NULL,
-    learned_at TIMESTAMP NOT NULL,
+    learner_id INTEGER NOT NULL,
+    learned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     review_at  TIMESTAMP,
     status     VARCHAR(255),
     grammar_id INTEGER,
@@ -707,8 +812,8 @@ COMMENT ON COLUMN learn_grammar_histories.grammar_id IS 'ID của điểm ngữ 
 CREATE TABLE IF NOT EXISTS learn_pronunciation_histories
 (
     id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    learner_id       INTEGER   NOT NULL,
-    learned_at       TIMESTAMP NOT NULL,
+    learner_id       INTEGER NOT NULL,
+    learned_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     review_at        TIMESTAMP,
     status           VARCHAR(255),
     pronunciation_id INTEGER,
@@ -727,42 +832,38 @@ COMMENT ON COLUMN learn_pronunciation_histories.pronunciation_id IS 'ID của b�
 -- Lịch sử làm bài tập nghe
 CREATE TABLE IF NOT EXISTS listening_exercise_histories
 (
-    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    learner_id INTEGER   NOT NULL,
-    learned_at TIMESTAMP NOT NULL,
-    review_at  TIMESTAMP,
-    status     VARCHAR(255),
-    CONSTRAINT fk_listening_ex_histories_users FOREIGN KEY (learner_id) REFERENCES users (id)
+    id                    INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    learner_id            INTEGER NOT NULL,
+    learned_at            TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    user_answer           VARCHAR(255),
+    listening_exercise_id INTEGER,
+    CONSTRAINT fk_listening_ex_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
+    CONSTRAINT fk_listening_ex_histories_exercise FOREIGN KEY (listening_exercise_id) REFERENCES listening_exercises (id)
 );
 COMMENT ON TABLE listening_exercise_histories IS 'Lưu lại lịch sử làm bài tập nghe của người dùng.';
 COMMENT ON COLUMN listening_exercise_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài.';
 COMMENT ON COLUMN listening_exercise_histories.learner_id IS 'ID của người làm bài.';
 COMMENT ON COLUMN listening_exercise_histories.learned_at IS 'Thời điểm làm bài.';
-COMMENT ON COLUMN listening_exercise_histories.review_at IS 'Thời điểm cần ôn tập lại.';
-COMMENT ON COLUMN listening_exercise_histories.status IS 'Trạng thái của lần làm bài (ví dụ: Hoàn thành, Điểm số).';
+COMMENT ON COLUMN listening_exercise_histories.user_answer IS 'Đáp án của người dùng.';
+COMMENT ON COLUMN listening_exercise_histories.listening_exercise_id IS 'ID khóa ngoại tới câu hỏi bài tập.';
 
 
 -- Lịch sử làm bài tập ngữ pháp
 CREATE TABLE IF NOT EXISTS grammar_exercise_histories
 (
-    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    learner_id INTEGER   NOT NULL,
-    learned_at TIMESTAMP NOT NULL,
-    review_at  TIMESTAMP,
-    status     VARCHAR(255),
-    hist_type  VARCHAR(2),
-    grammar_id INTEGER,
+    id                  INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    learner_id          INTEGER NOT NULL,
+    learned_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    user_answer         VARCHAR(255),
+    grammar_exercise_id INTEGER,
     CONSTRAINT fk_grammar_ex_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
-    CONSTRAINT fk_grammar_ex_histories_grammars FOREIGN KEY (grammar_id) REFERENCES grammars (id)
+    CONSTRAINT fk_grammar_ex_histories_grammars FOREIGN KEY (grammar_exercise_id) REFERENCES grammar_exercises (id)
 );
 COMMENT ON TABLE grammar_exercise_histories IS 'Lưu lại lịch sử làm bài tập ngữ pháp của người dùng.';
 COMMENT ON COLUMN grammar_exercise_histories.id IS 'ID định danh duy nhất cho mỗi lượt làm bài.';
 COMMENT ON COLUMN grammar_exercise_histories.learner_id IS 'ID của người làm bài.';
 COMMENT ON COLUMN grammar_exercise_histories.learned_at IS 'Thời điểm làm bài.';
-COMMENT ON COLUMN grammar_exercise_histories.review_at IS 'Thời điểm cần ôn tập lại.';
-COMMENT ON COLUMN grammar_exercise_histories.status IS 'Trạng thái của lần làm bài.';
-COMMENT ON COLUMN grammar_exercise_histories.hist_type IS 'Loại lịch sử (có thể dùng để phân biệt các dạng bài tập).';
-COMMENT ON COLUMN grammar_exercise_histories.grammar_id IS 'ID của điểm ngữ pháp liên quan.';
+COMMENT ON COLUMN grammar_exercise_histories.grammar_exercise_id IS 'ID của điểm ngữ pháp liên quan.';
 
 
 -- Lịch sử làm bài tập phát âm
@@ -775,7 +876,6 @@ CREATE TABLE IF NOT EXISTS pronunciation_exercise_histories
     user_answer_audio_url     VARCHAR(255),
     score                     NUMERIC(5, 2),
     review                    TEXT,
-    status                    VARCHAR(255),
     pronunciation_exercise_id INTEGER,
     CONSTRAINT fk_pron_ex_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_pron_ex_histories_pronunciations FOREIGN KEY (pronunciation_exercise_id) REFERENCES pronunciation_exercises (id)
@@ -788,7 +888,6 @@ COMMENT ON COLUMN pronunciation_exercise_histories.user_answer_transcript IS 'Tr
 COMMENT ON COLUMN pronunciation_exercise_histories.score IS '% tỉ lệ giữa transcript đáp án người dùng và câu hỏi.';
 COMMENT ON COLUMN pronunciation_exercise_histories.user_answer_audio_url IS 'URL chứa âm thanh kết quả của người dùng.';
 COMMENT ON COLUMN pronunciation_exercise_histories.review IS 'Review bởi AI về điểm mạnh và điểm yếu.';
-COMMENT ON COLUMN pronunciation_exercise_histories.status IS 'Trạng thái của lần làm bài.';
 COMMENT ON COLUMN pronunciation_exercise_histories.pronunciation_exercise_id IS 'ID của bài học phát âm.';
 
 
@@ -1209,6 +1308,3 @@ COMMENT ON COLUMN user_flyer_part_answers.score IS 'Kết quả đạt được 
 COMMENT ON COLUMN user_flyer_part_answers.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
 COMMENT ON COLUMN user_flyer_part_answers.type IS 'Part này thuộc phần kỹ năng nào (S, L, RW).';
 COMMENT ON COLUMN user_flyer_part_answers.part_history_id IS 'ID của lượt làm bài mà câu trả lời này thuộc về.';
--- ================================================================================= --
--- SCRIPT REFACTORING COMPLETE
--- ================================================================================= --
