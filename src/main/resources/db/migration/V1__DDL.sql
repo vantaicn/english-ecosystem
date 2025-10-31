@@ -596,7 +596,9 @@ CREATE TABLE IF NOT EXISTS grammar_exercises
     explanation   TEXT,
     level         exercise_level_t,
     question_type grammar_exercises_type_t,
+    topic_id      INTEGER,
     grammar_id    INTEGER,
+    CONSTRAINT fk_grammar_exercises_topics FOREIGN KEY (topic_id) REFERENCES topics (id),
     CONSTRAINT fk_grammar_exercises_grammars FOREIGN KEY (grammar_id) REFERENCES grammars (id)
 );
 COMMENT ON TABLE grammar_exercises IS 'Lưu trữ các câu hỏi bài tập cho từng điểm ngữ pháp.';
@@ -607,6 +609,7 @@ COMMENT ON COLUMN grammar_exercises.level IS 'Cấp độ câu hỏi (EASY - A1,
 COMMENT ON COLUMN grammar_exercises.extension IS 'Phần mở rộng, thêm thông tin cho câu hỏi.';
 COMMENT ON COLUMN grammar_exercises.explanation IS 'Giải thích chi tiết cho đáp án.';
 COMMENT ON COLUMN grammar_exercises.question_type IS 'Loại câu hỏi (''FILL_IN_THE_BLANK'', ''COMPLETE_THE_SENTENCE'', ''REARRANGE'', ''REWRITE_THE_SENTENCE'').';
+COMMENT ON COLUMN grammar_exercises.topic_id IS 'Khóa ngoại tham chiếu đến chủ đề liên quan.';
 COMMENT ON COLUMN grammar_exercises.grammar_id IS 'Khóa ngoại tham chiếu đến bài học ngữ pháp liên quan.';
 
 -- Bài tập phát âm
@@ -621,6 +624,7 @@ CREATE TABLE IF NOT EXISTS pronunciation_exercises
     level            exercise_level_t,
     type             pronunciation_exercise_type_t,
     pronunciation_id INTEGER,
+    CONSTRAINT fk_pronunciation_exercises_topics FOREIGN KEY (topic_id) REFERENCES topics (id),
     CONSTRAINT fk_pronunciation_exercises_pronunciations FOREIGN KEY (pronunciation_id) REFERENCES pronunciations (id)
 );
 COMMENT ON TABLE pronunciation_exercises IS 'Lưu trữ các bài tập liên quan đến phát âm.';
@@ -646,7 +650,7 @@ CREATE TABLE IF NOT EXISTS listening_exercises
     level         exercise_level_t,
     topic_id      INTEGER,
     question_type listening_exercises_type_t,
-    CONSTRAINT fk_learn_vocab_histories_users FOREIGN KEY (topic_id) REFERENCES topics (id)
+    CONSTRAINT fk_listening_exercises_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
 );
 COMMENT ON TABLE listening_exercises IS 'Lưu các bài tập nghe ngắn, độc lập.';
 COMMENT ON COLUMN listening_exercises.id IS 'ID định danh duy nhất cho mỗi bài tập nghe.';

@@ -1,4 +1,3 @@
---========= grammar exercise ==============
 -- =================================================================
 INSERT INTO topics (name, type) VALUES
        ('Daily Routines', 'EXERCISE'),
