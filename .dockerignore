@@ -1,0 +1,18 @@
+.git
+.github
+.gitignore
+.mvn/wrapper/maven-wrapper.jar # allow but it's small; keep if desired
+
+/target
+/generated-sources
+/generated-test-sources
+/test-classes
+
+.idea
+.vscode
+
+/uploads
+
+*.log
+.DS_Store
+Thumbs.db
