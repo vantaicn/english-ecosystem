@@ -1,0 +1,32 @@
+package com.us.aivstep.repository;
+
+import com.us.aivstep.entity.VstepSectionHistory;
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+/**
+ * Repository for VstepSectionHistory entity.
+ */
+@Repository
+public interface VstepSectionHistoryRepository extends JpaRepository<VstepSectionHistory, Long> {
+    
+    /**
+     * Find all section histories by full test history ID.
+     */
+    List<VstepSectionHistory> findByFullTestHistoryId(Long fullTestHistoryId);
+    
+    /**
+     * Find section histories by user ID and section ID.
+     */
+    List<VstepSectionHistory> findByUserIdAndSectionIdOrderByStartTimeDesc(Long userId, Long sectionId);
+    
+    /**
+     * Get average score for a user and skill.
+     */
+    @Query("SELECT AVG(h.score) FROM VstepSectionHistory h "
+        + "WHERE h.user.id = :userId AND h.section.skill = :skill AND h.status = 'COMPLETED'")
+    Double getAverageScoreByUserAndSkill(@Param("userId") Long userId, @Param("skill") String skill);
+}

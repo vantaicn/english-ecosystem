@@ -33,6 +33,17 @@ public class Message {
     public static final String SECTION_CREATE_SUCCESS = "section.create.success";
     public static final String SECTION_UPDATE_SUCCESS = "section.update.success";
     public static final String SECTION_DELETE_SUCCESS = "section.delete.success";
+    
+    // VSTEP Practice Messages
+    public static final String PRACTICE_START_SUCCESS = "practice.start.success";
+    public static final String PRACTICE_CONTENT_SUCCESS = "practice.content.success";
+    public static final String PRACTICE_SUBMIT_SUCCESS = "practice.submit.success";
+    public static final String PRACTICE_RESULTS_SUCCESS = "practice.results.success";
+    public static final String PRACTICE_CANCEL_SUCCESS = "practice.cancel.success";
+    public static final String PRACTICE_SESSION_NOT_FOUND = "practice.session.not.found";
+    public static final String PRACTICE_SESSION_NOT_ACTIVE = "practice.session.not.active";
+    public static final String PRACTICE_SESSION_COMPLETED = "practice.session.completed";
+    public static final String PRACTICE_ACCESS_DENIED = "practice.access.denied";
 
     // Forum messages
     public static final String POST_CREATE_SUCCESS = "post.create.success";
