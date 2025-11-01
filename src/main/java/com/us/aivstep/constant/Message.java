@@ -63,6 +63,7 @@ public class Message {
     // Grammar messages
     public static final String GRAMMAR_DETAIL_SUCCESS = "grammar.detail.success";
     public static final String GRAMMAR_NOT_FOUND = "grammar.not.found";
+    public static final String GRAMMAR_LIST_SUCCESS = "grammar.list.success";
     
     // Vocabulary messages
     public static final String VOCABULARY_DETAIL_SUCCESS = "vocabulary.detail.success";
@@ -73,6 +74,7 @@ public class Message {
     // Pronunciation messages
     public static final String PRONUNCIATION_DETAIL_SUCCESS = "pronunciation.detail.success";
     public static final String PRONUNCIATION_NOT_FOUND = "pronunciation.not.found";
+    public static final String PRONUNCIATION_LIST_SUCCESS = "pronunciation.list.success";
 
     // Learn messages
     public static final String VOCAB_LEARN_SUCCESS = "vocabulary.learn.success";
