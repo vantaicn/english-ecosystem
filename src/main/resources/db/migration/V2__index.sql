@@ -82,10 +82,6 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user_id_status ON notifications (us
 -- Tối ưu hóa query lấy lịch sử hoạt động của người dùng
 CREATE INDEX IF NOT EXISTS idx_activity_histories_user_id ON activity_histories (user_id);
 
--- Tối ưu hóa query lấy sổ tay từ vựng của người dùng
-CREATE INDEX IF NOT EXISTS idx_vocabulary_notebooks_owner_id ON vocabulary_notebooks (owner_id);
--- Tối ưu hóa query lấy sổ tay ngữ pháp của người dùng
-CREATE INDEX IF NOT EXISTS idx_grammar_notebooks_owner_id ON grammar_notebooks (owner_id);
 
 -- Tối ưu hóa query lấy lịch sử học từ vựng của người dùng
 CREATE INDEX IF NOT EXISTS idx_learn_vocabulary_histories_learner_id ON learn_vocabulary_histories (learner_id);

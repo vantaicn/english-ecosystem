@@ -227,9 +227,9 @@ $$
                 'PUBLISHED', 4)
         RETURNING id INTO comment_5_8_id;
         -- History for comment 5.8
-        INSERT INTO comment_histories(comment_id, content, updated_at)
+        INSERT INTO comment_histories(comment_id, old_content, updated_at)
         VALUES (comment_5_8_id, 'Mình dùng Duolingo.', NOW() - INTERVAL '2 hour');
-        INSERT INTO comment_histories(comment_id, content, updated_at)
+        INSERT INTO comment_histories(comment_id, old_content, updated_at)
         VALUES (comment_5_8_id, 'Mình dùng Duolingo cho từ vựng, nhưng nó không tốt cho ngữ pháp lắm.',
                 NOW() - INTERVAL '1 hour');
 

@@ -1,6 +1,6 @@
 
     -- 1. Thì Hiện Tại Đơn
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Thì Hiện Tại Đơn (Simple Present)',
            $CONTENT$
@@ -34,7 +34,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 2. Thì Hiện Tại Tiếp Diễn
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Thì Hiện Tại Tiếp Diễn (Present Continuous)',
 $CONTENT$
@@ -68,7 +68,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 3. Thì Hiện Tại Hoàn Thành
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Thì Hiện Tại Hoàn Thành (Present Perfect)',
 $CONTENT$
@@ -104,7 +104,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 4. Thì Hiện Tại Hoàn Thành Tiếp Diễn
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Thì Hiện Tại Hoàn Thành Tiếp Diễn (Present Perfect Continuous)',
 $CONTENT$
@@ -133,7 +133,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 5. Thì Quá Khứ Đơn
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Thì Quá Khứ Đơn (Simple Past)',
 $CONTENT$
@@ -166,7 +166,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 6. Thì Quá Khứ Tiếp Diễn
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Thì Quá Khứ Tiếp Diễn (Past Continuous)',
            $CONTENT$
@@ -197,7 +197,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 7. Thì Quá Khứ Hoàn Thành
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Thì Quá Khứ Hoàn Thành (Past Perfect)',
            $CONTENT$
@@ -225,7 +225,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 8. Thì Quá Khứ Hoàn Thành Tiếp Diễn
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Thì Quá Khứ Hoàn Thành Tiếp Diễn (Past Perfect Continuous)',
            $CONTENT$
@@ -253,7 +253,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 9. Thì Tương Lai Đơn
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Thì Tương Lai Đơn (Simple Future)',
            $CONTENT$
@@ -286,7 +286,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 10. Thì Tương Lai Tiếp Diễn
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Thì Tương Lai Tiếp Diễn (Future Continuous)',
            $CONTENT$
@@ -316,7 +316,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 11. Thì Tương Lai Hoàn Thành
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Thì Tương Lai Hoàn Thành (Future Perfect)',
 $CONTENT$
@@ -346,7 +346,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 12. Thì Tương Lai Hoàn Thành Tiếp Diễn
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Thì Tương Lai Hoàn Thành Tiếp Diễn (Future Perfect Continuous)',
 $CONTENT$
@@ -374,7 +374,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 13. Danh từ (Noun)
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Danh từ (Noun)',
 $CONTENT$
@@ -406,7 +406,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 14. Đại từ (Pronoun)
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Đại từ (Pronoun)',
 $CONTENT$
@@ -434,7 +434,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 15. Tính từ (Adjective)
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Tính từ (Adjective)',
 $CONTENT$
@@ -462,7 +462,7 @@ $EXAMPLE$,
 'VSTEP');
 
 -- 16. Động từ (Verb)
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Động từ (Verb)',
            $CONTENT$
@@ -490,7 +490,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 17. Trạng từ (Adverb)
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Trạng từ (Adverb)',
            $CONTENT$
@@ -518,7 +518,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 18. Giới từ (Preposition)
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Giới từ (Preposition)',
            $CONTENT$
@@ -543,7 +543,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 19. Liên từ (Conjunction)
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Liên từ (Conjunction)',
            $CONTENT$
@@ -569,7 +569,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 20. Mạo từ (Article)
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Mạo từ (Article)',
            $CONTENT$
@@ -599,7 +599,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 21. Mệnh đề quan hệ xác định
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Mệnh đề quan hệ xác định (Defining Relative Clauses)',
 $CONTENT$
@@ -624,7 +624,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 22. Mệnh đề quan hệ không xác định
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Mệnh đề quan hệ không xác định (Non-defining Relative Clauses)',
            $CONTENT$
@@ -648,7 +648,7 @@ $CONTENT$,
            'VSTEP');
 
 -- 23. Các Đại từ quan hệ
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Các Đại từ quan hệ (Relative Pronouns)',
            $CONTENT$
@@ -688,7 +688,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 24. Các Trạng từ quan hệ
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Các Trạng từ quan hệ (Relative Adverbs)',
            $CONTENT$
@@ -717,7 +717,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 25. Rút gọn Mệnh đề quan hệ
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Rút gọn Mệnh đề quan hệ (Reduced Relative Clauses)',
 $CONTENT$
@@ -755,7 +755,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 26. Mệnh đề trạng ngữ chỉ thời gian
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Mệnh đề trạng ngữ chỉ thời gian (Adverbial Clause of Time)',
 $CONTENT$
@@ -788,7 +788,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 27. Mệnh đề trạng ngữ chỉ nơi chốn
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Mệnh đề trạng ngữ chỉ nơi chốn (Adverbial Clause of Place)',
            $CONTENT$
@@ -813,7 +813,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 28. Mệnh đề trạng ngữ chỉ nguyên nhân
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Mệnh đề trạng ngữ chỉ nguyên nhân (Adverbial Clause of Reason)',
            $CONTENT$
@@ -843,7 +843,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 29. Mệnh đề trạng ngữ chỉ kết quả
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Mệnh đề trạng ngữ chỉ kết quả (Adverbial Clause of Result)',
            $CONTENT$
@@ -873,7 +873,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 30. Mệnh đề trạng ngữ chỉ mục đích
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Mệnh đề trạng ngữ chỉ mục đích (Adverbial Clause of Purpose)',
 $CONTENT$
@@ -905,7 +905,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 31. Mệnh đề trạng ngữ chỉ sự nhượng bộ
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Mệnh đề trạng ngữ chỉ sự nhượng bộ (Adverbial Clause of Concession)',
            $CONTENT$
@@ -933,7 +933,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 32. Rút gọn Mệnh đề trạng ngữ
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Rút gọn Mệnh đề trạng ngữ',
            $CONTENT$
@@ -963,7 +963,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 33. So sánh bằng
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'So sánh bằng (Equal Comparison)',
            $CONTENT$
@@ -995,7 +995,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 34. So sánh hơn
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'So sánh hơn (Comparative)',
            $CONTENT$
@@ -1031,7 +1031,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 35. So sánh nhất
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'So sánh nhất (Superlative)',
            $CONTENT$
@@ -1069,7 +1069,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 36. So sánh kép
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'So sánh kép (Double Comparison)',
            $CONTENT$
@@ -1099,7 +1099,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 37. Câu Tường Thuật - Các quy tắc chung
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Câu Tường Thuật - Các quy tắc chung',
            $CONTENT$
@@ -1149,7 +1149,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 38. Câu tường thuật dạng câu kể
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Câu tường thuật dạng câu kể (Statements)',
            $CONTENT$
@@ -1179,7 +1179,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 39. Câu tường thuật dạng câu hỏi Yes/No
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Câu tường thuật dạng câu hỏi Yes/No',
            $CONTENT$
@@ -1209,7 +1209,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 40. Câu tường thuật dạng câu hỏi Wh-
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Câu tường thuật dạng câu hỏi Wh-',
            $CONTENT$
@@ -1239,7 +1239,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 41. Câu tường thuật dạng mệnh lệnh, yêu cầu, lời khuyên
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Câu tường thuật dạng mệnh lệnh, yêu cầu, lời khuyên',
            $CONTENT$
@@ -1278,7 +1278,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 42. Câu Bị Động - Khái niệm & Cách chuyển đổi
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Câu Bị Động - Khái niệm & Cách chuyển đổi',
 $CONTENT$
@@ -1310,7 +1310,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 43. Câu Bị Động - Công thức theo các thì
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Câu Bị Động - Công thức theo các thì',
 $CONTENT$
@@ -1344,7 +1344,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 44. Câu Bị Động - Các trường hợp đặc biệt
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Câu Bị Động - Các trường hợp đặc biệt',
 $CONTENT$
@@ -1388,7 +1388,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 45. Câu chẻ - Khái niệm
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Câu chẻ - Khái niệm',
 $CONTENT$
@@ -1416,7 +1416,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 46. Câu chẻ nhấn mạnh Chủ ngữ
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Câu chẻ nhấn mạnh Chủ ngữ (Subject Focus)',
 $CONTENT$
@@ -1446,7 +1446,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 47. Câu chẻ nhấn mạnh Tân ngữ
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Câu chẻ nhấn mạnh Tân ngữ (Object Focus)',
 $CONTENT$
@@ -1475,7 +1475,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 48. Câu chẻ nhấn mạnh Trạng ngữ
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Câu chẻ nhấn mạnh Trạng ngữ (Adverbial Focus)',
 $CONTENT$
@@ -1513,7 +1513,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 49. Câu chẻ với What
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Câu chẻ với What (What-cleft)',
 $CONTENT$
@@ -1549,7 +1549,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 50. Câu Điều Kiện Loại 0
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Câu Điều Kiện Loại 0',
 $CONTENT$
@@ -1576,7 +1576,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 51. Câu Điều Kiện Loại 1
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Câu Điều Kiện Loại 1',
            $CONTENT$
@@ -1605,7 +1605,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 52. Câu Điều Kiện Loại 2
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Câu Điều Kiện Loại 2',
            $CONTENT$
@@ -1632,7 +1632,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 53. Câu Điều Kiện Loại 3
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Câu Điều Kiện Loại 3',
            $CONTENT$
@@ -1655,7 +1655,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 54. Câu Điều Kiện Hỗn Hợp
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Câu Điều Kiện Hỗn Hợp',
 $CONTENT$
@@ -1678,7 +1678,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 55. Câu Điều Kiện - Biến thể & Đảo ngữ
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Câu Điều Kiện - Biến thể & Đảo ngữ',
 $CONTENT$
@@ -1704,7 +1704,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 56. Câu hỏi đuôi - Quy tắc cơ bản
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Câu hỏi đuôi - Quy tắc cơ bản',
 $CONTENT$
@@ -1738,7 +1738,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 57. Câu hỏi đuôi - Các trường hợp động từ đặc biệt
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Câu hỏi đuôi - Các trường hợp động từ đặc biệt',
            $CONTENT$
@@ -1772,7 +1772,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 58. Câu hỏi đuôi - Các trường hợp chủ ngữ đặc biệt
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Câu hỏi đuôi - Các trường hợp chủ ngữ đặc biệt',
            $CONTENT$
@@ -1807,7 +1807,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 59. Câu hỏi đuôi với từ mang nghĩa phủ định
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Câu hỏi đuôi với từ mang nghĩa phủ định',
 $CONTENT$
@@ -1831,7 +1831,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 60. Động từ khuyết thiếu - Khái niệm & Đặc điểm
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Động từ khuyết thiếu (Modal Verbs) - Khái niệm & Đặc điểm',
 $CONTENT$
@@ -1863,7 +1863,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 61. Động từ khuyết thiếu: Chức năng (Phần 1)
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Động từ khuyết thiếu: Chức năng (Phần 1)',
 $CONTENT$
@@ -1902,7 +1902,7 @@ $EXAMPLE$,
 'VSTEP');
 
     -- 62. Động từ khuyết thiếu: Chức năng (Phần 2)
-    INSERT INTO grammars (name, content, example, grammar_label)
+    INSERT INTO grammars (name, content, example, label)
     VALUES (
         'Động từ khuyết thiếu: Chức năng (Phần 2)',
 $CONTENT$
@@ -1928,7 +1928,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 63. Động từ khuyết thiếu hoàn thành - Khái niệm
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Động từ khuyết thiếu hoàn thành (Perfect Modals) - Khái niệm',
            $CONTENT$
@@ -1950,7 +1950,7 @@ $EXAMPLE$,
            'VSTEP');
 
 -- 64. Động từ khuyết thiếu hoàn thành - Cách dùng
-INSERT INTO grammars (name, content, example, grammar_label)
+INSERT INTO grammars (name, content, example, label)
 VALUES (
            'Động từ khuyết thiếu hoàn thành - Cách dùng',
            $CONTENT$
@@ -1980,7 +1980,7 @@ $EXAMPLE$,
 'VSTEP');
 
 
-INSERT INTO grammars (name, content, example, grammar_label) VALUES
+INSERT INTO grammars (name, content, example, label) VALUES
                                                                  ('Thì Hiện Tại Đơn (Simple Present)',
                                                                   $$**Công thức:**
 - **Khẳng định (+):** `S + V(s/es) + O`

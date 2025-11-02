@@ -31,7 +31,7 @@ public class CommentHistory {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(columnDefinition = "TEXT", nullable = false)
+    @Column(name = "old_content", columnDefinition = "TEXT", nullable = false)
     private String content;
 
     @Temporal(TemporalType.TIMESTAMP)
