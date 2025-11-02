@@ -522,7 +522,7 @@ CREATE TABLE IF NOT EXISTS comment_histories
 );
 COMMENT ON TABLE comment_histories IS 'Lưu vết các lần chỉnh sửa nội dung của một bình luận.';
 COMMENT ON COLUMN comment_histories.id IS 'ID định danh duy nhất cho mỗi lịch sử chỉnh sửa.';
-COMMENT ON COLUMN comment_histories.content IS 'Nội dung cũ của bình luận trước khi chỉnh sửa.';
+COMMENT ON COLUMN comment_histories.old_content IS 'Nội dung cũ của bình luận trước khi chỉnh sửa.';
 COMMENT ON COLUMN comment_histories.updated_at IS 'Thời điểm thực hiện chỉnh sửa.';
 COMMENT ON COLUMN comment_histories.comment_id IS 'ID của bình luận đã được chỉnh sửa.';
 
@@ -601,7 +601,6 @@ CREATE TABLE IF NOT EXISTS notifications
 COMMENT ON TABLE notifications IS 'Lưu trữ thông báo gửi đến người dùng.';
 COMMENT ON COLUMN notifications.id IS 'ID định danh duy nhất cho mỗi thông báo.';
 COMMENT ON COLUMN notifications.user_id IS 'Người nhận thông báo.';
-COMMENT ON COLUMN notifications.sender_id IS 'Người gửi thông báo (có thể là hệ thống hoặc người dùng khác).';
 COMMENT ON COLUMN notifications.created_at IS 'Thời điểm tạo thông báo.';
 COMMENT ON COLUMN notifications.title IS 'Tiêu đề của thông báo.';
 COMMENT ON COLUMN notifications.message IS 'Nội dung chi tiết của thông báo.';
@@ -648,7 +647,6 @@ COMMENT ON COLUMN notebooks.type IS 'Loại của sổ tay(VOCABULARY, GRAMMAR).
 COMMENT ON COLUMN notebooks.owner_id IS 'ID của người sở hữu sổ tay.';
 
 
--- Sổ tay ngữ pháp cá nhân
 CREATE TABLE IF NOT EXISTS notebook_entries
 (
     id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -656,7 +654,7 @@ CREATE TABLE IF NOT EXISTS notebook_entries
     vocabulary_id INT,
     grammar_id INT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    learned_id TIMESTAMP,
+    learned_at TIMESTAMP,
     updated_at TIMESTAMP,
     last_review_time TIMESTAMP,
     CONSTRAINT chk_entry_type CHECK (
@@ -785,7 +783,7 @@ COMMENT ON TABLE learn_vocabulary_histories IS 'Lưu lại lịch sử học t�
 COMMENT ON COLUMN learn_vocabulary_histories.id IS 'ID định danh duy nhất cho mỗi lượt học.';
 COMMENT ON COLUMN learn_vocabulary_histories.learner_id IS 'ID của người học.';
 COMMENT ON COLUMN learn_vocabulary_histories.learned_at IS 'Thời điểm học.';
-COMMENT ON COLUMN learn_vocabulary_histories.review_at IS 'Thời điểm cần ôn tập lại.';
+COMMENT ON COLUMN learn_vocabulary_histories.next_review_at IS 'Thời điểm cần ôn tập lại.';
 COMMENT ON COLUMN learn_vocabulary_histories.vocabulary_id IS 'ID của từ vựng đã học.';
 
 -- Lịch sử học ngữ pháp
@@ -803,7 +801,7 @@ COMMENT ON TABLE learn_grammar_histories IS 'Lưu lại lịch sử học ngữ 
 COMMENT ON COLUMN learn_grammar_histories.id IS 'ID định danh duy nhất cho mỗi lượt học.';
 COMMENT ON COLUMN learn_grammar_histories.learner_id IS 'ID của người học.';
 COMMENT ON COLUMN learn_grammar_histories.learned_at IS 'Thời điểm học.';
-COMMENT ON COLUMN learn_grammar_histories.review_at IS 'Thời điểm cần ôn tập lại.';
+COMMENT ON COLUMN learn_grammar_histories.next_review_at IS 'Thời điểm cần ôn tập lại.';
 COMMENT ON COLUMN learn_grammar_histories.grammar_id IS 'ID của điểm ngữ pháp đã học.';
 
 
@@ -822,7 +820,7 @@ COMMENT ON TABLE learn_pronunciation_histories IS 'Lưu lại lịch sử học 
 COMMENT ON COLUMN learn_pronunciation_histories.id IS 'ID định danh duy nhất cho mỗi lượt học.';
 COMMENT ON COLUMN learn_pronunciation_histories.learner_id IS 'ID của người học.';
 COMMENT ON COLUMN learn_pronunciation_histories.learned_at IS 'Thời điểm học.';
-COMMENT ON COLUMN learn_pronunciation_histories.review_at IS 'Thời điểm cần ôn tập lại.';
+COMMENT ON COLUMN learn_pronunciation_histories.next_review_at IS 'Thời điểm cần ôn tập lại.';
 COMMENT ON COLUMN learn_pronunciation_histories.pronunciation_id IS 'ID của bài học phát âm đã học.';
 
 
@@ -1118,7 +1116,7 @@ CREATE TABLE IF NOT EXISTS flyer_sections
     attempt_count    INTEGER DEFAULT 0,
     skill            flyer_test_part_skill_t NOT NULL,
     test_id          INTEGER,
-    CONSTRANT uq_section_test UNIQUE(skill, test_id),
+    CONSTRAINT uq_section_test UNIQUE(skill, test_id),
     CONSTRAINT fk_flyer_sections_tests FOREIGN KEY (test_id) REFERENCES tests (id)
 );
 COMMENT ON TABLE flyer_sections IS 'Định nghĩa một phần thi trong một đề Flyer.';
