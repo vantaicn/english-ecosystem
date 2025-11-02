@@ -4,11 +4,10 @@ import static com.us.aivstep.constant.Message.GRAMMAR_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.GRAMMAR_LEARN_SUCCESS;
 import static com.us.aivstep.constant.Message.GRAMMAR_LIST_SUCCESS;
 
+import com.us.aivstep.dto.common.LearnStatusResponse;
 import com.us.aivstep.dto.grammar.GrammarDetailResponse;
 import com.us.aivstep.dto.grammar.GrammarListRequest;
 import com.us.aivstep.dto.grammar.GrammarListResponse;
-import com.us.aivstep.dto.common.LearnStatusResponse;
-import jakarta.validation.Valid;
 import com.us.aivstep.service.GrammarService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -17,12 +16,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -79,7 +79,8 @@ public class GrammarController {
     }
 
     @Operation(summary = "List grammars",
-        description = "Lists grammars with pagination and filter (all, learned, not_learned). Includes learnedAt and reviewAt info.")
+        description = "Lists grammars with pagination and filter (all, learned, not_learned). "
+            + "Includes learnedAt and reviewAt info.")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Grammars retrieved successfully",
             content = @Content(mediaType = "application/json",
@@ -96,10 +97,10 @@ public class GrammarController {
                 schema = @Schema(implementation = GrammarListRequest.class))
         )
         @Valid @RequestBody GrammarListRequest request) {
-        
+
         Map<String, Object> response = new HashMap<>();
         GrammarListResponse data = grammarService.listGrammars(request);
-        
+
         response.put("message", GRAMMAR_LIST_SUCCESS);
         response.put("data", data);
         return ResponseEntity.ok(response);

@@ -2,22 +2,21 @@ package com.us.aivstep.service.impl;
 
 import static com.us.aivstep.constant.Message.VOCABULARY_NOT_FOUND;
 
+import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.common.LearnStatusResponse;
+import com.us.aivstep.dto.vocabulary.VocabLevelSummaryResponse;
 import com.us.aivstep.dto.vocabulary.VocabularyDetailResponse;
+import com.us.aivstep.dto.vocabulary.VocabularyListItemResponse;
+import com.us.aivstep.dto.vocabulary.VocabLevelSummaryResponse.VocabTopicSummary;
 import com.us.aivstep.dto.vocabulary.VocabularyListRequest;
 import com.us.aivstep.dto.vocabulary.VocabularyListResponse;
-import com.us.aivstep.dto.vocabulary.VocabularyListItemResponse;
-import com.us.aivstep.dto.vocabulary.VocabLevelSummaryResponse;
-import com.us.aivstep.dto.vocabulary.VocabLevelSummaryResponse.VocabLevelSummary;
-import com.us.aivstep.dto.vocabulary.VocabLevelSummaryResponse.VocabTopicSummary;
-import com.us.aivstep.dto.common.LearnStatusResponse;
-import com.us.aivstep.entity.Vocabulary;
-import com.us.aivstep.entity.Topic;
 import com.us.aivstep.entity.LearnVocabularyHistory;
-import com.us.aivstep.repository.VocabularyRepository;
-import com.us.aivstep.repository.TopicRepository;
+import com.us.aivstep.entity.Topic;
+import com.us.aivstep.entity.Vocabulary;
 import com.us.aivstep.repository.LearnVocabularyHistoryRepository;
+import com.us.aivstep.repository.TopicRepository;
+import com.us.aivstep.repository.VocabularyRepository;
 import com.us.aivstep.service.VocabularyService;
-import com.us.aivstep.configs.AuthUtil;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
@@ -84,13 +83,13 @@ public class VocabularyServiceImpl implements VocabularyService {
         Map<String, List<VocabularyRepository.LevelTopicCount>> byLevel = wordCounts.stream()
             .collect(Collectors.groupingBy(VocabularyRepository.LevelTopicCount::getLevel));
 
-        List<VocabLevelSummary> levelSummaries = new ArrayList<>();
+        List<VocabLevelSummaryResponse.VocabLevelSummary> levelSummaries = new ArrayList<>();
         for (Map.Entry<String, List<VocabularyRepository.LevelTopicCount>> entry : byLevel.entrySet()) {
             String level = entry.getKey();
             List<VocabularyRepository.LevelTopicCount> perTopic = entry.getValue();
 
-            List<VocabTopicSummary> topicSummaries = perTopic.stream().map(row -> {
-                    VocabTopicSummary v = new VocabTopicSummary();
+            List<VocabLevelSummaryResponse.VocabTopicSummary> topicSummaries = perTopic.stream().map(row -> {
+                    VocabLevelSummaryResponse.VocabTopicSummary v = new VocabLevelSummaryResponse.VocabTopicSummary();
                     v.setTopicId(row.getTopicId());
                     v.setTopicName(topicIdToName.get(row.getTopicId()));
                     v.setWordCount(row.getWordCount());
@@ -100,7 +99,7 @@ public class VocabularyServiceImpl implements VocabularyService {
                     Comparator.nullsLast(String::compareToIgnoreCase)))
                 .collect(Collectors.toList());
 
-            VocabLevelSummary lvl = new VocabLevelSummary();
+            VocabLevelSummaryResponse.VocabLevelSummary lvl = new VocabLevelSummaryResponse.VocabLevelSummary();
             lvl.setLevel(level);
             lvl.setTopicCount(topicSummaries.size());
             // completed = total learned words across this level
@@ -147,38 +146,44 @@ public class VocabularyServiceImpl implements VocabularyService {
     @Transactional(readOnly = true)
     public VocabularyListResponse listVocabularies(VocabularyListRequest request) {
         Long userId = AuthUtil.getCurrentUserId();
-        
+
         // Convert 1-based page to 0-based for Spring Data JPA
         int zeroBasedPage = Math.max(0, request.getPage() - 1);
         Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
-        
+
         // Validate and normalize filter
         String filter = request.getFilter();
         if (filter == null || (!filter.equals("all") && !filter.equals("learned") && !filter.equals("not_learned"))) {
             filter = "all";
         }
-        
+
         // Level is optional, can be null
         String level = request.getLevel();
-        
-        Page<VocabularyRepository.VocabularyWithLearningInfo> vocabPage = 
-            vocabularyRepository.findVocabulariesWithLearningInfo(userId, request.getTopicId(), level, filter, pageable);
-        
+
+        Page<VocabularyRepository.VocabularyWithLearningInfo> vocabPage =
+            vocabularyRepository.findVocabulariesWithLearningInfo(
+                userId,
+                request.getTopicId(),
+                level,
+                filter,
+                pageable
+            );
+
         // Convert to response DTOs
         List<VocabularyListItemResponse> vocabList = vocabPage.getContent().stream()
             .map(this::convertToListItemResponse)
             .collect(Collectors.toList());
-        
+
         VocabularyListResponse response = new VocabularyListResponse();
         response.setVocabularies(vocabList);
         response.setTotalVocabularies((int) vocabPage.getTotalElements());
         response.setTotalPages(vocabPage.getTotalPages());
         response.setCurrentPage(vocabPage.getNumber() + 1); // Convert back to 1-based
         response.setPageSize(vocabPage.getSize());
-        
+
         return response;
     }
-    
+
     private VocabularyListItemResponse convertToListItemResponse(VocabularyRepository.VocabularyWithLearningInfo info) {
         VocabularyListItemResponse item = new VocabularyListItemResponse();
         item.setId(info.getId());

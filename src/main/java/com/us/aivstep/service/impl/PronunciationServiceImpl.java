@@ -2,17 +2,17 @@ package com.us.aivstep.service.impl;
 
 import static com.us.aivstep.constant.Message.PRONUNCIATION_NOT_FOUND;
 
+import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.common.LearnStatusResponse;
 import com.us.aivstep.dto.pronunciation.PronunciationDetailResponse;
+import com.us.aivstep.dto.pronunciation.PronunciationListItemResponse;
 import com.us.aivstep.dto.pronunciation.PronunciationListRequest;
 import com.us.aivstep.dto.pronunciation.PronunciationListResponse;
-import com.us.aivstep.dto.pronunciation.PronunciationListItemResponse;
-import com.us.aivstep.dto.common.LearnStatusResponse;
-import com.us.aivstep.entity.Pronunciation;
 import com.us.aivstep.entity.LearnPronunciationHistory;
-import com.us.aivstep.repository.PronunciationRepository;
+import com.us.aivstep.entity.Pronunciation;
 import com.us.aivstep.repository.LearnPronunciationHistoryRepository;
+import com.us.aivstep.repository.PronunciationRepository;
 import com.us.aivstep.service.PronunciationService;
-import com.us.aivstep.configs.AuthUtil;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,36 +69,38 @@ public class PronunciationServiceImpl implements PronunciationService {
     @Transactional(readOnly = true)
     public PronunciationListResponse listPronunciations(PronunciationListRequest request) {
         Long userId = AuthUtil.getCurrentUserId();
-        
+
         // Convert 1-based page to 0-based for Spring Data JPA
         int zeroBasedPage = Math.max(0, request.getPage() - 1);
         Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
-        
+
         // Validate and normalize filter
         String filter = request.getFilter();
         if (filter == null || (!filter.equals("all") && !filter.equals("learned") && !filter.equals("not_learned"))) {
             filter = "all";
         }
-        
-        Page<PronunciationRepository.PronunciationWithLearningInfo> pronunciationPage = 
+
+        Page<PronunciationRepository.PronunciationWithLearningInfo> pronunciationPage =
             pronunciationRepository.findPronunciationsWithLearningInfo(userId, filter, pageable);
-        
+
         // Convert to response DTOs
         List<PronunciationListItemResponse> pronunciationList = pronunciationPage.getContent().stream()
             .map(this::convertToListItemResponse)
             .collect(Collectors.toList());
-        
+
         PronunciationListResponse response = new PronunciationListResponse();
         response.setPronunciations(pronunciationList);
         response.setTotalPronunciations((int) pronunciationPage.getTotalElements());
         response.setTotalPages(pronunciationPage.getTotalPages());
         response.setCurrentPage(pronunciationPage.getNumber() + 1); // Convert back to 1-based
         response.setPageSize(pronunciationPage.getSize());
-        
+
         return response;
     }
-    
-    private PronunciationListItemResponse convertToListItemResponse(PronunciationRepository.PronunciationWithLearningInfo info) {
+
+    private PronunciationListItemResponse convertToListItemResponse(
+        PronunciationRepository.PronunciationWithLearningInfo info
+    ) {
         PronunciationListItemResponse item = new PronunciationListItemResponse();
         item.setId(info.getId());
         item.setAudioUrl(info.getAudioUrl());

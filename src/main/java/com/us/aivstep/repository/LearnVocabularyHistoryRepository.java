@@ -10,11 +10,12 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface LearnVocabularyHistoryRepository extends JpaRepository<LearnVocabularyHistory, Long> {
-    @Query(value = "SELECT topic_id AS topicId, COUNT(*) AS learnedCount " +
-        "FROM learn_vocabulary_histories l " +
-        "JOIN vocabularies v on v.id = l.vocabulary_id " +
-        "WHERE learner_id = :learnerId " +
-        "GROUP BY topic_id", nativeQuery = true)
+
+    @Query(value = "SELECT topic_id AS topicId, COUNT(*) AS learnedCount "
+        + "FROM learn_vocabulary_histories l "
+        + "JOIN vocabularies v on v.id = l.vocabulary_id "
+        + "WHERE learner_id = :learnerId "
+        + "GROUP BY topic_id", nativeQuery = true)
     List<VocabularyRepository.TopicLearnedCount> countLearnedByTopic(Long learnerId);
 
     Optional<LearnVocabularyHistory> findByLearnerIdAndVocabularyId(Long learnerId, Long vocabularyId);

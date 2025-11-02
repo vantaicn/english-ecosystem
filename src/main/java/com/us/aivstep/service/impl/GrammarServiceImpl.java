@@ -2,17 +2,17 @@ package com.us.aivstep.service.impl;
 
 import static com.us.aivstep.constant.Message.GRAMMAR_NOT_FOUND;
 
+import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.common.LearnStatusResponse;
 import com.us.aivstep.dto.grammar.GrammarDetailResponse;
+import com.us.aivstep.dto.grammar.GrammarListItemResponse;
 import com.us.aivstep.dto.grammar.GrammarListRequest;
 import com.us.aivstep.dto.grammar.GrammarListResponse;
-import com.us.aivstep.dto.grammar.GrammarListItemResponse;
-import com.us.aivstep.dto.common.LearnStatusResponse;
 import com.us.aivstep.entity.Grammar;
 import com.us.aivstep.entity.LearnGrammarHistory;
-import com.us.aivstep.repository.LearnGrammarHistoryRepository;
 import com.us.aivstep.repository.GrammarRepository;
+import com.us.aivstep.repository.LearnGrammarHistoryRepository;
 import com.us.aivstep.service.GrammarService;
-import com.us.aivstep.configs.AuthUtil;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,35 +68,35 @@ public class GrammarServiceImpl implements GrammarService {
     @Transactional(readOnly = true)
     public GrammarListResponse listGrammars(GrammarListRequest request) {
         Long userId = AuthUtil.getCurrentUserId();
-        
+
         // Convert 1-based page to 0-based for Spring Data JPA
         int zeroBasedPage = Math.max(0, request.getPage() - 1);
         Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
-        
+
         // Validate and normalize filter
         String filter = request.getFilter();
         if (filter == null || (!filter.equals("all") && !filter.equals("learned") && !filter.equals("not_learned"))) {
             filter = "all";
         }
-        
-        Page<GrammarRepository.GrammarWithLearningInfo> grammarPage = 
+
+        Page<GrammarRepository.GrammarWithLearningInfo> grammarPage =
             grammarRepository.findGrammarsWithLearningInfo(userId, filter, pageable);
-        
+
         // Convert to response DTOs
         List<GrammarListItemResponse> grammarList = grammarPage.getContent().stream()
             .map(this::convertToListItemResponse)
             .collect(Collectors.toList());
-        
+
         GrammarListResponse response = new GrammarListResponse();
         response.setGrammars(grammarList);
         response.setTotalGrammars((int) grammarPage.getTotalElements());
         response.setTotalPages(grammarPage.getTotalPages());
         response.setCurrentPage(grammarPage.getNumber() + 1); // Convert back to 1-based
         response.setPageSize(grammarPage.getSize());
-        
+
         return response;
     }
-    
+
     private GrammarListItemResponse convertToListItemResponse(GrammarRepository.GrammarWithLearningInfo info) {
         GrammarListItemResponse item = new GrammarListItemResponse();
         item.setId(info.getId());

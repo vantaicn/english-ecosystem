@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface LearnGrammarHistoryRepository extends JpaRepository<LearnGrammarHistory, Long> {
+
     Optional<LearnGrammarHistory> findByLearnerIdAndGrammarId(Long learnerId, Long grammarId);
 }
 
