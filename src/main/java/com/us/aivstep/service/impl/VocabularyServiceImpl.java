@@ -88,7 +88,8 @@ public class VocabularyServiceImpl implements VocabularyService {
             String level = entry.getKey();
             List<VocabularyRepository.LevelTopicCount> perTopic = entry.getValue();
 
-            List<VocabLevelSummaryResponse.VocabTopicSummary> topicSummaries = perTopic.stream().map(row -> {
+            List<VocabLevelSummaryResponse.VocabTopicSummary> topicSummaries = perTopic.stream()
+                .map(row -> {
                     VocabLevelSummaryResponse.VocabTopicSummary v = new VocabLevelSummaryResponse.VocabTopicSummary();
                     v.setTopicId(row.getTopicId());
                     v.setTopicName(topicIdToName.get(row.getTopicId()));
