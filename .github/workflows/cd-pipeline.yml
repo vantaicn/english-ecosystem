@@ -41,7 +41,7 @@ jobs:
             set -e
             cd ${{ secrets.PROJECT_PATH }}
 
-            docker-compose pull ai-vstep-backend
-            docker-compose up -d --no-deps ai-vstep-backend
+            docker compose pull ai-vstep-backend
+            docker compose up -d --no-deps ai-vstep-backend
 
             docker image prune -f
