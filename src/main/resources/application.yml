@@ -23,3 +23,7 @@ jwt:
   secret: ${JWT_SECRET:defaultDevSecretKeyThatIsLongEnough_please_replace}
   access-exp: ${ACCESS_EXP}
   refresh-exp: ${REFRESH_EXP}
+
+springdoc:
+  swagger-ui:
+    path: /docs
