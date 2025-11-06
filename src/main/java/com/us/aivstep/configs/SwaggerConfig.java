@@ -5,22 +5,17 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
-import io.swagger.v3.oas.models.servers.Server;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 
 @Configuration
-@Profile("prod")
-public class OpenApiProdConfig {
+public class SwaggerConfig {
 
     @Bean
-    public OpenAPI customOpenAPIForProd() {
-        Server server = new Server().url("/api");
-
+    public OpenAPI customOpenAPI() {
         return new OpenAPI()
             .info(new Info()
-                .title("Graduation Project API (Production)")
+                .title("Graduation Project API")
                 .description("API documentation for Graduation Project")
                 .version("1.0.0")
             )
@@ -33,7 +28,6 @@ public class OpenApiProdConfig {
                         .scheme("bearer")
                         .bearerFormat("JWT")
                 )
-            )
-            .addServersItem(server);
+            );
     }
 }
