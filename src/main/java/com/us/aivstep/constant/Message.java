@@ -76,6 +76,21 @@ public class Message {
     public static final String GRAMMAR_NOT_FOUND = "grammar.not.found";
     public static final String GRAMMAR_LIST_SUCCESS = "grammar.list.success";
     
+    // Grammar Exercise messages
+    public static final String GRAMMAR_EXERCISE_LIST_SUCCESS = "grammar.exercise.list.success";
+    public static final String GRAMMAR_EXERCISE_SUBMIT_SUCCESS = "grammar.exercise.submit.success";
+    public static final String GRAMMAR_EXERCISE_SUMMARY_SUCCESS = "grammar.exercise.summary.success";
+    
+    // Listening Exercise messages
+    public static final String LISTENING_EXERCISE_LIST_SUCCESS = "listening.exercise.list.success";
+    public static final String LISTENING_EXERCISE_SUBMIT_SUCCESS = "listening.exercise.submit.success";
+    public static final String LISTENING_EXERCISE_SUMMARY_SUCCESS = "listening.exercise.summary.success";
+    
+    // Pronunciation Exercise messages
+    public static final String PRONUNCIATION_EXERCISE_LIST_SUCCESS = "pronunciation.exercise.list.success";
+    public static final String PRONUNCIATION_EXERCISE_SUBMIT_SUCCESS = "pronunciation.exercise.submit.success";
+    public static final String PRONUNCIATION_EXERCISE_SUMMARY_SUCCESS = "pronunciation.exercise.summary.success";
+    
     // Vocabulary messages
     public static final String VOCABULARY_DETAIL_SUCCESS = "vocabulary.detail.success";
     public static final String VOCABULARY_NOT_FOUND = "vocabulary.not.found";
