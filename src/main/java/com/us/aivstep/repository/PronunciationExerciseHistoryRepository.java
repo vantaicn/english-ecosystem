@@ -9,11 +9,11 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PronunciationExerciseHistoryRepository extends JpaRepository<PronunciationExerciseHistory, Long> {
-    
+
     /**
      * Find existing history by learner and exercise.
      *
-     * @param learnerId the learner ID
+     * @param learnerId               the learner ID
      * @param pronunciationExerciseId the pronunciation exercise ID
      * @return optional history if exists
      */
@@ -21,32 +21,32 @@ public interface PronunciationExerciseHistoryRepository extends JpaRepository<Pr
         Long learnerId,
         Long pronunciationExerciseId
     );
-    
+
     /**
      * Find all exercise histories for a specific pronunciation by learner.
      *
-     * @param learnerId the learner ID
+     * @param learnerId       the learner ID
      * @param pronunciationId the pronunciation ID
      * @return list of exercise histories
      */
-    @Query("SELECT h FROM PronunciationExerciseHistory h " +
-           "JOIN PronunciationExercise e ON h.pronunciationExerciseId = e.id " +
-           "WHERE h.learnerId = :learnerId AND e.pronunciationId = :pronunciationId")
+    @Query("SELECT h FROM PronunciationExerciseHistory h "
+        + "JOIN PronunciationExercise e ON h.pronunciationExerciseId = e.id "
+        + "WHERE h.learnerId = :learnerId AND e.pronunciationId = :pronunciationId")
     List<PronunciationExerciseHistory> findByLearnerIdAndPronunciationId(
         @Param("learnerId") Long learnerId,
         @Param("pronunciationId") Long pronunciationId
     );
-    
+
     /**
      * Count completed exercises for a specific pronunciation by learner.
      *
-     * @param learnerId the learner ID
+     * @param learnerId       the learner ID
      * @param pronunciationId the pronunciation ID
      * @return count of completed exercises
      */
-    @Query("SELECT COUNT(h) FROM PronunciationExerciseHistory h " +
-           "JOIN PronunciationExercise e ON h.pronunciationExerciseId = e.id " +
-           "WHERE h.learnerId = :learnerId AND e.pronunciationId = :pronunciationId")
+    @Query("SELECT COUNT(h) FROM PronunciationExerciseHistory h "
+        + "JOIN PronunciationExercise e ON h.pronunciationExerciseId = e.id "
+        + "WHERE h.learnerId = :learnerId AND e.pronunciationId = :pronunciationId")
     Long countCompletedByLearnerIdAndPronunciationId(
         @Param("learnerId") Long learnerId,
         @Param("pronunciationId") Long pronunciationId

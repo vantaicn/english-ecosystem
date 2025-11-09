@@ -1,9 +1,9 @@
 package com.us.aivstep.service.impl;
 
 import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.exercise.PronunciationExerciseListItemResponse;
 import com.us.aivstep.dto.exercise.PronunciationExerciseListRequest;
 import com.us.aivstep.dto.exercise.PronunciationExerciseListResponse;
-import com.us.aivstep.dto.exercise.PronunciationExerciseListItemResponse;
 import com.us.aivstep.dto.exercise.PronunciationExerciseSummaryResponse;
 import com.us.aivstep.dto.exercise.SubmitPronunciationExerciseRequest;
 import com.us.aivstep.dto.exercise.SubmitPronunciationExerciseResponse;
@@ -48,7 +48,7 @@ public class PronunciationExerciseServiceImpl implements PronunciationExerciseSe
         int zeroBasedPage = Math.max(0, request.getPage() - 1);
         Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
 
-        Page<PronunciationExercise> exercisePage = 
+        Page<PronunciationExercise> exercisePage =
             pronunciationExerciseRepository.findByPronunciationId(request.getPronunciationId(), pageable);
 
         // Convert to response DTOs
@@ -70,7 +70,7 @@ public class PronunciationExerciseServiceImpl implements PronunciationExerciseSe
     @Transactional
     public SubmitPronunciationExerciseResponse submitExercise(SubmitPronunciationExerciseRequest request) {
         Long userId = AuthUtil.getCurrentUserId();
-        
+
         // Find the exercise
         PronunciationExercise exercise = pronunciationExerciseRepository.findById(request.getPronunciationExerciseId())
             .orElseThrow(() -> new ResponseStatusException(
@@ -92,7 +92,7 @@ public class PronunciationExerciseServiceImpl implements PronunciationExerciseSe
                 .pronunciationExerciseId(request.getPronunciationExerciseId())
                 .learnedAt(new Date())
                 .build());
-        
+
         // Update history (overwrite existing record)
         history.setUserAnswerTranscript(request.getUserAnswerTranscript());
         history.setUserAnswerAudioUrl(request.getUserAnswerAudioUrl());
@@ -116,7 +116,7 @@ public class PronunciationExerciseServiceImpl implements PronunciationExerciseSe
         Long userId = AuthUtil.getCurrentUserId();
 
         // Get all exercises for this pronunciation
-        List<PronunciationExercise> allExercises = 
+        List<PronunciationExercise> allExercises =
             pronunciationExerciseRepository.findByPronunciationId(pronunciationId, Pageable.unpaged()).getContent();
         int totalExercises = allExercises.size();
 
@@ -152,21 +152,21 @@ public class PronunciationExerciseServiceImpl implements PronunciationExerciseSe
         if (userAnswer == null || userAnswer.trim().isEmpty()) {
             return BigDecimal.ZERO;
         }
-        
+
         // Simple word-based similarity (Levenshtein distance could be used)
         String correct = correctAnswer != null ? correctAnswer.trim().toLowerCase() : "";
         String user = userAnswer.trim().toLowerCase();
-        
+
         if (correct.equals(user)) {
             return new BigDecimal("100.00");
         }
-        
+
         // Simple similarity calculation (can be improved with proper algorithms)
         int maxLength = Math.max(correct.length(), user.length());
         if (maxLength == 0) {
             return BigDecimal.ZERO;
         }
-        
+
         int commonChars = 0;
         int minLength = Math.min(correct.length(), user.length());
         for (int i = 0; i < minLength; i++) {
@@ -174,7 +174,7 @@ public class PronunciationExerciseServiceImpl implements PronunciationExerciseSe
                 commonChars++;
             }
         }
-        
+
         double similarity = (double) commonChars / maxLength * 100;
         return BigDecimal.valueOf(similarity).setScale(2, RoundingMode.HALF_UP);
     }

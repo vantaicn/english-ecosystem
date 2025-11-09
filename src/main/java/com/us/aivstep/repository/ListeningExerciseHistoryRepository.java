@@ -9,11 +9,11 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ListeningExerciseHistoryRepository extends JpaRepository<ListeningExerciseHistory, Long> {
-    
+
     /**
      * Find existing history by learner and exercise.
      *
-     * @param learnerId the learner ID
+     * @param learnerId           the learner ID
      * @param listeningExerciseId the listening exercise ID
      * @return optional history if exists
      */
@@ -21,33 +21,33 @@ public interface ListeningExerciseHistoryRepository extends JpaRepository<Listen
         Long learnerId,
         Long listeningExerciseId
     );
-    
+
     /**
      * Find all exercise histories for a specific topic by learner.
      *
      * @param learnerId the learner ID
-     * @param topicId the topic ID
+     * @param topicId   the topic ID
      * @return list of exercise histories
      */
-    @Query("SELECT h FROM ListeningExerciseHistory h " +
-           "JOIN ListeningExercise e ON h.listeningExerciseId = e.id " +
-           "WHERE h.learnerId = :learnerId AND e.topicId = :topicId")
+    @Query("SELECT h FROM ListeningExerciseHistory h "
+        + "JOIN ListeningExercise e ON h.listeningExerciseId = e.id "
+        + "WHERE h.learnerId = :learnerId AND e.topicId = :topicId")
     List<ListeningExerciseHistory> findByLearnerIdAndTopicId(
         @Param("learnerId") Long learnerId,
         @Param("topicId") Long topicId
     );
-    
+
     /**
      * Count correct answers for a specific topic by learner.
      *
      * @param learnerId the learner ID
-     * @param topicId the topic ID
+     * @param topicId   the topic ID
      * @return count of correct answers
      */
-    @Query("SELECT COUNT(h) FROM ListeningExerciseHistory h " +
-           "JOIN ListeningExercise e ON h.listeningExerciseId = e.id " +
-           "WHERE h.learnerId = :learnerId AND e.topicId = :topicId " +
-           "AND h.userAnswer = e.answer")
+    @Query("SELECT COUNT(h) FROM ListeningExerciseHistory h "
+        + "JOIN ListeningExercise e ON h.listeningExerciseId = e.id "
+        + "WHERE h.learnerId = :learnerId AND e.topicId = :topicId "
+        + "AND h.userAnswer = e.answer")
     Long countCorrectAnswersByLearnerIdAndTopicId(
         @Param("learnerId") Long learnerId,
         @Param("topicId") Long topicId

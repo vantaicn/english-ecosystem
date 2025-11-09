@@ -1,9 +1,9 @@
 package com.us.aivstep.service.impl;
 
 import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.exercise.GrammarExerciseListItemResponse;
 import com.us.aivstep.dto.exercise.GrammarExerciseListRequest;
 import com.us.aivstep.dto.exercise.GrammarExerciseListResponse;
-import com.us.aivstep.dto.exercise.GrammarExerciseListItemResponse;
 import com.us.aivstep.dto.exercise.GrammarExerciseSummaryResponse;
 import com.us.aivstep.dto.exercise.SubmitGrammarExerciseRequest;
 import com.us.aivstep.dto.exercise.SubmitGrammarExerciseResponse;
@@ -47,7 +47,7 @@ public class GrammarExerciseServiceImpl implements GrammarExerciseService {
         int zeroBasedPage = Math.max(0, request.getPage() - 1);
         Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
 
-        Page<GrammarExercise> exercisePage = 
+        Page<GrammarExercise> exercisePage =
             grammarExerciseRepository.findByGrammarId(request.getGrammarId(), pageable);
 
         // Convert to response DTOs
@@ -69,19 +69,23 @@ public class GrammarExerciseServiceImpl implements GrammarExerciseService {
     @Transactional
     public SubmitGrammarExerciseResponse submitExercise(SubmitGrammarExerciseRequest request) {
         Long userId = AuthUtil.getCurrentUserId();
-        
+
         // Find the exercise
         GrammarExercise exercise = grammarExerciseRepository.findById(request.getGrammarExerciseId())
             .orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "Grammar exercise not found"));
 
+        SubmitGrammarExerciseResponse response = new SubmitGrammarExerciseResponse();
+
         // Determine correct answer: use extension if not null, otherwise use answer
         String correctAnswer = (exercise.getExtension() != null && !exercise.getExtension().trim().isEmpty())
             ? exercise.getExtension().trim()
             : exercise.getAnswer().trim();
+        response.setCorrectAnswer(correctAnswer);
 
         // Check if answer is correct (case-insensitive comparison)
         boolean isCorrect = correctAnswer.equalsIgnoreCase(request.getUserAnswer().trim());
+        response.setIsCorrect(isCorrect);
 
         // Find existing history or create new
         GrammarExerciseHistory history = grammarExerciseHistoryRepository
@@ -91,16 +95,13 @@ public class GrammarExerciseServiceImpl implements GrammarExerciseService {
                 .grammarExerciseId(request.getGrammarExerciseId())
                 .learnedAt(new Date())
                 .build());
-        
+
         // Update history (overwrite existing record)
         history.setUserAnswer(request.getUserAnswer());
         history.setLearnedAt(new Date());
         grammarExerciseHistoryRepository.save(history);
 
         // Build response
-        SubmitGrammarExerciseResponse response = new SubmitGrammarExerciseResponse();
-        response.setIsCorrect(isCorrect);
-        response.setCorrectAnswer(correctAnswer);
         response.setExplanation(exercise.getExplanation());
 
         return response;
@@ -112,12 +113,12 @@ public class GrammarExerciseServiceImpl implements GrammarExerciseService {
         Long userId = AuthUtil.getCurrentUserId();
 
         // Get all exercises for this grammar
-        List<GrammarExercise> allExercises = 
+        List<GrammarExercise> allExercises =
             grammarExerciseRepository.findByGrammarId(grammarId, Pageable.unpaged()).getContent();
         int totalExercises = allExercises.size();
 
         // Get all histories for this grammar
-        List<GrammarExerciseHistory> allHistories = 
+        List<GrammarExerciseHistory> allHistories =
             grammarExerciseHistoryRepository.findByLearnerIdAndGrammarId(userId, grammarId);
 
         // Create a map of exercise ID to exercise for quick lookup
@@ -132,9 +133,9 @@ public class GrammarExerciseServiceImpl implements GrammarExerciseService {
                 String correctAnswer = (exercise.getExtension() != null && !exercise.getExtension().trim().isEmpty())
                     ? exercise.getExtension().trim()
                     : exercise.getAnswer().trim();
-                
-                if (history.getUserAnswer() != null && 
-                    correctAnswer.equalsIgnoreCase(history.getUserAnswer().trim())) {
+
+                if (history.getUserAnswer() != null
+                    && correctAnswer.equalsIgnoreCase(history.getUserAnswer().trim())) {
                     correctCount++;
                 }
             }

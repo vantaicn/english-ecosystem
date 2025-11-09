@@ -9,11 +9,11 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface GrammarExerciseHistoryRepository extends JpaRepository<GrammarExerciseHistory, Long> {
-    
+
     /**
      * Find existing history by learner and exercise.
      *
-     * @param learnerId the learner ID
+     * @param learnerId         the learner ID
      * @param grammarExerciseId the grammar exercise ID
      * @return optional history if exists
      */
@@ -21,7 +21,7 @@ public interface GrammarExerciseHistoryRepository extends JpaRepository<GrammarE
         Long learnerId,
         Long grammarExerciseId
     );
-    
+
     /**
      * Find all exercise histories for a specific grammar by learner.
      *
@@ -29,14 +29,14 @@ public interface GrammarExerciseHistoryRepository extends JpaRepository<GrammarE
      * @param grammarId the grammar ID
      * @return list of exercise histories
      */
-    @Query("SELECT h FROM GrammarExerciseHistory h " +
-           "JOIN GrammarExercise e ON h.grammarExerciseId = e.id " +
-           "WHERE h.learnerId = :learnerId AND e.grammarId = :grammarId")
+    @Query("SELECT h FROM GrammarExerciseHistory h "
+        + "JOIN GrammarExercise e ON h.grammarExerciseId = e.id "
+        + "WHERE h.learnerId = :learnerId AND e.grammarId = :grammarId")
     List<GrammarExerciseHistory> findByLearnerIdAndGrammarId(
         @Param("learnerId") Long learnerId,
         @Param("grammarId") Long grammarId
     );
-    
+
     /**
      * Count correct answers for a specific grammar by learner.
      *
@@ -44,10 +44,10 @@ public interface GrammarExerciseHistoryRepository extends JpaRepository<GrammarE
      * @param grammarId the grammar ID
      * @return count of correct answers
      */
-    @Query("SELECT COUNT(h) FROM GrammarExerciseHistory h " +
-           "JOIN GrammarExercise e ON h.grammarExerciseId = e.id " +
-           "WHERE h.learnerId = :learnerId AND e.grammarId = :grammarId " +
-           "AND h.userAnswer = e.answer")
+    @Query("SELECT COUNT(h) FROM GrammarExerciseHistory h "
+        + "JOIN GrammarExercise e ON h.grammarExerciseId = e.id "
+        + "WHERE h.learnerId = :learnerId AND e.grammarId = :grammarId "
+        + "AND h.userAnswer = e.answer")
     Long countCorrectAnswersByLearnerIdAndGrammarId(
         @Param("learnerId") Long learnerId,
         @Param("grammarId") Long grammarId

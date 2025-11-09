@@ -1,9 +1,9 @@
 package com.us.aivstep.service.impl;
 
 import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.exercise.ListeningExerciseListItemResponse;
 import com.us.aivstep.dto.exercise.ListeningExerciseListRequest;
 import com.us.aivstep.dto.exercise.ListeningExerciseListResponse;
-import com.us.aivstep.dto.exercise.ListeningExerciseListItemResponse;
 import com.us.aivstep.dto.exercise.ListeningExerciseSummaryResponse;
 import com.us.aivstep.dto.exercise.SubmitListeningExerciseRequest;
 import com.us.aivstep.dto.exercise.SubmitListeningExerciseResponse;
@@ -46,7 +46,7 @@ public class ListeningExerciseServiceImpl implements ListeningExerciseService {
         int zeroBasedPage = Math.max(0, request.getPage() - 1);
         Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
 
-        Page<ListeningExercise> exercisePage = 
+        Page<ListeningExercise> exercisePage =
             listeningExerciseRepository.findByTopicId(request.getTopicId(), pageable);
 
         // Convert to response DTOs
@@ -68,7 +68,7 @@ public class ListeningExerciseServiceImpl implements ListeningExerciseService {
     @Transactional
     public SubmitListeningExerciseResponse submitExercise(SubmitListeningExerciseRequest request) {
         Long userId = AuthUtil.getCurrentUserId();
-        
+
         // Find the exercise
         ListeningExercise exercise = listeningExerciseRepository.findById(request.getListeningExerciseId())
             .orElseThrow(() -> new ResponseStatusException(
@@ -88,7 +88,7 @@ public class ListeningExerciseServiceImpl implements ListeningExerciseService {
                 .listeningExerciseId(request.getListeningExerciseId())
                 .learnedAt(new Date())
                 .build());
-        
+
         // Update history (overwrite existing record)
         history.setUserAnswer(request.getUserAnswer());
         history.setLearnedAt(new Date());
@@ -109,7 +109,7 @@ public class ListeningExerciseServiceImpl implements ListeningExerciseService {
         Long userId = AuthUtil.getCurrentUserId();
 
         // Get all exercises for this topic
-        List<ListeningExercise> allExercises = 
+        List<ListeningExercise> allExercises =
             listeningExerciseRepository.findByTopicId(topicId, Pageable.unpaged()).getContent();
         int totalExercises = allExercises.size();
 
@@ -118,7 +118,7 @@ public class ListeningExerciseServiceImpl implements ListeningExerciseService {
             .countCorrectAnswersByLearnerIdAndTopicId(userId, topicId);
 
         // Calculate incorrect count
-        List<ListeningExerciseHistory> allHistories = 
+        List<ListeningExerciseHistory> allHistories =
             listeningExerciseHistoryRepository.findByLearnerIdAndTopicId(userId, topicId);
         int incorrectCount = (int) (allHistories.size() - correctCount);
 
