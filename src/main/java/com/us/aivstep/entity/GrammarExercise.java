@@ -1,0 +1,62 @@
+package com.us.aivstep.entity;
+
+import com.us.aivstep.enums.exercise.ExerciseLevel;
+import com.us.aivstep.enums.exercise.GrammarExerciseType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+@Entity
+@Table(name = "grammar_exercises")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class GrammarExercise {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String question;
+
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String answer;
+
+    @Column(columnDefinition = "TEXT")
+    private String extension;
+
+    @Column(columnDefinition = "TEXT")
+    private String explanation;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "level")
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    private ExerciseLevel level;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "question_type")
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    private GrammarExerciseType questionType;
+
+    @Column(name = "topic_id")
+    private Long topicId;
+
+    @Column(name = "grammar_id")
+    private Long grammarId;
+}
+

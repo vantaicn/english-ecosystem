@@ -1,0 +1,198 @@
+package com.us.aivstep.service.impl;
+
+import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.exercise.PronunciationExerciseListItemResponse;
+import com.us.aivstep.dto.exercise.PronunciationExerciseListRequest;
+import com.us.aivstep.dto.exercise.PronunciationExerciseListResponse;
+import com.us.aivstep.dto.exercise.PronunciationExerciseSummaryResponse;
+import com.us.aivstep.dto.exercise.SubmitPronunciationExerciseRequest;
+import com.us.aivstep.dto.exercise.SubmitPronunciationExerciseResponse;
+import com.us.aivstep.entity.PronunciationExercise;
+import com.us.aivstep.entity.PronunciationExerciseHistory;
+import com.us.aivstep.repository.PronunciationExerciseHistoryRepository;
+import com.us.aivstep.repository.PronunciationExerciseRepository;
+import com.us.aivstep.service.PronunciationExerciseService;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Date;
+import java.util.List;
+import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class PronunciationExerciseServiceImpl implements PronunciationExerciseService {
+
+    private final PronunciationExerciseRepository pronunciationExerciseRepository;
+    private final PronunciationExerciseHistoryRepository pronunciationExerciseHistoryRepository;
+
+    @Autowired
+    public PronunciationExerciseServiceImpl(
+        PronunciationExerciseRepository pronunciationExerciseRepository,
+        PronunciationExerciseHistoryRepository pronunciationExerciseHistoryRepository
+    ) {
+        this.pronunciationExerciseRepository = pronunciationExerciseRepository;
+        this.pronunciationExerciseHistoryRepository = pronunciationExerciseHistoryRepository;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PronunciationExerciseListResponse listExercises(PronunciationExerciseListRequest request) {
+        // Convert 1-based page to 0-based for Spring Data JPA
+        int zeroBasedPage = Math.max(0, request.getPage() - 1);
+        Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
+
+        Page<PronunciationExercise> exercisePage =
+            pronunciationExerciseRepository.findByPronunciationId(request.getPronunciationId(), pageable);
+
+        // Convert to response DTOs
+        List<PronunciationExerciseListItemResponse> exerciseList = exercisePage.getContent().stream()
+            .map(this::convertToListItemResponse)
+            .collect(Collectors.toList());
+
+        PronunciationExerciseListResponse response = new PronunciationExerciseListResponse();
+        response.setExercises(exerciseList);
+        response.setTotalExercises((int) exercisePage.getTotalElements());
+        response.setTotalPages(exercisePage.getTotalPages());
+        response.setCurrentPage(exercisePage.getNumber() + 1); // Convert back to 1-based
+        response.setPageSize(exercisePage.getSize());
+
+        return response;
+    }
+
+    @Override
+    @Transactional
+    public SubmitPronunciationExerciseResponse submitExercise(SubmitPronunciationExerciseRequest request) {
+        Long userId = AuthUtil.getCurrentUserId();
+
+        // Find the exercise
+        PronunciationExercise exercise = pronunciationExerciseRepository.findById(request.getPronunciationExerciseId())
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Pronunciation exercise not found"));
+
+        // Calculate score based on transcript similarity (simple implementation)
+        // In production, this would use AI/ML for pronunciation scoring
+        BigDecimal score = calculateScore(exercise.getQuestion(), request.getUserAnswerTranscript());
+
+        // Generate review (simple implementation)
+        // In production, this would use AI to analyze pronunciation
+        String review = generateReview(score);
+
+        // Find existing history or create new
+        PronunciationExerciseHistory history = pronunciationExerciseHistoryRepository
+            .findByLearnerIdAndPronunciationExerciseId(userId, request.getPronunciationExerciseId())
+            .orElseGet(() -> PronunciationExerciseHistory.builder()
+                .learnerId(userId)
+                .pronunciationExerciseId(request.getPronunciationExerciseId())
+                .learnedAt(new Date())
+                .build());
+
+        // Update history (overwrite existing record)
+        history.setUserAnswerTranscript(request.getUserAnswerTranscript());
+        history.setUserAnswerAudioUrl(request.getUserAnswerAudioUrl());
+        history.setScore(score);
+        history.setReview(review);
+        history.setLearnedAt(new Date());
+        pronunciationExerciseHistoryRepository.save(history);
+
+        // Build response
+        SubmitPronunciationExerciseResponse response = new SubmitPronunciationExerciseResponse();
+        response.setScore(score);
+        response.setReview(review);
+        response.setCorrectAnswer(exercise.getQuestion());
+
+        return response;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PronunciationExerciseSummaryResponse getSummary(Long pronunciationId) {
+        Long userId = AuthUtil.getCurrentUserId();
+
+        // Get all exercises for this pronunciation
+        List<PronunciationExercise> allExercises =
+            pronunciationExerciseRepository.findByPronunciationId(pronunciationId, Pageable.unpaged()).getContent();
+        int totalExercises = allExercises.size();
+
+        // Count completed exercises
+        Long completedCount = pronunciationExerciseHistoryRepository
+            .countCompletedByLearnerIdAndPronunciationId(userId, pronunciationId);
+
+        PronunciationExerciseSummaryResponse response = new PronunciationExerciseSummaryResponse();
+        response.setPronunciationId(pronunciationId);
+        response.setTotalExercises(totalExercises);
+        response.setCompletedCount(completedCount.intValue());
+
+        return response;
+    }
+
+    private PronunciationExerciseListItemResponse convertToListItemResponse(PronunciationExercise exercise) {
+        PronunciationExerciseListItemResponse item = new PronunciationExerciseListItemResponse();
+        item.setId(exercise.getId());
+        item.setQuestion(exercise.getQuestion());
+        item.setAudioUrl(exercise.getAudioUrl());
+        item.setIpa(exercise.getIpa());
+        item.setMeaning(exercise.getMeaning());
+        item.setLevel(exercise.getLevel() != null ? exercise.getLevel().name() : null);
+        item.setType(exercise.getType() != null ? exercise.getType().name() : null);
+        return item;
+    }
+
+    /**
+     * Calculate score based on transcript similarity.
+     * Simple implementation - in production, use AI/ML for pronunciation scoring.
+     */
+    private BigDecimal calculateScore(String correctAnswer, String userAnswer) {
+        if (userAnswer == null || userAnswer.trim().isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+
+        // Simple word-based similarity (Levenshtein distance could be used)
+        String correct = correctAnswer != null ? correctAnswer.trim().toLowerCase() : "";
+        String user = userAnswer.trim().toLowerCase();
+
+        if (correct.equals(user)) {
+            return new BigDecimal("100.00");
+        }
+
+        // Simple similarity calculation (can be improved with proper algorithms)
+        int maxLength = Math.max(correct.length(), user.length());
+        if (maxLength == 0) {
+            return BigDecimal.ZERO;
+        }
+
+        int commonChars = 0;
+        int minLength = Math.min(correct.length(), user.length());
+        for (int i = 0; i < minLength; i++) {
+            if (correct.charAt(i) == user.charAt(i)) {
+                commonChars++;
+            }
+        }
+
+        double similarity = (double) commonChars / maxLength * 100;
+        return BigDecimal.valueOf(similarity).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Generate review based on score.
+     * Simple implementation - in production, use AI to analyze pronunciation.
+     */
+    private String generateReview(BigDecimal score) {
+        if (score.compareTo(new BigDecimal("80")) >= 0) {
+            return "Excellent pronunciation! Keep up the good work.";
+        } else if (score.compareTo(new BigDecimal("60")) >= 0) {
+            return "Good pronunciation, but there's room for improvement. Practice more.";
+        } else if (score.compareTo(new BigDecimal("40")) >= 0) {
+            return "Your pronunciation needs improvement. Focus on the correct sounds.";
+        } else {
+            return "Please practice more. Pay attention to the correct pronunciation.";
+        }
+    }
+}
+
