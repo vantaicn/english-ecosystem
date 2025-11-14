@@ -26,4 +26,7 @@ jwt:
 
 springdoc:
   swagger-ui:
-    path: /api/docs
+    path: /swagger-ui.html
+    enabled: true
+  api-docs:
+    enabled: true

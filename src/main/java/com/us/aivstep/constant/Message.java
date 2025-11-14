@@ -106,4 +106,10 @@ public class Message {
     public static final String VOCAB_LEARN_SUCCESS = "vocabulary.learn.success";
     public static final String GRAMMAR_LEARN_SUCCESS = "grammar.learn.success";
     public static final String PRONUNCIATION_LEARN_SUCCESS = "pronunciation.learn.success";
+    
+    // Notification messages
+    public static final String NOTIFICATION_LIST_SUCCESS = "notification.list.success";
+    public static final String NOTIFICATION_MARK_READ_SUCCESS = "notification.mark.read.success";
+    public static final String NOTIFICATION_UNREAD_COUNT_SUCCESS = "notification.unread.count.success";
+    public static final String NOTIFICATION_CREATE_SUCCESS = "notification.create.success";
 }
