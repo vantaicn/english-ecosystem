@@ -19,8 +19,6 @@ public class PracticeHistoryItem {
     
     private Long historyId;
     
-    private String sessionId;
-    
     private Long testId;
     
     private String testName;

@@ -37,7 +37,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -78,12 +77,8 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
         // Determine which sections to include
         List<VstepSection> selectedSections = filterSections(allSections, request);
         
-        // Generate session ID
-        String sessionId = UUID.randomUUID().toString();
-        
-        // Create full test history
+        // Create full test history (this will be our "session")
         FullVstepTestHistory fullHistory = FullVstepTestHistory.builder()
-            .sessionId(sessionId)
             .user(user)
             .test(test)
             .startTime(LocalDateTime.now())
@@ -135,7 +130,7 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
         String practiceType = determinePracticeType(selectedSections.size(), allSections.size(), request);
         
         return StartPracticeResponse.builder()
-            .sessionId(sessionId)
+            .historyId(fullHistory.getId())  // Use history ID as session ID
             .type(practiceType)
             .testId(test.getId())
             .testName(test.getName())
@@ -146,9 +141,9 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
     }
     
     @Override
-    public Object getPracticeContent(String sessionId, EVstepSkill skill, Integer partNumber) {
+    public Object getPracticeContent(Long historyId, EVstepSkill skill, Integer partNumber) {
         // Find session
-        FullVstepTestHistory fullHistory = fullTestHistoryRepository.findBySessionId(sessionId)
+        FullVstepTestHistory fullHistory = fullTestHistoryRepository.findById(historyId)
             .orElseThrow(() -> new ResourceNotFoundException("Practice session not found"));
         
         // Check if session is still active
@@ -169,7 +164,7 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
         
         // Build content response (simplified - would need to fetch parts and questions)
         Map<String, Object> content = new HashMap<>();
-        content.put("sessionId", sessionId);
+        content.put("historyId", historyId);
         content.put("sections", buildSectionContent(sectionHistories, partNumber));
         
         return content;
@@ -178,10 +173,10 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
     @Override
     @Transactional
     public SubmitPracticeResponse submitPractice(
-            String sessionId, SubmitPracticeRequest request, Long userId) {
+            Long historyId, SubmitPracticeRequest request, Long userId) {
         
         // Find session
-        FullVstepTestHistory fullHistory = fullTestHistoryRepository.findBySessionId(sessionId)
+        FullVstepTestHistory fullHistory = fullTestHistoryRepository.findById(historyId)
             .orElseThrow(() -> new ResourceNotFoundException("Practice session not found"));
         
         // Verify ownership
@@ -239,7 +234,6 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
         
         return SubmitPracticeResponse.builder()
             .historyId(fullHistory.getId())
-            .sessionId(sessionId)
             .status(ETestStatus.COMPLETED.name())
             .submitTime(request.getSubmitTime())
             .sections(sectionResults)
@@ -263,7 +257,6 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
         // Build detailed results (simplified)
         Map<String, Object> results = new HashMap<>();
         results.put("historyId", historyId);
-        results.put("sessionId", fullHistory.getSessionId());
         results.put("status", fullHistory.getStatus().name());
         results.put("score", fullHistory.getScore());
         
@@ -284,8 +277,8 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
     
     @Override
     @Transactional
-    public void cancelPractice(String sessionId, Long userId) {
-        FullVstepTestHistory fullHistory = fullTestHistoryRepository.findBySessionId(sessionId)
+    public void cancelPractice(Long historyId, Long userId) {
+        FullVstepTestHistory fullHistory = fullTestHistoryRepository.findById(historyId)
             .orElseThrow(() -> new ResourceNotFoundException("Practice session not found"));
         
         // Verify ownership
@@ -308,6 +301,84 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
         }
         
         sectionHistoryRepository.saveAll(sectionHistories);
+    }
+    
+    @Override
+    @Transactional(readOnly = true)
+    public Object getPracticeHistory(Long userId, int page, int size) {
+        // Verify user exists
+        userRepository.findById(userId)
+            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        
+        // Get all test histories for this user with pagination
+        org.springframework.data.domain.Pageable pageable = 
+            org.springframework.data.domain.PageRequest.of(page, size, 
+                org.springframework.data.domain.Sort.by("startTime").descending());
+        
+        org.springframework.data.domain.Page<FullVstepTestHistory> historyPage = 
+            fullTestHistoryRepository.findByUserId(userId, pageable);
+        
+        List<com.us.aivstep.dto.vstep.practice.PracticeHistoryItem> items = 
+            historyPage.getContent().stream()
+            .map(this::mapToHistoryItem)
+            .toList();
+        
+        com.us.aivstep.dto.vstep.practice.PracticeHistoryResponse.PaginationInfo pagination =
+            com.us.aivstep.dto.vstep.practice.PracticeHistoryResponse.PaginationInfo.builder()
+            .currentPage(page)
+            .pageSize(size)
+            .totalItems(historyPage.getTotalElements())
+            .totalPages(historyPage.getTotalPages())
+            .build();
+        
+        com.us.aivstep.dto.vstep.practice.PracticeHistoryResponse response = 
+            com.us.aivstep.dto.vstep.practice.PracticeHistoryResponse.builder()
+            .items(items)
+            .pagination(pagination)
+            .build();
+        
+        return response;
+    }
+    
+    private com.us.aivstep.dto.vstep.practice.PracticeHistoryItem mapToHistoryItem(
+            FullVstepTestHistory history) {
+        // Get section summaries
+        List<VstepSectionHistory> sectionHistories = 
+            sectionHistoryRepository.findByFullTestHistoryId(history.getId());
+        
+        // Calculate section scores map
+        Map<String, BigDecimal> sectionScores = sectionHistories.stream()
+            .filter(sh -> sh.getScore() != null)
+            .collect(Collectors.toMap(
+                sh -> sh.getSection().getSkill().name(),
+                VstepSectionHistory::getScore
+            ));
+        
+        // Calculate duration in minutes
+        Integer duration = null;
+        if (history.getStartTime() != null && history.getEndTime() != null) {
+            duration = (int) java.time.Duration.between(
+                history.getStartTime(), history.getEndTime()
+            ).toMinutes();
+        }
+        
+        // Determine practice type
+        String practiceType = sectionHistories.size() == 4 ? "FULL_TEST" 
+            : sectionHistories.size() == 1 ? "SINGLE_SECTION" 
+            : "PARTIAL_SECTIONS";
+        
+        return com.us.aivstep.dto.vstep.practice.PracticeHistoryItem.builder()
+            .historyId(history.getId())
+            .testId(history.getTest().getId())
+            .testName(history.getTest().getName())
+            .type(practiceType)
+            .startTime(history.getStartTime())
+            .submitTime(history.getEndTime())
+            .duration(duration)
+            .status(history.getStatus().name())
+            .overallScore(history.getScore())
+            .sectionScores(sectionScores)
+            .build();
     }
     
     // ==================== HELPER METHODS ====================
@@ -448,17 +519,45 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
     private PartResultResponse scoreMultipleChoicePart(VstepSectionHistory sectionHistory,
                                                        PartAnswerRequest partAnswer,
                                                        EVstepSkill skill) {
-        // Get correct answers from database
-        // This is simplified - would need proper part ID lookup
         Map<Integer, String> userAnswers = partAnswer.getAnswers();
+        if (userAnswers == null || userAnswers.isEmpty()) {
+            throw new IllegalArgumentException("No answers provided for part " + partAnswer.getPartNumber());
+        }
         
+        // Get section ID to find correct part
+        Long sectionId = sectionHistory.getSection().getId();
+        
+        // Fetch all questions for this part from database
+        // We need to find questions by part number and section
+        List<MultipleChoiceQuestion> questions = mcqRepository.findAll().stream()
+            .filter(q -> {
+                if (skill == EVstepSkill.L && q.getListeningPart() != null) {
+                    return q.getListeningPart().getSection().getId().equals(sectionId)
+                        && q.getListeningPart().getPartNumber().equals(String.valueOf(partAnswer.getPartNumber()));
+                } else if (skill == EVstepSkill.R && q.getReadingPart() != null) {
+                    return q.getReadingPart().getSection().getId().equals(sectionId)
+                        && q.getReadingPart().getPartNumber().equals(String.valueOf(partAnswer.getPartNumber()));
+                }
+                return false;
+            })
+            .toList();
+        
+        if (questions.isEmpty()) {
+            log.warn("No questions found for section {} part {}", sectionId, partAnswer.getPartNumber());
+        }
+        
+        // Score answers
         int correct = 0;
         int total = userAnswers.size();
         
-        // Compare with correct answers (simplified)
-        // In real implementation, fetch from multiple_choice_questions table
+        for (MultipleChoiceQuestion question : questions) {
+            String userAnswer = userAnswers.get(question.getQuestionNumber());
+            if (userAnswer != null && userAnswer.equalsIgnoreCase(question.getCorrectAnswer().name())) {
+                correct++;
+            }
+        }
         
-        // Save user's answers
+        // Save user's answers as JSON
         String answersJson;
         try {
             answersJson = objectMapper.writeValueAsString(userAnswers);
@@ -466,11 +565,15 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
             answersJson = userAnswers.toString();
         }
         
+        // Calculate score (0-10 scale)
+        BigDecimal score = total > 0 
+            ? BigDecimal.valueOf((double) correct / total * 10).setScale(2, RoundingMode.HALF_UP)
+            : BigDecimal.ZERO;
+        
         UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
             .partHistory(sectionHistory)
-            .partNumber(partAnswer.getPartNumber())
             .answer(answersJson)
-            .score(BigDecimal.valueOf((double) correct / total * 10))
+            .score(score)
             .type(skill)
             .build();
         
@@ -479,7 +582,7 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
         return PartResultResponse.builder()
             .partAnswerId(partAnswerEntity.getId())
             .partNumber(partAnswer.getPartNumber())
-            .score(partAnswerEntity.getScore())
+            .score(score)
             .correctAnswers(correct)
             .totalQuestions(total)
             .build();
@@ -488,19 +591,30 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
     private PartResultResponse saveFreeTextPart(VstepSectionHistory sectionHistory,
                                                 PartAnswerRequest partAnswer,
                                                 EVstepSkill skill) {
+        // Save answer for later AI scoring
         UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
             .partHistory(sectionHistory)
-            .partNumber(partAnswer.getPartNumber())
             .answer(partAnswer.getAnswer())
             .type(skill)
             .build();
         
         partAnswerEntity = partAnswerRepository.save(partAnswerEntity);
         
+        // TODO: Call AI API to score Writing/Speaking answers
+        // For now, return sample score for demonstration
+        // In production, this should call external AI service
+        BigDecimal sampleScore = BigDecimal.valueOf(7.5);  // Sample score
+        String sampleReview = "AI review will be available soon. This is a placeholder.";
+        
+        // Update with sample data
+        partAnswerEntity.setScore(sampleScore);
+        partAnswerEntity.setReview(sampleReview);
+        partAnswerRepository.save(partAnswerEntity);
+        
         return PartResultResponse.builder()
             .partAnswerId(partAnswerEntity.getId())
             .partNumber(partAnswer.getPartNumber())
-            .score(null)  // Will be scored by AI later
+            .score(sampleScore)  // Sample score - will be replaced by AI
             .build();
     }
     

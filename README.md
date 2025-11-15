@@ -97,14 +97,9 @@ docker-compose ps
 Sau khi ứng dụng chạy thành công, truy cập:
 
 ```
-http://localhost:8080/swagger-ui.html
+http://localhost:8080/api/docs
 ```
 
-hoặc
-
-```
-http://localhost:8080/swagger-ui/index.html
-```
 # Backend
 
 ## Database Modeling

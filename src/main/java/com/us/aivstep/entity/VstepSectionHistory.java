@@ -1,5 +1,6 @@
 package com.us.aivstep.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.us.aivstep.enums.vstep.ETestStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -54,13 +55,16 @@ public class VstepSectionHistory {
     
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnoreProperties({"password", "salt", "passwordHash", "fullVstepTestHistories", "vstepSectionHistories"})
     private User user;
     
     @ManyToOne
     @JoinColumn(name = "section_id", nullable = false)
+    @JsonIgnoreProperties({"test", "parts"})
     private VstepSection section;
     
     @ManyToOne
     @JoinColumn(name = "full_test_history_id")
+    @JsonIgnoreProperties({"user", "test", "sectionHistories"})
     private FullVstepTestHistory fullTestHistory;
 }

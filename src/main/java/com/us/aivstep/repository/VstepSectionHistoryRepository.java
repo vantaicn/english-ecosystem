@@ -2,6 +2,8 @@ package com.us.aivstep.repository;
 
 import com.us.aivstep.entity.VstepSectionHistory;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -22,6 +24,17 @@ public interface VstepSectionHistoryRepository extends JpaRepository<VstepSectio
      * Find section histories by user ID and section ID.
      */
     List<VstepSectionHistory> findByUserIdAndSectionIdOrderByStartTimeDesc(Long userId, Long sectionId);
+    
+    /**
+     * Find section histories by user ID and section ID with pagination.
+     */
+    Page<VstepSectionHistory> findByUserIdAndSectionIdOrderByStartTimeDesc(
+        Long userId, Long sectionId, Pageable pageable);
+
+    /**
+     * Find section histories by user ID (for all sections).
+     */
+    Page<VstepSectionHistory> findByUserIdOrderByStartTimeDesc(Long userId, Pageable pageable);
     
     /**
      * Get average score for a user and skill.

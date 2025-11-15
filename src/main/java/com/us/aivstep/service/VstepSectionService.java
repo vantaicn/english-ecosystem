@@ -44,9 +44,11 @@ public interface VstepSectionService {
      * @param id section ID
      * @param partNumbers optional list of part numbers to include. 
      *                    If null or empty, returns section info without parts.
+     * @param includeAnswers whether to include answers in the response (default: true).
+     *                       Set to false for practice mode (students).
      * @return section overview or detail response
      */
-    Object getVstepSectionById(Long id, List<Integer> partNumbers);
+    Object getVstepSectionById(Long id, List<Integer> partNumbers, Boolean includeAnswers);
     
     /**
      * Update a VSTEP section.

@@ -49,10 +49,10 @@ $$
         -- ================================================================================= --
         v_user_id                     INTEGER := 1;
         v_test_id                     INTEGER := 1; -- Giả sử 'VSTEP Sample Test 01' có ID = 1
-        v_speaking_section_id         INTEGER := 1; -- Giả sử section Speaking của Test 1 có ID = 1
-        v_listening_section_id        INTEGER := 2; -- Giả sử section Listening của Test 1 có ID = 2
-        v_reading_section_id          INTEGER := 3; -- Giả sử section Reading của Test 1 có ID = 3
-        v_writing_section_id          INTEGER := 4; -- Giả sử section Writing của Test 1 có ID = 4
+        v_listening_section_id        INTEGER := 1; -- Section Listening của Test 1 có ID = 1
+        v_reading_section_id          INTEGER := 2; -- Section Reading của Test 1 có ID = 2
+        v_writing_section_id          INTEGER := 3; -- Section Writing của Test 1 có ID = 3
+        v_speaking_section_id         INTEGER := 4; -- Section Speaking của Test 1 có ID = 4
 
         -- ================================================================================= --
         -- BIẾN LƯU ID TẠM THỜI

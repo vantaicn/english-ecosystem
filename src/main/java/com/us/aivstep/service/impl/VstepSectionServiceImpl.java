@@ -4,6 +4,7 @@ import com.us.aivstep.constant.Message;
 import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
 import com.us.aivstep.dto.vstep.ListeningPartDetailResponse;
+import com.us.aivstep.dto.vstep.MultipleChoiceQuestionDetailResponse;
 import com.us.aivstep.dto.vstep.ReadingPartDetailResponse;
 import com.us.aivstep.dto.vstep.SpeakingPartDetailResponse;
 import com.us.aivstep.dto.vstep.UpdateVstepSectionRequest;
@@ -129,18 +130,22 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     
     @Override
     @Transactional(readOnly = true)
-    public Object getVstepSectionById(Long id, List<Integer> partNumbers) {
-        log.info("Getting VSTEP section by ID: {}, partNumbers: {}", id, partNumbers);
+    public Object getVstepSectionById(Long id, List<Integer> partNumbers, Boolean includeAnswers) {
+        log.info("Getting VSTEP section by ID: {}, partNumbers: {}, includeAnswers: {}", 
+                id, partNumbers, includeAnswers);
         
         VstepSection section = vstepSectionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
+        
+        // Default includeAnswers to true if not provided
+        boolean shouldIncludeAnswers = includeAnswers == null || includeAnswers;
         
         if (partNumbers == null || partNumbers.isEmpty()) {
             // Return overview without parts
             return mapToOverviewResponse(section);
         } else {
             // Return detail with filtered parts
-            return mapToDetailResponse(section, partNumbers);
+            return mapToDetailResponse(section, partNumbers, shouldIncludeAnswers);
         }
     }
     
@@ -243,22 +248,38 @@ public class VstepSectionServiceImpl implements VstepSectionService {
      *
      * @param section the section entity
      * @param partNumbers list of part numbers to include
+     * @param includeAnswers whether to include answers in questions
      * @return detail response with filtered parts
      */
-    private VstepSectionDetailResponse mapToDetailResponse(VstepSection section, List<Integer> partNumbers) {
+    private VstepSectionDetailResponse mapToDetailResponse(
+            VstepSection section, 
+            List<Integer> partNumbers, 
+            boolean includeAnswers) {
         // Fetch all parts for this section
         List<ListeningPartDetailResponse> listeningParts = listeningPartRepository
                 .findBySectionId(section.getId()).stream()
                 .filter(part -> partNumbers.contains(
                         part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : -1))
-                .map(ListeningPartDetailResponse::fromEntity)
+                .map(part -> {
+                    ListeningPartDetailResponse response = ListeningPartDetailResponse.fromEntity(part);
+                    if (!includeAnswers) {
+                        removeAnswersFromQuestions(response.getQuestions());
+                    }
+                    return response;
+                })
                 .toList();
         
         List<ReadingPartDetailResponse> readingParts = readingPartRepository
                 .findBySectionId(section.getId()).stream()
                 .filter(part -> partNumbers.contains(
                         part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : -1))
-                .map(ReadingPartDetailResponse::fromEntity)
+                .map(part -> {
+                    ReadingPartDetailResponse response = ReadingPartDetailResponse.fromEntity(part);
+                    if (!includeAnswers) {
+                        removeAnswersFromQuestions(response.getQuestions());
+                    }
+                    return response;
+                })
                 .toList();
         
         List<WritingPartDetailResponse> writingParts = writingPartRepository
@@ -301,5 +322,17 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .totalParts(totalParts)
                 .totalQuestions(totalQuestions)
                 .build();
+    }
+    
+    /**
+     * Remove answers from questions (for practice mode).
+     */
+    private void removeAnswersFromQuestions(List<MultipleChoiceQuestionDetailResponse> questions) {
+        if (questions != null) {
+            questions.forEach(question -> {
+                question.setCorrectAnswer(null);
+                question.setExplanation(null);
+            });
+        }
     }
 }

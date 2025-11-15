@@ -156,6 +156,8 @@ public class VstepSectionController {
      * @param id section ID
      * @param partNumbers optional list of part numbers to include (e.g., 1,2,3). 
      *                    If not provided, returns section info without parts.
+     * @param includeAnswers whether to include answers (default: true).
+     *                       Set to false for practice mode.
      * @return section detail response with requested parts
      */
     @GetMapping("/{id}")
@@ -163,7 +165,8 @@ public class VstepSectionController {
             summary = "Get a VSTEP section by ID",
             description = "Retrieves a single VSTEP section by its ID. "
                     + "Use part_numbers parameter to specify which parts to include (e.g., part_numbers=1,2,3). "
-                    + "If not provided, returns section info without detailed parts.",
+                    + "Use include_answers=false for practice mode (hides correct answers). "
+                    + "If part_numbers not provided, returns section info without detailed parts.",
             responses = {
                 @ApiResponse(
                         responseCode = "200",
@@ -180,9 +183,13 @@ public class VstepSectionController {
             
             @Parameter(description = "Comma-separated list of part numbers to include (e.g., 1,2,3). "
                     + "Omit to get section info without parts.")
-            @RequestParam(name = "part_numbers", required = false) List<Integer> partNumbers
+            @RequestParam(name = "part_numbers", required = false) List<Integer> partNumbers,
+            
+            @Parameter(description = "Include answers in response (default: true). "
+                    + "Set to false for practice mode to hide correct answers.")
+            @RequestParam(name = "include_answers", required = false, defaultValue = "true") Boolean includeAnswers
     ) {
-        Object response = vstepSectionService.getVstepSectionById(id, partNumbers);
+        Object response = vstepSectionService.getVstepSectionById(id, partNumbers, includeAnswers);
         
         Map<String, Object> body = new HashMap<>();
         body.put("message", Message.SECTION_DETAIL_SUCCESS);

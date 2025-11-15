@@ -1,5 +1,6 @@
 package com.us.aivstep.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.us.aivstep.enums.vstep.EVstepSkill;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -60,18 +61,22 @@ public class VstepSection {
     // Relationships with different part types based on skill
     @OneToMany(mappedBy = "section", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
+    @JsonIgnore
     private List<VstepListeningPart> listeningParts = new ArrayList<>();
     
     @OneToMany(mappedBy = "section", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
+    @JsonIgnore
     private List<VstepReadingPart> readingParts = new ArrayList<>();
     
     @OneToMany(mappedBy = "section", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
+    @JsonIgnore
     private List<VstepWritingPart> writingParts = new ArrayList<>();
     
     @OneToMany(mappedBy = "section", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
+    @JsonIgnore
     private List<VstepSpeakingPart> speakingParts = new ArrayList<>();
     
     /**

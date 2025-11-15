@@ -23,22 +23,22 @@ public interface VstepPracticeService {
     /**
      * Get practice content for a session.
      *
-     * @param sessionId the session ID
+     * @param historyId the history ID (used as session ID)
      * @param skill optional skill filter
      * @param partNumber optional part number filter
      * @return practice content
      */
-    Object getPracticeContent(String sessionId, EVstepSkill skill, Integer partNumber);
+    Object getPracticeContent(Long historyId, EVstepSkill skill, Integer partNumber);
     
     /**
      * Submit practice answers.
      *
-     * @param sessionId the session ID
+     * @param historyId the history ID (used as session ID)
      * @param request the submit request
      * @param userId the user ID
      * @return SubmitPracticeResponse with results
      */
-    SubmitPracticeResponse submitPractice(String sessionId, SubmitPracticeRequest request, Long userId);
+    SubmitPracticeResponse submitPractice(Long historyId, SubmitPracticeRequest request, Long userId);
     
     /**
      * Get detailed results for a completed practice.
@@ -56,8 +56,18 @@ public interface VstepPracticeService {
     /**
      * Cancel an in-progress practice session.
      *
-     * @param sessionId the session ID
+     * @param historyId the history ID (used as session ID)
      * @param userId the user ID
      */
-    void cancelPractice(String sessionId, Long userId);
+    void cancelPractice(Long historyId, Long userId);
+    
+    /**
+     * Get practice history list for a user.
+     *
+     * @param userId the user ID
+     * @param page page number
+     * @param size page size
+     * @return paginated practice history
+     */
+    Object getPracticeHistory(Long userId, int page, int size);
 }

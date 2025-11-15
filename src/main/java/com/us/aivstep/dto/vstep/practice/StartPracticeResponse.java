@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class StartPracticeResponse {
     
-    private String sessionId;
+    private Long historyId;  // Use history ID as session ID
     
     private String type;
     

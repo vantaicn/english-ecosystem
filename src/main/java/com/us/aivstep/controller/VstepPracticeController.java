@@ -42,7 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "VSTEP Practice", description = "APIs for VSTEP practice sessions and exercises")
 @SecurityRequirement(name = "bearerAuth")
 public class VstepPracticeController {
-    
+
     private final VstepPracticeService vstepPracticeService;
     private final JwtUtil jwtUtil;
     private final UserRepository userRepository;
@@ -82,7 +82,7 @@ public class VstepPracticeController {
     /**
      * Get practice content for a session.
      */
-    @GetMapping("/{sessionId}/content")
+    @GetMapping("/{historyId}/content")
     @Operation(
         summary = "Get practice content",
         description = "Retrieves practice content (questions) for a session with optional filters",
@@ -93,8 +93,8 @@ public class VstepPracticeController {
         }
     )
     public ResponseEntity<Map<String, Object>> getPracticeContent(
-            @Parameter(description = "Session ID") 
-            @PathVariable String sessionId,
+            @Parameter(description = "History ID") 
+            @PathVariable Long historyId,
             
             @Parameter(description = "Filter by skill (L, R, W, S)")
             @RequestParam(required = false) EVstepSkill skill,
@@ -102,7 +102,7 @@ public class VstepPracticeController {
             @Parameter(description = "Filter by part number")
             @RequestParam(name = "part_number", required = false) Integer partNumber) {
         
-        Object content = vstepPracticeService.getPracticeContent(sessionId, skill, partNumber);
+        Object content = vstepPracticeService.getPracticeContent(historyId, skill, partNumber);
         
         Map<String, Object> body = new HashMap<>();
         body.put("message", "Practice content retrieved successfully");
@@ -114,7 +114,7 @@ public class VstepPracticeController {
     /**
      * Submit practice answers.
      */
-    @PostMapping("/{sessionId}/submit")
+    @PostMapping("/{historyId}/submit")
     @Operation(
         summary = "Submit practice answers",
         description = "Submits answers for a practice session and returns immediate results",
@@ -130,15 +130,15 @@ public class VstepPracticeController {
         }
     )
     public ResponseEntity<Map<String, Object>> submitPractice(
-            @Parameter(description = "Session ID")
-            @PathVariable String sessionId,
+            @Parameter(description = "History ID")
+            @PathVariable Long historyId,
             
             @Valid @RequestBody SubmitPracticeRequest request,
             HttpServletRequest httpRequest) {
         
         Long userId = getUserIdFromToken(httpRequest);
         SubmitPracticeResponse response = vstepPracticeService.submitPractice(
-            sessionId, request, userId
+            historyId, request, userId
         );
         
         Map<String, Object> body = new HashMap<>();
@@ -191,7 +191,7 @@ public class VstepPracticeController {
     /**
      * Cancel an in-progress practice session.
      */
-    @DeleteMapping("/{sessionId}")
+    @DeleteMapping("/{historyId}")
     @Operation(
         summary = "Cancel practice session",
         description = "Cancels an in-progress practice session",
@@ -202,17 +202,48 @@ public class VstepPracticeController {
         }
     )
     public ResponseEntity<Map<String, Object>> cancelPractice(
-            @Parameter(description = "Session ID")
-            @PathVariable String sessionId,
+            @Parameter(description = "History ID")
+            @PathVariable Long historyId,
             
             HttpServletRequest httpRequest) {
         
         Long userId = getUserIdFromToken(httpRequest);
-        vstepPracticeService.cancelPractice(sessionId, userId);
+        vstepPracticeService.cancelPractice(historyId, userId);
         
         Map<String, Object> body = new HashMap<>();
         body.put("message", "Practice session cancelled successfully");
         body.put("data", null);
+        
+        return ResponseEntity.ok(body);
+    }
+    
+    /**
+     * Get practice history list for the authenticated user.
+     */
+    @GetMapping("/history")
+    @Operation(
+        summary = "Get practice history",
+        description = "Retrieves paginated list of practice history for the authenticated user",
+        responses = {
+            @ApiResponse(responseCode = "200", description = "History retrieved successfully"),
+            @ApiResponse(responseCode = "401", description = "Not authenticated")
+        }
+    )
+    public ResponseEntity<Map<String, Object>> getPracticeHistory(
+            @Parameter(description = "Page number (0-indexed)")
+            @RequestParam(defaultValue = "0") int page,
+            
+            @Parameter(description = "Page size")
+            @RequestParam(defaultValue = "10") int size,
+            
+            HttpServletRequest httpRequest) {
+        
+        Long userId = getUserIdFromToken(httpRequest);
+        Object history = vstepPracticeService.getPracticeHistory(userId, page, size);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", "Practice history retrieved successfully");
+        body.put("data", history);
         
         return ResponseEntity.ok(body);
     }

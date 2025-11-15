@@ -19,8 +19,6 @@ public class SubmitPracticeResponse {
     
     private Long historyId;
     
-    private String sessionId;
-    
     private String status;
     
     private LocalDateTime submitTime;

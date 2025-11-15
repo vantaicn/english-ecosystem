@@ -51,7 +51,4 @@ public class UserVstepPartAnswer {
     @ManyToOne
     @JoinColumn(name = "part_history_id", nullable = false)
     private VstepSectionHistory partHistory;
-    
-    @Column(name = "part_number")
-    private Integer partNumber;
 }

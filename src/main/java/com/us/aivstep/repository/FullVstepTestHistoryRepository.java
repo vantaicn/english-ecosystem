@@ -3,7 +3,6 @@ package com.us.aivstep.repository;
 import com.us.aivstep.entity.FullVstepTestHistory;
 import com.us.aivstep.enums.vstep.ETestStatus;
 import java.time.LocalDateTime;
-import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,9 +17,9 @@ import org.springframework.stereotype.Repository;
 public interface FullVstepTestHistoryRepository extends JpaRepository<FullVstepTestHistory, Long> {
     
     /**
-     * Find test history by session ID.
+     * Find all test histories for a user.
      */
-    Optional<FullVstepTestHistory> findBySessionId(String sessionId);
+    Page<FullVstepTestHistory> findByUserId(Long userId, Pageable pageable);
     
     /**
      * Find all test histories for a user with filters.
