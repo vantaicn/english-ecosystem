@@ -247,6 +247,16 @@ COMMENT ON COLUMN users.status IS 'Trạng thái tài khoản (ACTIVE, DEACTIVE)
 COMMENT ON COLUMN users.created_at IS 'Thời điểm tài khoản được tạo.';
 COMMENT ON COLUMN users.updated_at IS 'Thời điểm thông tin tài khoản được cập nhật lần cuối.';
 
+--Tạo bảng lưu lịch sử tin nhắn với chatbot
+CREATE TABLE chat_history (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    role VARCHAR(255),
+    user_id INTEGER NOT NULL,
+    created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    message TEXT,
+    FOREIGN KEY (user_id) REFERENCES users (id)
+);
+
 -- Tạo bảng chính lưu các định nghĩa/quy tắc về kim cương
 CREATE TABLE diamond_definitions
 (

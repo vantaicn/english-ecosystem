@@ -34,3 +34,14 @@ build/
 
 ### Env File ###
 .env
+
+# Bỏ qua thư mục môi trường ảo trong folder chatbot
+chatbot/venv/
+chatbot/env/
+chatbot/.venv/
+
+# Bỏ qua file cache của Python (nằm rải rác trong chatbot/app, chatbot/scripts...)
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
