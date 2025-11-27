@@ -2,9 +2,12 @@ package com.us.aivstep.controller;
 
 import static com.us.aivstep.constant.Message.ERROR_RETRIEVING_USERS;
 import static com.us.aivstep.constant.Message.PROFILE_VIEW_SUCCESS;
+import static com.us.aivstep.constant.Message.USER_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.USER_LIST_SUCCESS;
+import static com.us.aivstep.constant.Message.USER_STATUS_UPDATE_SUCCESS;
 
 import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.user.UpdateUserStatusRequest;
 import com.us.aivstep.dto.user.UserListResponse;
 import com.us.aivstep.dto.user.UserProfileResponse;
 import com.us.aivstep.service.UserService;
@@ -15,6 +18,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.data.domain.PageRequest;
@@ -22,6 +26,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -77,7 +84,7 @@ public class UserController {
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<?> getAllUsers(
-        @Parameter(description = "Page number (0-based)", example = "0")
+        @Parameter(description = "Page number (1-based)", example = "1")
         @RequestParam(defaultValue = "1") Integer page,
         @Parameter(description = "Page size", example = "10")
         @RequestParam(defaultValue = "10") Integer size) {
@@ -94,5 +101,68 @@ public class UserController {
             response.put("data", null);
             return ResponseEntity.internalServerError().body(response);
         }
+    }
+
+    /**
+     * Updates user status by ID (Admin only).
+     */
+    @Operation(summary = "Update user status",
+        description = "Updates the status of a user by ID. Admin only.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "User status updated successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = UserProfileResponse.class))),
+        @ApiResponse(responseCode = "404", description = "User not found",
+            content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/{id}/status")
+    public ResponseEntity<?> updateUserStatus(
+        @Parameter(description = "User ID", required = true, example = "1")
+        @PathVariable Long id,
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "User status update request",
+            required = true,
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = UpdateUserStatusRequest.class))
+        )
+        @Valid @RequestBody UpdateUserStatusRequest request) {
+
+        userService.updateUserStatus(id, request.getStatus());
+        UserProfileResponse userProfile = userService.getUserDetailById(id);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", USER_STATUS_UPDATE_SUCCESS);
+        response.put("data", userProfile);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Retrieves user detail by ID (Admin only).
+     */
+    @Operation(summary = "Get user detail by ID",
+        description = "Retrieves detailed user information by user ID. Admin only.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "User detail retrieved successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = UserProfileResponse.class))),
+        @ApiResponse(responseCode = "404", description = "User not found",
+            content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getUserDetailById(
+        @Parameter(description = "User ID", required = true, example = "1")
+        @PathVariable Long id) {
+
+        UserProfileResponse userProfile = userService.getUserDetailById(id);
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", USER_DETAIL_SUCCESS);
+        response.put("data", userProfile);
+        return ResponseEntity.ok(response);
     }
 }

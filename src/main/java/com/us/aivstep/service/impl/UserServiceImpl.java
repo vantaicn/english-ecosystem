@@ -66,4 +66,33 @@ public class UserServiceImpl implements UserService {
             userPage.getSize()
         );
     }
+
+    /**
+     * Updates user status by ID (Admin only).
+     *
+     * @param userId the ID of the user
+     * @param status the new status to set
+     */
+    @Override
+    @Transactional
+    public void updateUserStatus(Long userId, com.us.aivstep.enums.user.EStatus status) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
+        user.setStatus(status);
+        userRepository.save(user);
+    }
+
+    /**
+     * Retrieves user detail by ID (Admin only).
+     *
+     * @param userId the ID of the user
+     * @return UserProfileResponse with user information
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public UserProfileResponse getUserDetailById(Long userId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
+        return UserProfileResponse.fromEntity(user);
+    }
 }

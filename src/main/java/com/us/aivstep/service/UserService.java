@@ -26,4 +26,20 @@ public interface UserService {
      * @return UserListResponse with paginated user list
      */
     UserListResponse getAllUsers(Pageable pageable);
+
+    /**
+     * Updates user status by ID (Admin only).
+     *
+     * @param userId the ID of the user
+     * @param status the new status to set
+     */
+    void updateUserStatus(Long userId, com.us.aivstep.enums.user.EStatus status);
+
+    /**
+     * Retrieves user detail by ID (Admin only).
+     *
+     * @param userId the ID of the user
+     * @return UserProfileResponse with user information
+     */
+    UserProfileResponse getUserDetailById(Long userId);
 }
