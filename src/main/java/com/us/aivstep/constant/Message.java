@@ -17,6 +17,8 @@ public class Message {
     public static final String FORBIDDEN = "forbidden.not.allowed";
     public static final String ERROR_RETRIEVING_USERS = "error.retrieving.users";
     public static final String AVATAR_UPDATE_SUCCESS = "avatar.update.success";
+    public static final String USER_STATUS_UPDATE_SUCCESS = "user.status.update.success";
+    public static final String USER_DETAIL_SUCCESS = "user.detail.success";
     
     // VSTEP Test Messages
     public static final String TEST_NOT_FOUND = "test.not.found";
