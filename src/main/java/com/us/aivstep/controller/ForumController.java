@@ -3,12 +3,14 @@ package com.us.aivstep.controller;
 import static com.us.aivstep.constant.Message.COMMENT_CREATE_SUCCESS;
 import static com.us.aivstep.constant.Message.COMMENT_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.COMMENT_LIST_SUCCESS;
+import static com.us.aivstep.constant.Message.COMMENT_STATUS_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.COMMENT_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.INTERACTION_REMOVED;
 import static com.us.aivstep.constant.Message.INTERACTION_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_CREATE_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_FILTER_SUCCESS;
+import static com.us.aivstep.constant.Message.POST_STATUS_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.TOPIC_LIST_SUCCESS;
 
 import com.us.aivstep.configs.AuthUtil;
@@ -24,6 +26,8 @@ import com.us.aivstep.dto.forum.PostFilterResponse;
 import com.us.aivstep.dto.forum.PostResponse;
 import com.us.aivstep.dto.forum.TopicListResponse;
 import com.us.aivstep.dto.forum.UpdateCommentRequest;
+import com.us.aivstep.dto.forum.UpdateCommentStatusRequest;
+import com.us.aivstep.dto.forum.UpdatePostStatusRequest;
 import com.us.aivstep.service.ForumService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -36,6 +40,7 @@ import jakarta.validation.Valid;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -449,6 +454,76 @@ public class ForumController {
 
         response.put("message", POST_FILTER_SUCCESS);
         response.put("data", filterResponse);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Updates post status (Admin only).
+     */
+    @Operation(summary = "Update post status",
+        description = "Updates the status of a post by ID. Admin only.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Post status updated successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = PostResponse.class))),
+        @ApiResponse(responseCode = "404", description = "Post not found",
+            content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/posts/{postId}/status")
+    public ResponseEntity<?> updatePostStatus(
+        @Parameter(description = "Post ID", required = true, example = "1")
+        @PathVariable Long postId,
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Post status update request",
+            required = true,
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = UpdatePostStatusRequest.class))
+        )
+        @Valid @RequestBody UpdatePostStatusRequest request) {
+
+        Map<String, Object> response = new HashMap<>();
+        PostResponse postResponse = forumService.updatePostStatus(postId, request.getStatus());
+
+        response.put("message", POST_STATUS_UPDATE_SUCCESS);
+        response.put("data", postResponse);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Updates comment status (Admin only).
+     */
+    @Operation(summary = "Update comment status",
+        description = "Updates the status of a comment by ID. Admin only.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Comment status updated successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = CommentResponse.class))),
+        @ApiResponse(responseCode = "404", description = "Comment not found",
+            content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/comments/{commentId}/status")
+    public ResponseEntity<?> updateCommentStatus(
+        @Parameter(description = "Comment ID", required = true, example = "1")
+        @PathVariable Long commentId,
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Comment status update request",
+            required = true,
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = UpdateCommentStatusRequest.class))
+        )
+        @Valid @RequestBody UpdateCommentStatusRequest request) {
+
+        Map<String, Object> response = new HashMap<>();
+        CommentResponse commentResponse = forumService.updateCommentStatus(commentId, request.getStatus());
+
+        response.put("message", COMMENT_STATUS_UPDATE_SUCCESS);
+        response.put("data", commentResponse);
         return ResponseEntity.ok(response);
     }
 }

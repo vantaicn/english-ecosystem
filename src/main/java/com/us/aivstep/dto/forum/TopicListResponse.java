@@ -16,8 +16,17 @@ public class TopicListResponse {
     @JsonProperty("total_topics")
     private Integer totalTopics;
     
+    @JsonProperty("total_pages")
+    private Integer totalPages;
+    
+    @JsonProperty("current_page")
+    private Integer currentPage;
+    
+    @JsonProperty("page_size")
+    private Integer pageSize;
+    
     /**
-     * Creates TopicListResponse from list of topics.
+     * Creates TopicListResponse from list of topics (non-paginated).
      *
      * @param topics list of topics
      * @return TopicListResponse instance
@@ -26,6 +35,30 @@ public class TopicListResponse {
         TopicListResponse response = new TopicListResponse();
         response.setTopics(topics);
         response.setTotalTopics(topics.size());
+        return response;
+    }
+    
+    /**
+     * Creates TopicListResponse from list of topics with pagination info.
+     *
+     * @param topics list of topics
+     * @param totalTopics total number of topics
+     * @param totalPages total number of pages
+     * @param currentPage current page number (1-based)
+     * @param pageSize page size
+     * @return TopicListResponse instance
+     */
+    public static TopicListResponse fromTopicsWithPagination(List<TopicResponse> topics,
+                                                             int totalTopics,
+                                                             int totalPages,
+                                                             int currentPage,
+                                                             int pageSize) {
+        TopicListResponse response = new TopicListResponse();
+        response.setTopics(topics);
+        response.setTotalTopics(totalTopics);
+        response.setTotalPages(totalPages);
+        response.setCurrentPage(currentPage);
+        response.setPageSize(pageSize);
         return response;
     }
 }

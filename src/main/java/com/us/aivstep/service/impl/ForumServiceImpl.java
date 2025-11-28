@@ -572,4 +572,56 @@ public class ForumServiceImpl implements ForumService {
             return new Date();
         }
     }
+
+    /**
+     * Updates post status (Admin only).
+     *
+     * @param postId the post ID
+     * @param status the new status
+     * @return PostResponse with updated post information
+     */
+    @Override
+    @Transactional
+    public PostResponse updatePostStatus(Long postId, PostStatus status) {
+        Post post = postRepository.findById(postId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, POST_NOT_FOUND));
+
+        post.setStatus(status);
+        Post updatedPost = postRepository.save(post);
+
+        // Load author for response
+        if (updatedPost.getAuthor() == null) {
+            User author = userRepository.findById(updatedPost.getAuthorId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
+            updatedPost.setAuthor(author);
+        }
+
+        return PostResponse.fromEntity(updatedPost);
+    }
+
+    /**
+     * Updates comment status (Admin only).
+     *
+     * @param commentId the comment ID
+     * @param status the new status
+     * @return CommentResponse with updated comment information
+     */
+    @Override
+    @Transactional
+    public CommentResponse updateCommentStatus(Long commentId, CommentStatus status) {
+        UserComment comment = userCommentRepository.findById(commentId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, COMMENT_NOT_FOUND));
+
+        comment.setStatus(status);
+        UserComment updatedComment = userCommentRepository.save(comment);
+
+        // Load author for response
+        if (updatedComment.getAuthor() == null) {
+            User author = userRepository.findById(updatedComment.getAuthorId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
+            updatedComment.setAuthor(author);
+        }
+
+        return CommentResponse.fromEntity(updatedComment);
+    }
 }
