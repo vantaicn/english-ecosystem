@@ -1,25 +1,34 @@
 package com.us.aivstep.controller;
 
 import static com.us.aivstep.constant.Message.LOGIN_SUCCESS;
+import static com.us.aivstep.constant.Message.PROFILE_VIEW_SUCCESS;
 import static com.us.aivstep.constant.Message.REGISTER_SUCCESS;
 import static com.us.aivstep.constant.Message.TOKEN_REFRESH_SUCCESS;
 
+import com.us.aivstep.configs.AuthUtil;
 import com.us.aivstep.dto.auth.LoginRequest;
-import com.us.aivstep.dto.auth.RefreshTokenRequest;
+import com.us.aivstep.dto.auth.LoginResponse;
 import com.us.aivstep.dto.auth.RegisterRequest;
 import com.us.aivstep.dto.auth.TokenResponse;
 import com.us.aivstep.dto.auth.UserResponse;
+import com.us.aivstep.dto.user.UserProfileResponse;
 import com.us.aivstep.service.AuthService;
+import com.us.aivstep.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.HashMap;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,9 +40,11 @@ import org.springframework.web.server.ResponseStatusException;
 @Tag(name = "Authentication", description = "APIs for user registration, login and token refresh")
 public class AuthController {
     private final AuthService authService;
+    private final UserService userService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, UserService userService) {
         this.authService = authService;
+        this.userService = userService;
     }
 
     @Operation(summary = "Register a new user",
@@ -67,11 +78,12 @@ public class AuthController {
         }
     }
 
-    @Operation(summary = "Login a user", description = "Authenticates a user and returns access & refresh tokens")
+    @Operation(summary = "Login a user",
+        description = "Authenticates a user and returns access token with user profile")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Login successful",
             content = @Content(mediaType = "application/json",
-                schema = @Schema(implementation = TokenResponse.class))),
+                schema = @Schema(implementation = LoginResponse.class))),
         @ApiResponse(responseCode = "401", description = "Invalid credentials",
             content = @Content)
     })
@@ -83,21 +95,31 @@ public class AuthController {
             content = @Content(mediaType = "application/json",
                 schema = @Schema(implementation = LoginRequest.class))
         )
-        @Valid @RequestBody LoginRequest req) {
-        Map<String, Object> response = new HashMap<>();
+        @Valid @RequestBody LoginRequest req,
+        HttpServletResponse response) {
+        Map<String, Object> responseBody = new HashMap<>();
         try {
-            TokenResponse data = authService.login(req);
-            response.put("message", LOGIN_SUCCESS);
-            response.put("data", data);
-            return ResponseEntity.ok(response);
+            LoginResponse loginResult = authService.login(req);
+            
+            // Set refresh token in HTTP-only cookie
+            Cookie refreshTokenCookie = new Cookie("refresh_token", loginResult.getRefreshToken());
+            refreshTokenCookie.setHttpOnly(true);
+            refreshTokenCookie.setSecure(false); // Set to true in production with HTTPS
+            refreshTokenCookie.setPath("/");
+            refreshTokenCookie.setMaxAge(7 * 24 * 60 * 60); // 7 days
+            response.addCookie(refreshTokenCookie);
+            
+            responseBody.put("message", LOGIN_SUCCESS);
+            responseBody.put("data", loginResult);
+            return ResponseEntity.ok(responseBody);
         } catch (ResponseStatusException e) {
-            response.put("message", e.getReason());
-            response.put("data", null);
-            return ResponseEntity.status(e.getStatusCode()).body(response);
+            responseBody.put("message", e.getReason());
+            responseBody.put("data", null);
+            return ResponseEntity.status(e.getStatusCode()).body(responseBody);
         }
     }
 
-    @Operation(summary = "Refresh JWT token", description = "Refreshes access token using a valid refresh token")
+    @Operation(summary = "Refresh JWT token", description = "Refreshes access token using refresh token from cookie")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Token refreshed successfully",
             content = @Content(mediaType = "application/json",
@@ -106,18 +128,52 @@ public class AuthController {
             content = @Content)
     })
     @PostMapping("/refresh-token")
-    public ResponseEntity<?> refreshToken(
-        @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            description = "Refresh token request",
-            required = true,
+    public ResponseEntity<?> refreshToken(HttpServletRequest request) {
+        Map<String, Object> responseBody = new HashMap<>();
+        
+        // Get refresh token from cookie
+        String refreshToken = null;
+        if (request.getCookies() != null) {
+            for (Cookie cookie : request.getCookies()) {
+                if ("refresh_token".equals(cookie.getName())) {
+                    refreshToken = cookie.getValue();
+                    break;
+                }
+            }
+        }
+        
+        if (refreshToken == null) {
+            responseBody.put("message", "Refresh token not found");
+            responseBody.put("data", null);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(responseBody);
+        }
+        
+        TokenResponse tokens = authService.refreshToken(refreshToken);
+        responseBody.put("message", TOKEN_REFRESH_SUCCESS);
+        responseBody.put("data", tokens);
+        return ResponseEntity.ok(responseBody);
+    }
+
+    /**
+     * Get current user profile.
+     */
+    @Operation(summary = "Get current user profile",
+        description = "Retrieves profile information for the currently authenticated user")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Profile retrieved successfully",
             content = @Content(mediaType = "application/json",
-                schema = @Schema(implementation = RefreshTokenRequest.class))
-        )
-        @Valid @RequestBody RefreshTokenRequest request) {
-        TokenResponse tokens = authService.refreshToken(request.getRefreshToken());
+                schema = @Schema(implementation = UserProfileResponse.class))),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing token",
+            content = @Content)
+    })
+    @GetMapping("/me")
+    public ResponseEntity<?> getProfile() {
+        Long userId = AuthUtil.getCurrentUserId();
+        UserProfileResponse userProfile = userService.getProfile(userId);
+        
         Map<String, Object> response = new HashMap<>();
-        response.put("message", TOKEN_REFRESH_SUCCESS);
-        response.put("data", tokens);
+        response.put("message", PROFILE_VIEW_SUCCESS);
+        response.put("data", userProfile);
         return ResponseEntity.ok(response);
     }
 }

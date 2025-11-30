@@ -10,7 +10,7 @@ import lombok.Data;
 @Data
 public class UserResponse {
     private Long id;
-    private String username;
+    private String fullname;
     private String email;
     private String phone;
     private Integer streak;
@@ -26,7 +26,7 @@ public class UserResponse {
     public static UserResponse fromEntity(User user) {
         UserResponse userResponse = new UserResponse();
         userResponse.setId(user.getId());
-        userResponse.setUsername(user.getUsername());
+        userResponse.setFullname(user.getFullname());
         userResponse.setEmail(user.getEmail());
         userResponse.setPhone(user.getPhone());
         userResponse.setStreak(user.getStreak());

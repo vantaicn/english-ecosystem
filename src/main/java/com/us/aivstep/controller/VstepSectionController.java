@@ -44,7 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/vstep-sections")
 @RequiredArgsConstructor
 @Tag(name = "VSTEP Sections", description = "APIs for managing VSTEP sections (standalone or within tests)")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "BearerAuth")
 public class VstepSectionController {
     
     private final VstepSectionService vstepSectionService;

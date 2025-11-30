@@ -53,7 +53,7 @@ class ForumServiceImplTest {
         // 🔹 Generate test entities using Instancio
         testUser = Instancio.of(User.class)
             .set(field(User::getId), 1L)
-            .set(field(User::getUsername), "testuser")
+            .set(field(User::getFullname), "testuser")
             .create();
 
         testPost = Instancio.of(Post.class)

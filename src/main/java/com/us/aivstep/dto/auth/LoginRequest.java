@@ -6,20 +6,20 @@ import lombok.AllArgsConstructor;
 
 @AllArgsConstructor
 public class LoginRequest {
-    @NotBlank(message = "Username cannot be empty")
-    @Size(min = 4, max = 20, message = "Username must be 4-20 characters")
-    private String username;
+    @NotBlank(message = "Email cannot be empty")
+    @Size(min = 4, max = 100, message = "Email must be 4-100 characters")
+    private String email;
 
     @NotBlank(message = "Password cannot be empty")
     @Size(min = 6, message = "Password must be at least 6 characters")
     private String password;
 
-    public String getUsername() {
-        return username;
+    public String getEmail() {
+        return email;
     }
 
-    public void setUsername(String username) {
-        this.username = username;
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public String getPassword() {

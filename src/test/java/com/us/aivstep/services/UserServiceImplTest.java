@@ -45,7 +45,7 @@ class UserServiceImplTest {
 
         testUser = Instancio.of(User.class)
             .set(field(User::getId), 1L)
-            .set(field(User::getUsername), "testuser")
+            .set(field(User::getFullname), "testuser")
             .set(field(User::getEmail), "test@example.com")
             .set(field(User::getPhone), "0123456789")
             .set(field(User::getAvatarUrl), "https://example.com/avatar.jpg")
@@ -67,7 +67,7 @@ class UserServiceImplTest {
         // Then
         assertNotNull(response);
         assertEquals(testUser.getId(), response.getId());
-        assertEquals(testUser.getUsername(), response.getUsername());
+        assertEquals(testUser.getFullname(), response.getFullname());
         assertEquals(testUser.getEmail(), response.getEmail());
         assertEquals(testUser.getPhone(), response.getPhone());
         assertEquals(testUser.getRole().toString(), response.getRole());

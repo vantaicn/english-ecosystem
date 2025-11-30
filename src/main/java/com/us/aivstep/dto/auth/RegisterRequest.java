@@ -8,9 +8,9 @@ import lombok.AllArgsConstructor;
 
 @AllArgsConstructor
 public class RegisterRequest {
-    @NotBlank(message = "Username cannot be empty")
-    @Size(min = 4, max = 20, message = "Username must be 4-20 characters")
-    private String username;
+    @NotBlank(message = "Fullname cannot be empty")
+    @Size(min = 2, max = 100, message = "Fullname must be 2-100 characters")
+    private String fullname;
 
     @NotBlank(message = "Email cannot be empty")
     @Email(message = "Invalid email format")
@@ -27,12 +27,12 @@ public class RegisterRequest {
     )
     private String phone;
 
-    public String getUsername() {
-        return username;
+    public String getFullname() {
+        return fullname;
     }
 
-    public void setUsername(String username) {
-        this.username = username;
+    public void setFullname(String fullname) {
+        this.fullname = fullname;
     }
 
     public String getEmail() {

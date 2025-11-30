@@ -40,21 +40,21 @@ public class NotificationHandshakeInterceptor implements HandshakeInterceptor {
                 String token = extractToken(httpRequest);
 
                 if (token != null && !token.isEmpty()) {
-                    // Parse JWT token to get username
+                    // Parse JWT token to get email
                     Claims claims = jwtUtil.parseToken(token);
-                    String username = claims.getSubject();
+                    String email = claims.getSubject();
 
-                    // Get userId from username
-                    Long userId = userRepository.findByUsername(username)
+                    // Get userId from email
+                    Long userId = userRepository.findByEmail(email)
                         .map(user -> user.getId())
                         .orElse(null);
 
                     if (userId != null) {
                         attributes.put("userId", userId);
-                        logger.info("WebSocket handshake for user: {} (username: {})", userId, username);
+                        logger.info("WebSocket handshake for user: {} (email: {})", userId, email);
                         return true;
                     } else {
-                        logger.warn("WebSocket handshake failed: user not found for username: {}", username);
+                        logger.warn("WebSocket handshake failed: user not found for email: {}", email);
                         return false;
                     }
                 } else {

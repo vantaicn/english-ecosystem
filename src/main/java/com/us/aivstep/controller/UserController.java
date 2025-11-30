@@ -1,12 +1,10 @@
 package com.us.aivstep.controller;
 
 import static com.us.aivstep.constant.Message.ERROR_RETRIEVING_USERS;
-import static com.us.aivstep.constant.Message.PROFILE_VIEW_SUCCESS;
 import static com.us.aivstep.constant.Message.USER_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.USER_LIST_SUCCESS;
 import static com.us.aivstep.constant.Message.USER_STATUS_UPDATE_SUCCESS;
 
-import com.us.aivstep.configs.AuthUtil;
 import com.us.aivstep.dto.user.UpdateUserStatusRequest;
 import com.us.aivstep.dto.user.UserListResponse;
 import com.us.aivstep.dto.user.UserProfileResponse;
@@ -45,30 +43,6 @@ public class UserController {
 
     public UserController(UserService userService) {
         this.userService = userService;
-    }
-
-    /**
-     * Retrieves user profile by ID.
-     */
-    @Operation(summary = "Get user profile",
-        description = "Retrieves user profile information by user ID")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Profile retrieved successfully",
-            content = @Content(mediaType = "application/json",
-                schema = @Schema(implementation = UserProfileResponse.class))),
-        @ApiResponse(responseCode = "404", description = "User not found",
-            content = @Content)
-    })
-    @GetMapping("/profile")
-    public ResponseEntity<?> getProfile() {
-        // Get userId from token
-        Long userId = AuthUtil.getCurrentUserId();
-
-        UserProfileResponse userProfile = userService.getProfile(userId);
-        Map<String, Object> response = new HashMap<>();
-        response.put("message", PROFILE_VIEW_SUCCESS);
-        response.put("data", userProfile);
-        return ResponseEntity.ok(response);
     }
 
     /**

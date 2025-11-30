@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/flyer-sections")
 @RequiredArgsConstructor
 @Tag(name = "Flyer Sections", description = "APIs for managing Flyer sections")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "BearerAuth")
 public class FlyerSectionController {
     
     private final FlyerSectionService flyerSectionService;

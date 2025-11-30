@@ -40,7 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/vstep-practice")
 @RequiredArgsConstructor
 @Tag(name = "VSTEP Practice", description = "APIs for VSTEP practice sessions and exercises")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "BearerAuth")
 public class VstepPracticeController {
 
     private final VstepPracticeService vstepPracticeService;
@@ -253,10 +253,10 @@ public class VstepPracticeController {
         String token = request.getHeader("Authorization");
         if (token != null && token.startsWith("Bearer ")) {
             token = token.substring(7);
-            String username = jwtUtil.extractUsername(token);
+            String email = jwtUtil.extractUsername(token);
             
-            // Get user ID from database using username
-            User user = userRepository.findByUsername(username)
+            // Get user ID from database using email
+            User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
             
             return user.getId();

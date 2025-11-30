@@ -5,7 +5,7 @@ public class Message {
     public static final String REGISTER_SUCCESS = "register.success";
     public static final String LOGIN_SUCCESS = "login.success";
     public static final String TOKEN_REFRESH_SUCCESS = "token.refresh.success";
-    public static final String USERNAME_ALREADY_EXISTS = "username.already.exists";
+    public static final String FULLNAME_ALREADY_EXISTS = "fullname.already.exists";
     public static final String EMAIL_ALREADY_EXISTS = "email.already.exists";
     public static final String INVALID_CREDENTIALS = "invalid.credentials";
     public static final String INVALID_REFRESH_TOKEN = "invalid.refresh.token";

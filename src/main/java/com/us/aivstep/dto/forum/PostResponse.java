@@ -49,14 +49,14 @@ public class PostResponse {
     @Data
     public static class AuthorInfo {
         private Long id;
-        private String username;
+        private String fullname;
         private String email;
         private String avatarUrl;
         
         public static AuthorInfo fromUser(User user) {
             AuthorInfo authorInfo = new AuthorInfo();
             authorInfo.setId(user.getId());
-            authorInfo.setUsername(user.getUsername());
+            authorInfo.setFullname(user.getFullname());
             authorInfo.setEmail(user.getEmail());
             authorInfo.setAvatarUrl(user.getAvatarUrl());
             return authorInfo;

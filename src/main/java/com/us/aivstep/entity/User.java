@@ -29,10 +29,10 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;  // PK
 
-    @Column(unique = true, nullable = false)
-    private String username;
+    @Column(nullable = false)
+    private String fullname;
 
-    @Column(unique = true)
+    @Column(unique = true, nullable = false)
     private String email;
 
     @Column(name = "password_hash", nullable = false)
@@ -79,7 +79,7 @@ public class User {
     }
 
     public static class UserBuilder {
-        private String username;
+        private String fullname;
         private String email;
         private String password;
         private String phone;
@@ -94,8 +94,8 @@ public class User {
         private EStatus status;
         private String avatarUrl;
 
-        public UserBuilder username(String username) {
-            this.username = username;
+        public UserBuilder fullname(String fullname) {
+            this.fullname = fullname;
             return this;
         }
 
@@ -166,7 +166,7 @@ public class User {
 
         public User build() {
             User user = new User();
-            user.setUsername(username);
+            user.setFullname(fullname);
             user.setEmail(email);
             user.setPassword(password);
             user.setPhone(phone);

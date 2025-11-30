@@ -2,12 +2,15 @@ package com.us.aivstep.services;
 
 import com.us.aivstep.configs.JwtUtil;
 import com.us.aivstep.dto.auth.LoginRequest;
+import com.us.aivstep.dto.auth.LoginResponse;
 import com.us.aivstep.dto.auth.RegisterRequest;
 import com.us.aivstep.dto.auth.TokenResponse;
 import com.us.aivstep.dto.auth.UserResponse;
+import com.us.aivstep.dto.user.UserProfileResponse;
 import com.us.aivstep.entity.User;
 import com.us.aivstep.enums.user.ERole;
 import com.us.aivstep.repository.UserRepository;
+import com.us.aivstep.service.UserService;
 import com.us.aivstep.service.impl.AuthServiceImpl;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
@@ -37,6 +40,9 @@ class AuthServiceImplTest {
     @Mock
     private JwtUtil jwtUtil;
 
+    @Mock
+    private UserService userService;
+
     @InjectMocks
     private AuthServiceImpl authService;
 
@@ -47,13 +53,13 @@ class AuthServiceImplTest {
 
     @Test
     void testRegister_UsernameAlreadyExists_ThenThrowException() {
-        RegisterRequest req = new RegisterRequest("existingUser", "email@example.com", "password", "1234567890");
-        when(userRepo.findByUsername(req.getUsername())).thenReturn(Optional.of(new User()));
+        RegisterRequest req = new RegisterRequest("Existing User", "email@example.com", "password", "1234567890");
+        when(userRepo.findByFullname(req.getFullname())).thenReturn(Optional.of(new User()));
 
         ResponseStatusException exception =
             assertThrows(ResponseStatusException.class, () -> authService.register(req));
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
-        assertEquals(USERNAME_ALREADY_EXISTS, exception.getReason());
+        assertEquals(FULLNAME_ALREADY_EXISTS, exception.getReason());
     }
 
     @Test
@@ -69,8 +75,8 @@ class AuthServiceImplTest {
 
     @Test
     void testRegister_Success_ThenReturnUserResponse() {
-        RegisterRequest req = new RegisterRequest("newUser", "new@example.com", "password", "1234567890");
-        when(userRepo.findByUsername(req.getUsername())).thenReturn(Optional.empty());
+        RegisterRequest req = new RegisterRequest("New User", "new@example.com", "password", "1234567890");
+        when(userRepo.findByFullname(req.getFullname())).thenReturn(Optional.empty());
         when(userRepo.findByEmail(req.getEmail())).thenReturn(Optional.empty());
         when(encoder.encode(req.getPassword())).thenReturn("encodedPassword");
         when(userRepo.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -78,19 +84,20 @@ class AuthServiceImplTest {
         UserResponse response = authService.register(req);
 
         assertNotNull(response);
-        assertEquals(req.getUsername(), response.getUsername());
+        assertEquals(req.getFullname(), response.getFullname());
         verify(userRepo, times(1)).save(any(User.class));
     }
 
     @Test
     void testLogin_InvalidCredentials_ThenThrowException() {
-        LoginRequest req = new LoginRequest("user", "wrongPassword");
+        LoginRequest req = new LoginRequest("user@example.com", "wrongPassword");
         User user = User.builder()
-            .username("user")
+            .fullname("Test User")
+            .email("user@example.com")
             .password("encodedPassword")
             .role(ERole.USER)
             .build();
-        when(userRepo.findByUsername(req.getUsername())).thenReturn(Optional.of(user));
+        when(userRepo.findByEmail(req.getEmail())).thenReturn(Optional.of(user));
         when(encoder.matches(req.getPassword(), user.getPassword())).thenReturn(false);
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class, () -> authService.login(req));
@@ -100,22 +107,31 @@ class AuthServiceImplTest {
 
     @Test
     void testLogin_Success_ThenReturnTokenResponse() {
-        LoginRequest req = new LoginRequest("user", "password");
+        LoginRequest req = new LoginRequest("user@example.com", "password");
         User user = User.builder()
-            .username("user")
+            .fullname("Test User")
+            .email("user@example.com")
             .password("encodedPassword")
             .role(ERole.USER)
             .build();
-        when(userRepo.findByUsername(req.getUsername())).thenReturn(Optional.of(user));
+        UserProfileResponse userProfile = new UserProfileResponse();
+        userProfile.setId(1L);
+        userProfile.setFullname("Test User");
+        userProfile.setEmail("user@example.com");
+        
+        when(userRepo.findByEmail(req.getEmail())).thenReturn(Optional.of(user));
         when(encoder.matches(req.getPassword(), user.getPassword())).thenReturn(true);
         when(jwtUtil.generateAccessToken(anyString(), anyString())).thenReturn("accessToken");
         when(jwtUtil.generateRefreshToken(anyString(), anyString())).thenReturn("refreshToken");
+        when(userService.getProfile(user.getId())).thenReturn(userProfile);
 
-        TokenResponse response = authService.login(req);
+        LoginResponse response = authService.login(req);
 
         assertNotNull(response);
         assertEquals("accessToken", response.getAccessToken());
         assertEquals("refreshToken", response.getRefreshToken());
+        assertNotNull(response.getUser());
+        assertEquals("Test User", response.getUser().getFullname());
         verify(userRepo, times(1)).save(user);
     }
 
@@ -133,15 +149,13 @@ class AuthServiceImplTest {
     void testRefreshToken_Success_ThenReturnTokenResponse() {
         Claims claims = mock(Claims.class);
         when(jwtUtil.parseToken("validToken")).thenReturn(claims);
-        when(claims.getSubject()).thenReturn("user");
+        when(claims.getSubject()).thenReturn("user@example.com");
         when(claims.get("role", String.class)).thenReturn("USER");
         when(jwtUtil.generateAccessToken(anyString(), anyString())).thenReturn("newAccessToken");
-        when(jwtUtil.generateRefreshToken(anyString(), anyString())).thenReturn("newRefreshToken");
 
         TokenResponse response = authService.refreshToken("validToken");
 
         assertNotNull(response);
         assertEquals("newAccessToken", response.getAccessToken());
-        assertEquals("newRefreshToken", response.getRefreshToken());
     }
 }

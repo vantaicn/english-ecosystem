@@ -15,8 +15,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class UpdateProfileRequest {
     
-    @Size(max = 50, message = "Username must not exceed 50 characters")
-    private String username;
+    @Size(max = 100, message = "Fullname must not exceed 100 characters")
+    private String fullname;
 
     @Email(message = "Invalid email format")
     @Size(max = 100, message = "Email must not exceed 100 characters")
