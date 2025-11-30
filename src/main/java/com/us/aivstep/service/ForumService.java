@@ -13,7 +13,9 @@ import com.us.aivstep.dto.forum.PostResponse;
 import com.us.aivstep.dto.forum.TopicListResponse;
 import com.us.aivstep.dto.forum.TopicResponse;
 import com.us.aivstep.dto.forum.UpdateCommentRequest;
+import com.us.aivstep.enums.forum.CommentStatus;
 import com.us.aivstep.enums.forum.InteractionType;
+import com.us.aivstep.enums.forum.PostStatus;
 import com.us.aivstep.enums.forum.TopicType;
 
 /**
@@ -133,4 +135,22 @@ public interface ForumService {
      * @return PostFilterResponse with filtered posts
      */
     PostFilterResponse filterPosts(PostFilterRequest request);
+    
+    /**
+     * Updates post status (Admin only).
+     *
+     * @param postId the post ID
+     * @param status the new status
+     * @return PostResponse with updated post information
+     */
+    PostResponse updatePostStatus(Long postId, PostStatus status);
+    
+    /**
+     * Updates comment status (Admin only).
+     *
+     * @param commentId the comment ID
+     * @param status the new status
+     * @return CommentResponse with updated comment information
+     */
+    CommentResponse updateCommentStatus(Long commentId, CommentStatus status);
 }

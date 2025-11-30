@@ -51,12 +51,14 @@ public class Message {
     public static final String POST_CREATE_SUCCESS = "post.create.success";
     public static final String POST_DETAIL_SUCCESS = "post.detail.success";
     public static final String POST_NOT_FOUND = "post.not.found";
+    public static final String POST_STATUS_UPDATE_SUCCESS = "post.status.update.success";
     public static final String TOPIC_NOT_FOUND = "topic.not.found";
     public static final String SLUG_ALREADY_EXISTS = "slug.already.exists";
     
     // Comment messages
     public static final String COMMENT_CREATE_SUCCESS = "comment.create.success";
     public static final String COMMENT_UPDATE_SUCCESS = "comment.update.success";
+    public static final String COMMENT_STATUS_UPDATE_SUCCESS = "comment.status.update.success";
     public static final String COMMENT_DETAIL_SUCCESS = "comment.detail.success";
     public static final String COMMENT_LIST_SUCCESS = "comment.list.success";
     public static final String COMMENT_NOT_FOUND = "comment.not.found";
@@ -69,6 +71,10 @@ public class Message {
     
     // Topic messages
     public static final String TOPIC_LIST_SUCCESS = "topic.list.success";
+    public static final String TOPIC_CREATE_SUCCESS = "topic.create.success";
+    public static final String TOPIC_UPDATE_SUCCESS = "topic.update.success";
+    public static final String TOPIC_DELETE_SUCCESS = "topic.delete.success";
+    public static final String TOPIC_ALREADY_EXISTS = "topic.already.exists";
     
     // Post filter messages
     public static final String POST_FILTER_SUCCESS = "post.filter.success";
