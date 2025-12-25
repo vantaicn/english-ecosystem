@@ -24,17 +24,19 @@ public interface VstepTestService {
      * Get paginated list of VSTEP tests.
      *
      * @param pageable pagination information
+     * @param userId the current user ID
      * @return VstepTestListResponse with paginated tests
      */
-    VstepTestListResponse getAllVstepTests(Pageable pageable);
+    VstepTestListResponse getAllVstepTests(Pageable pageable, Long userId);
     
     /**
      * Get VSTEP test detail by ID.
      *
      * @param testId the test ID
+     * @param userId the current user ID
      * @return VstepTestDetailResponse with test details and sections
      */
-    VstepTestDetailResponse getVstepTestById(Long testId);
+    VstepTestDetailResponse getVstepTestById(Long testId, Long userId);
     
     /**
      * Get VSTEP test full details (with all questions).

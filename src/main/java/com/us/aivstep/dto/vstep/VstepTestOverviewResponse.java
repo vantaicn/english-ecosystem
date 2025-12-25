@@ -28,4 +28,7 @@ public class VstepTestOverviewResponse {
     
     @JsonProperty("sections_count")
     private Integer sectionsCount;
+    
+    @JsonProperty("has_attempted")
+    private Boolean hasAttempted;
 }

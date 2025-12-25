@@ -3,6 +3,7 @@ package com.us.aivstep.repository;
 import com.us.aivstep.entity.FullVstepTestHistory;
 import com.us.aivstep.enums.vstep.ETestStatus;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -42,7 +43,22 @@ public interface FullVstepTestHistoryRepository extends JpaRepository<FullVstepT
     long countByUserId(Long userId);
     
     /**
-     * Count completed attempts for a user.
+     * Find all test histories for a specific user and test.
      */
-    long countByUserIdAndStatus(Long userId, ETestStatus status);
+    List<FullVstepTestHistory> findByUserIdAndTestId(Long userId, Long testId);
+    
+    /**
+     * Find all COMPLETED test histories for a specific user and test.
+     */
+    List<FullVstepTestHistory> findByUserIdAndTestIdAndStatus(Long userId, Long testId, ETestStatus status);
+    
+    /**
+     * Check if user has attempted a specific test.
+     */
+    boolean existsByUserIdAndTestId(Long userId, Long testId);
+    
+    /**
+     * Check if user has COMPLETED a specific test.
+     */
+    boolean existsByUserIdAndTestIdAndStatus(Long userId, Long testId, ETestStatus status);
 }

@@ -6,6 +6,7 @@ import static com.us.aivstep.constant.Message.TEST_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.TEST_LIST_SUCCESS;
 import static com.us.aivstep.constant.Message.TEST_UPDATE_SUCCESS;
 
+import com.us.aivstep.configs.AuthUtil;
 import com.us.aivstep.dto.vstep.CreateVstepTestRequest;
 import com.us.aivstep.dto.vstep.CreateVstepTestResponse;
 import com.us.aivstep.dto.vstep.UpdateVstepTestRequest;
@@ -82,12 +83,15 @@ public class VstepTestController {
      * Get paginated list of VSTEP tests.
      */
     @Operation(summary = "Get all VSTEP tests",
-        description = "Retrieves a paginated list of all VSTEP tests")
+        description = "Retrieves a paginated list of all VSTEP tests (requires authentication)")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Tests retrieved successfully",
             content = @Content(mediaType = "application/json",
-                schema = @Schema(implementation = VstepTestListResponse.class)))
+                schema = @Schema(implementation = VstepTestListResponse.class))),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - Authentication required",
+            content = @Content)
     })
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<?> getAllVstepTests(
         @Parameter(description = "Page number (1-based)", example = "1")
@@ -97,7 +101,8 @@ public class VstepTestController {
 
         Map<String, Object> response = new HashMap<>();
         Pageable pageable = PageRequest.of(page - 1, size);
-        VstepTestListResponse testList = vstepTestService.getAllVstepTests(pageable);
+        Long userId = AuthUtil.getCurrentUserId();
+        VstepTestListResponse testList = vstepTestService.getAllVstepTests(pageable, userId);
         
         response.put("message", TEST_LIST_SUCCESS);
         response.put("data", testList);
@@ -107,22 +112,25 @@ public class VstepTestController {
     /**
      * Get VSTEP test detail by ID (overview with sections).
      */
-    @Operation(summary = "Get VSTEP test detail",
-        description = "Retrieves VSTEP test with general information and sections list")
+    @Operation(summary = "Get VSTEP test detail")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Test detail retrieved successfully",
-            content = @Content(mediaType = "application/json",
+                content = @Content(mediaType = "application/json",
                 schema = @Schema(implementation = VstepTestDetailResponse.class))),
         @ApiResponse(responseCode = "404", description = "Test not found",
-            content = @Content)
+                content = @Content),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - Authentication required",
+                content = @Content)
     })
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<?> getVstepTestById(
         @Parameter(description = "Test ID", required = true)
         @PathVariable Long id) {
 
         Map<String, Object> response = new HashMap<>();
-        VstepTestDetailResponse testDetail = vstepTestService.getVstepTestById(id);
+        Long userId = AuthUtil.getCurrentUserId();
+        VstepTestDetailResponse testDetail = vstepTestService.getVstepTestById(id, userId);
         
         response.put("message", TEST_DETAIL_SUCCESS);
         response.put("data", testDetail);

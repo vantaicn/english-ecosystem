@@ -34,4 +34,8 @@ public class VstepTestDetailResponse {
     @JsonProperty("sections_detail")
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<VstepSectionDetailResponse> sectionsDetail;
+    
+    @JsonProperty("user_histories")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<TestHistorySummary> userHistories;
 }

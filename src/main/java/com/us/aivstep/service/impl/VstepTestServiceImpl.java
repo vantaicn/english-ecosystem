@@ -1,9 +1,9 @@
 package com.us.aivstep.service.impl;
 
-import static com.us.aivstep.constant.Message.TEST_NOT_FOUND;
 
 import com.us.aivstep.dto.vstep.CreateVstepTestRequest;
 import com.us.aivstep.dto.vstep.CreateVstepTestResponse;
+import com.us.aivstep.dto.vstep.TestHistorySummary;
 import com.us.aivstep.dto.vstep.UpdateVstepTestRequest;
 import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
 import com.us.aivstep.dto.vstep.VstepSectionRequest;
@@ -11,9 +11,12 @@ import com.us.aivstep.dto.vstep.VstepSectionSummary;
 import com.us.aivstep.dto.vstep.VstepTestDetailResponse;
 import com.us.aivstep.dto.vstep.VstepTestListResponse;
 import com.us.aivstep.dto.vstep.VstepTestOverviewResponse;
+import com.us.aivstep.entity.FullVstepTestHistory;
 import com.us.aivstep.entity.Test;
 import com.us.aivstep.entity.VstepSection;
 import com.us.aivstep.enums.vstep.ETestLabel;
+import com.us.aivstep.enums.vstep.ETestStatus;
+import com.us.aivstep.repository.FullVstepTestHistoryRepository;
 import com.us.aivstep.repository.MultipleChoiceQuestionRepository;
 import com.us.aivstep.repository.TestRepository;
 import com.us.aivstep.repository.VstepListeningPartRepository;
@@ -46,6 +49,7 @@ public class VstepTestServiceImpl implements VstepTestService {
     private final VstepWritingPartRepository writingPartRepository;
     private final VstepSpeakingPartRepository speakingPartRepository;
     private final MultipleChoiceQuestionRepository questionRepository;
+    private final FullVstepTestHistoryRepository fullVstepTestHistoryRepository;
 
     @Autowired
     public VstepTestServiceImpl(TestRepository testRepository,
@@ -54,7 +58,8 @@ public class VstepTestServiceImpl implements VstepTestService {
                                 VstepReadingPartRepository readingPartRepository,
                                 VstepWritingPartRepository writingPartRepository,
                                 VstepSpeakingPartRepository speakingPartRepository,
-                                MultipleChoiceQuestionRepository questionRepository) {
+                                MultipleChoiceQuestionRepository questionRepository,
+                                FullVstepTestHistoryRepository fullVstepTestHistoryRepository) {
         this.testRepository = testRepository;
         this.vstepSectionRepository = vstepSectionRepository;
         this.listeningPartRepository = listeningPartRepository;
@@ -62,6 +67,7 @@ public class VstepTestServiceImpl implements VstepTestService {
         this.writingPartRepository = writingPartRepository;
         this.speakingPartRepository = speakingPartRepository;
         this.questionRepository = questionRepository;
+        this.fullVstepTestHistoryRepository = fullVstepTestHistoryRepository;
     }
 
     /**
@@ -107,18 +113,23 @@ public class VstepTestServiceImpl implements VstepTestService {
      */
     @Override
     @Transactional(readOnly = true)
-    public VstepTestListResponse getAllVstepTests(Pageable pageable) {
+    public VstepTestListResponse getAllVstepTests(Pageable pageable, Long userId) {
         Page<Test> testPage = testRepository.findByTestLabel(ETestLabel.VSTEP, pageable);
         
         List<VstepTestOverviewResponse> tests = testPage.getContent().stream()
             .map(test -> {
                 Long sectionsCount = vstepSectionRepository.countByTestId(test.getId());
+                // Check if user has COMPLETED this test
+                boolean hasAttempted = fullVstepTestHistoryRepository.existsByUserIdAndTestIdAndStatus(
+                    userId, test.getId(), ETestStatus.COMPLETED);
+                
                 return VstepTestOverviewResponse.builder()
                     .id(test.getId())
                     .name(test.getName())
                     .testLabel(test.getTestLabel())
                     .attemptCount(test.getAttemptCount())
                     .sectionsCount(sectionsCount.intValue())
+                    .hasAttempted(hasAttempted)
                     .build();
             })
             .collect(Collectors.toList());
@@ -137,13 +148,17 @@ public class VstepTestServiceImpl implements VstepTestService {
      */
     @Override
     @Transactional(readOnly = true)
-    public VstepTestDetailResponse getVstepTestById(Long testId) {
+    public VstepTestDetailResponse getVstepTestById(Long testId, Long userId) {
         Test test = testRepository.findById(testId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, TEST_NOT_FOUND));
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, 
+                "Test with ID " + testId + " not found"));
         
         // Verify it's a VSTEP test
         if (test.getTestLabel() != ETestLabel.VSTEP) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test is not a VSTEP test");
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, 
+                "Test with ID " + testId + " is not a VSTEP test (found: " + test.getTestLabel() + ")");
         }
 
         List<VstepSection> sections = vstepSectionRepository.findByTestId(testId);
@@ -171,6 +186,19 @@ public class VstepTestServiceImpl implements VstepTestService {
                     .build();
             })
             .collect(Collectors.toList());
+        
+        // Fetch user's COMPLETED test histories for this test
+        List<FullVstepTestHistory> histories = fullVstepTestHistoryRepository.findByUserIdAndTestIdAndStatus(
+            userId, testId, ETestStatus.COMPLETED);
+        List<TestHistorySummary> historySummaries = histories.stream()
+            .map(history -> TestHistorySummary.builder()
+                .id(history.getId())
+                .startTime(history.getStartTime())
+                .endTime(history.getEndTime())
+                .score(history.getScore())
+                .status(history.getStatus())
+                .build())
+            .collect(Collectors.toList());
 
         return VstepTestDetailResponse.builder()
             .id(test.getId())
@@ -178,6 +206,7 @@ public class VstepTestServiceImpl implements VstepTestService {
             .testLabel(test.getTestLabel())
             .attemptCount(test.getAttemptCount())
             .sections(sectionSummaries)
+            .userHistories(historySummaries)
             .build();
     }
 
@@ -188,11 +217,15 @@ public class VstepTestServiceImpl implements VstepTestService {
     @Transactional(readOnly = true)
     public VstepTestDetailResponse getVstepTestFull(Long testId) {
         Test test = testRepository.findById(testId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, TEST_NOT_FOUND));
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, 
+                "Test with ID " + testId + " not found"));
         
         // Verify it's a VSTEP test
         if (test.getTestLabel() != ETestLabel.VSTEP) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test is not a VSTEP test");
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, 
+                "Test with ID " + testId + " is not a VSTEP test (found: " + test.getTestLabel() + ")");
         }
 
         List<VstepSection> sections = vstepSectionRepository.findByTestId(testId);
@@ -221,11 +254,15 @@ public class VstepTestServiceImpl implements VstepTestService {
     @Transactional
     public VstepTestDetailResponse updateVstepTest(Long testId, UpdateVstepTestRequest request) {
         Test test = testRepository.findById(testId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, TEST_NOT_FOUND));
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, 
+                "Test with ID " + testId + " not found"));
         
         // Verify it's a VSTEP test
         if (test.getTestLabel() != ETestLabel.VSTEP) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test is not a VSTEP test");
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, 
+                "Test with ID " + testId + " is not a VSTEP test (found: " + test.getTestLabel() + ")");
         }
         
         // Update fields if provided
@@ -235,8 +272,8 @@ public class VstepTestServiceImpl implements VstepTestService {
         
         testRepository.save(test);
         
-        // Return updated test detail
-        return getVstepTestById(testId);
+        // Return updated test detail (pass null for userId since admin doesn't need history)
+        return getVstepTestById(testId, null);
     }
 
     /**
@@ -247,11 +284,15 @@ public class VstepTestServiceImpl implements VstepTestService {
     @Transactional
     public void deleteVstepTest(Long testId) {
         Test test = testRepository.findById(testId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, TEST_NOT_FOUND));
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, 
+                "Test with ID " + testId + " not found"));
         
         // Verify it's a VSTEP test
         if (test.getTestLabel() != ETestLabel.VSTEP) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test is not a VSTEP test");
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, 
+                "Test with ID " + testId + " is not a VSTEP test (found: " + test.getTestLabel() + ")");
         }
         
         // For now, do hard delete

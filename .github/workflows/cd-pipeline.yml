@@ -1,8 +1,11 @@
 name: CD - Build, Push and Deploy Backend
 
 on:
-  release:
-    types: [published]
+  # release:
+  #   types: [published]
+  push:
+    branches:
+      - main
 
 jobs:
   deploy:
