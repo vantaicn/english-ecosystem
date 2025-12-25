@@ -26,6 +26,10 @@ public class SubmitSectionPracticeRequest {
     @Valid
     private List<PartAnswerRequest> partAnswers;
     
+    /**
+     * Request for submitting answers for a single part.
+     * Supports both MCQ (Listening/Reading) and Free Text (Writing/Speaking).
+     */
     @Data
     @Builder
     @NoArgsConstructor
@@ -35,24 +39,21 @@ public class SubmitSectionPracticeRequest {
         @NotNull(message = "Part number is required")
         private Integer partNumber;
         
-        @NotEmpty(message = "Question answers are required")
-        @Valid
-        private List<QuestionAnswerRequest> questionAnswers;
-    }
-    
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class QuestionAnswerRequest {
-        
-        @NotNull(message = "Question ID is required")
-        private Long questionId;
+        @NotNull(message = "Part ID is required")
+        private Long partId;
         
         /**
-         * For multiple choice: A, B, C, D
-         * For free text (Writing/Speaking): the answer text.
+         * For Listening/Reading (Multiple Choice Questions).
+         * Format: {"1": "A", "2": "B", "3": "C", ...}
+         * Key: Question number (as string)
+         * Value: User's answer (A, B, C, or D)
          */
-        private String answer;
+        private java.util.Map<String, String> mcqAnswers;
+        
+        /**
+         * For Writing/Speaking (Free Text).
+         * Contains the full text response from the user.
+         */
+        private String freeTextAnswer;
     }
 }

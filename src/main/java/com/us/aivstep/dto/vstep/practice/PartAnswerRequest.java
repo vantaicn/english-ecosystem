@@ -15,6 +15,8 @@ import lombok.NoArgsConstructor;
 @Builder
 public class PartAnswerRequest {
     
+    private Long partId;  // NEW - to identify which part
+    
     private Integer partNumber;
     
     private Map<Integer, String> answers;  // For multiple choice: questionNumber -> answer

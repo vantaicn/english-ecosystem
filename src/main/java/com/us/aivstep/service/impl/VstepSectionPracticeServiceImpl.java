@@ -3,6 +3,7 @@ package com.us.aivstep.service.impl;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.us.aivstep.dto.vstep.sectionpractice.SectionPracticeHistoryItem;
+import com.us.aivstep.dto.vstep.sectionpractice.SectionPracticeHistoryResponse;
 import com.us.aivstep.dto.vstep.sectionpractice.SectionPracticeResultResponse;
 import com.us.aivstep.dto.vstep.sectionpractice.StartSectionPracticeRequest;
 import com.us.aivstep.dto.vstep.sectionpractice.StartSectionPracticeResponse;
@@ -11,8 +12,12 @@ import com.us.aivstep.dto.vstep.sectionpractice.SubmitSectionPracticeResponse;
 import com.us.aivstep.entity.MultipleChoiceQuestion;
 import com.us.aivstep.entity.User;
 import com.us.aivstep.entity.UserVstepPartAnswer;
+import com.us.aivstep.entity.VstepListeningPart;
+import com.us.aivstep.entity.VstepReadingPart;
 import com.us.aivstep.entity.VstepSection;
 import com.us.aivstep.entity.VstepSectionHistory;
+import com.us.aivstep.entity.VstepSpeakingPart;
+import com.us.aivstep.entity.VstepWritingPart;
 import com.us.aivstep.enums.vstep.ETestStatus;
 import com.us.aivstep.enums.vstep.EVstepSkill;
 import com.us.aivstep.exception.ResourceNotFoundException;
@@ -92,30 +97,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             .build();
     }
 
-    @Override
-    public Object getPracticeContent(Long historyId, Integer partNumber) {
-        // Find history
-        VstepSectionHistory history = sectionHistoryRepository.findById(historyId)
-            .orElseThrow(() -> new ResourceNotFoundException("Practice session not found"));
-        
-        // Verify session is in progress
-        if (history.getStatus() != ETestStatus.IN_PROGRESS) {
-            throw new IllegalStateException("Practice session is not in progress");
-        }
-        
-        VstepSection section = history.getSection();
-        
-        // Build content response (simplified)
-        Map<String, Object> content = new HashMap<>();
-        content.put("historyId", historyId);
-        content.put("sectionId", section.getId());
-        content.put("sectionName", section.getName());
-        content.put("skill", section.getSkill());
-        content.put("parts", buildPartContent(section, partNumber));
-        
-        return content;
-    }
-
+    
     @Override
     @Transactional
     public SubmitSectionPracticeResponse submitPractice(
@@ -138,6 +120,9 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         VstepSection section = history.getSection();
         EVstepSkill skill = section.getSkill();
         
+        // Determine if this is MCQ or Free Text based on skill
+        boolean isMultipleChoice = (skill == EVstepSkill.L || skill == EVstepSkill.R);
+        
         // Process answers and calculate scores
         List<SubmitSectionPracticeResponse.PartResult> partResults = new ArrayList<>();
         boolean hasUnscored = false;
@@ -147,19 +132,29 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         for (SubmitSectionPracticeRequest.PartAnswerRequest partAnswer : request.getPartAnswers()) {
             SubmitSectionPracticeResponse.PartResult partResult;
             
-            // Check if this is multiple choice or free text
-            boolean isMultipleChoice = (skill == EVstepSkill.L || skill == EVstepSkill.R);
-            
+            // Validate request based on skill type
             if (isMultipleChoice) {
-                partResult = scoreMultipleChoicePart(
-                    history, partAnswer.getPartNumber(), partAnswer.getQuestionAnswers()
-                );
+                // For L/R: mcqAnswers is required
+                if (partAnswer.getMcqAnswers() == null || partAnswer.getMcqAnswers().isEmpty()) {
+                    throw new IllegalArgumentException(
+                        String.format("MCQ answers are required for %s (part %d)", 
+                            skill, partAnswer.getPartNumber()));
+                }
+                
+                partResult = scoreMultipleChoicePart(history, partAnswer);
                 totalScore += partResult.getScore();
                 scoredParts++;
+                
             } else {
-                partResult = saveFreeTextPart(
-                    history, partAnswer.getPartNumber(), partAnswer.getQuestionAnswers()
-                );
+                // For W/S: freeTextAnswer is required
+                if (partAnswer.getFreeTextAnswer() == null 
+                    || partAnswer.getFreeTextAnswer().trim().isEmpty()) {
+                    throw new IllegalArgumentException(
+                        String.format("Free text answer is required for %s (part %d)", 
+                            skill, partAnswer.getPartNumber()));
+                }
+                
+                partResult = saveFreeTextPart(history, partAnswer);
                 hasUnscored = true;
             }
             
@@ -177,6 +172,9 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         }
         
         sectionHistoryRepository.save(history);
+        
+        log.info("Submitted practice session {} for user {}, skill: {}, scored parts: {}/{}", 
+            historyId, userId, skill, scoredParts, partResults.size());
         
         return SubmitSectionPracticeResponse.builder()
             .historyId(history.getId())
@@ -205,7 +203,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         
         // Get user's answers
         List<UserVstepPartAnswer> userAnswers = partAnswerRepository
-            .findByPartHistoryId(historyId);
+            .findBySectionHistoryId(historyId);
         
         // Build parts with questions, answers, and reviews
         List<SectionPracticeResultResponse.PartResult> partResults = new ArrayList<>();
@@ -265,7 +263,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
     }
 
     @Override
-    public List<SectionPracticeHistoryItem> getPracticeHistory(
+    public SectionPracticeHistoryResponse getPracticeHistory(
             Long userId, Long sectionId, int page, int size) {
         
         Pageable pageable = PageRequest.of(page, size);
@@ -279,130 +277,257 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                 .findByUserIdOrderByStartTimeDesc(userId, pageable);
         }
         
-        return historyPage.stream()
+        List<SectionPracticeHistoryItem> items = historyPage.stream()
             .map(this::mapToHistoryItem)
             .collect(Collectors.toList());
+        
+        return SectionPracticeHistoryResponse.builder()
+            .items(items)
+            .currentPage(page)
+            .pageSize(size)
+            .totalItems(historyPage.getTotalElements())
+            .totalPages(historyPage.getTotalPages())
+            .build();
     }
 
-    // Helper methods
+    // ========================================================================
+    // Helper Methods
+    // ========================================================================
     
+    /**
+     * Build part summaries based on section skill type.
+     */
     private List<StartSectionPracticeResponse.PartSummary> buildPartSummaries(
             VstepSection section, List<Integer> partNumbers) {
         
         List<StartSectionPracticeResponse.PartSummary> summaries = new ArrayList<>();
-        List<?> parts = section.getParts();
+        EVstepSkill skill = section.getSkill();
         
-        for (int i = 0; i < parts.size(); i++) {
-            int partNum = i + 1;
-            
-            // Filter by part numbers if specified
-            if (partNumbers != null && !partNumbers.isEmpty() 
-                && !partNumbers.contains(partNum)) {
-                continue;
+        switch (skill) {
+            case L -> {
+                List<VstepListeningPart> parts = section.getListeningParts();
+                for (int i = 0; i < parts.size(); i++) {
+                    int partNum = i + 1;
+                    if (shouldIncludePart(partNum, partNumbers)) {
+                        summaries.add(buildListeningPartSummary(parts.get(i), partNum));
+                    }
+                }
             }
-            
-            Object part = parts.get(i);
-            int questionCount = getQuestionCount(part);
-            
-            summaries.add(StartSectionPracticeResponse.PartSummary.builder()
-                .partNumber(partNum)
-                .questionCount(questionCount)
-                .build());
+            case R -> {
+                List<VstepReadingPart> parts = section.getReadingParts();
+                for (int i = 0; i < parts.size(); i++) {
+                    int partNum = i + 1;
+                    if (shouldIncludePart(partNum, partNumbers)) {
+                        summaries.add(buildReadingPartSummary(parts.get(i), partNum));
+                    }
+                }
+            }
+            case W -> {
+                List<VstepWritingPart> parts = section.getWritingParts();
+                for (int i = 0; i < parts.size(); i++) {
+                    int partNum = i + 1;
+                    if (shouldIncludePart(partNum, partNumbers)) {
+                        summaries.add(buildWritingPartSummary(parts.get(i), partNum));
+                    }
+                }
+            }
+            case S -> {
+                List<VstepSpeakingPart> parts = section.getSpeakingParts();
+                for (int i = 0; i < parts.size(); i++) {
+                    int partNum = i + 1;
+                    if (shouldIncludePart(partNum, partNumbers)) {
+                        summaries.add(buildSpeakingPartSummary(parts.get(i), partNum));
+                    }
+                }
+            }
+            default -> throw new IllegalArgumentException("Unsupported skill type: " + skill);
         }
         
         return summaries;
     }
     
-    private Map<String, Object> buildPartContent(VstepSection section, Integer partNumber) {
-        Map<String, Object> content = new HashMap<>();
-        
-        // TODO: Implement full content retrieval with questions
-        content.put("message", "Part content will include questions and materials");
-        
-        return content;
+    /**
+     * Check if a part should be included based on filter.
+     */
+    private boolean shouldIncludePart(int partNumber, List<Integer> partNumbers) {
+        return partNumbers == null || partNumbers.isEmpty() || partNumbers.contains(partNumber);
     }
     
-    private int getQuestionCount(Object part) {
-        // Use reflection or instanceof to get question count
-        // For now, return a placeholder
-        return 10; // TODO: Implement actual question counting
+    /**
+     * Build summary for a Listening part with questions.
+     */
+    private StartSectionPracticeResponse.PartSummary buildListeningPartSummary(
+            VstepListeningPart part, int partNumber) {
+        
+        // Fetch questions for this listening part
+        List<MultipleChoiceQuestion> questions = mcqRepository.findByListeningPartId(part.getId());
+        
+        return StartSectionPracticeResponse.PartSummary.builder()
+            .partNumber(partNumber)
+            .partId(part.getId())
+            .questionCount(questions.size())
+            .audioUrl(part.getAudioUrl())
+            .questions(mapToQuestionDetails(questions))
+            .build();
+    }
+    
+    /**
+     * Build summary for a Reading part with questions.
+     */
+    private StartSectionPracticeResponse.PartSummary buildReadingPartSummary(
+            VstepReadingPart part, int partNumber) {
+        
+        // Fetch questions for this reading part
+        List<MultipleChoiceQuestion> questions = mcqRepository.findByReadingPartId(part.getId());
+        
+        return StartSectionPracticeResponse.PartSummary.builder()
+            .partNumber(partNumber)
+            .partId(part.getId())
+            .questionCount(questions.size())
+            .passage(part.getPassage())
+            .questions(mapToQuestionDetails(questions))
+            .build();
+    }
+    
+    /**
+     * Build summary for a Writing part (no questions, just task description).
+     */
+    private StartSectionPracticeResponse.PartSummary buildWritingPartSummary(
+            VstepWritingPart part, int partNumber) {
+        
+        return StartSectionPracticeResponse.PartSummary.builder()
+            .partNumber(partNumber)
+            .partId(part.getId())
+            .questionCount(1)  // Writing tasks are typically 1 per part
+            .taskDescription(part.getDescription())  // ✅ Fixed: description not taskDescription
+            .build();
+    }
+    
+    /**
+     * Build summary for a Speaking part (no questions, just task description).
+     */
+    private StartSectionPracticeResponse.PartSummary buildSpeakingPartSummary(
+            VstepSpeakingPart part, int partNumber) {
+        
+        return StartSectionPracticeResponse.PartSummary.builder()
+            .partNumber(partNumber)
+            .partId(part.getId())
+            .questionCount(1)  // Speaking tasks are typically 1 per part
+            .taskDescription(part.getDescription())  // ✅ Fixed: description not taskDescription
+            .build();
+    }
+    
+    /**
+     * Map MCQ questions to QuestionDetail DTOs.
+     * IMPORTANT: Does NOT include correctAnswer for security.
+     */
+    private List<StartSectionPracticeResponse.QuestionDetail> mapToQuestionDetails(
+            List<MultipleChoiceQuestion> questions) {
+        
+        return questions.stream()
+            .map(q -> StartSectionPracticeResponse.QuestionDetail.builder()
+                .questionId(q.getId())
+                .questionNumber(q.getQuestionNumber())
+                .questionText(q.getQuestion())
+                .optionA(q.getOptionA())
+                .optionB(q.getOptionB())
+                .optionC(q.getOptionC())
+                .optionD(q.getOptionD())
+                // SECURITY: NO correctAnswer field
+                .build())
+            .collect(Collectors.toList());
     }
     
     private SubmitSectionPracticeResponse.PartResult scoreMultipleChoicePart(
-            VstepSectionHistory history, Integer partNumber,
-            List<SubmitSectionPracticeRequest.QuestionAnswerRequest> questionAnswers) {
+            VstepSectionHistory history, SubmitSectionPracticeRequest.PartAnswerRequest partAnswer) {
         
-        // Get question IDs
-        List<Long> questionIds = questionAnswers.stream()
-            .map(SubmitSectionPracticeRequest.QuestionAnswerRequest::getQuestionId)
-            .collect(Collectors.toList());
+        Map<String, String> userAnswers = partAnswer.getMcqAnswers();
+        EVstepSkill skill = history.getSection().getSkill();
         
-        // Fetch correct answers from database
-        List<MultipleChoiceQuestion> questions = mcqRepository.findAllById(questionIds);
-        Map<Long, String> correctAnswers = questions.stream()
+        // Fetch questions based on part_id and skill type
+        List<MultipleChoiceQuestion> questions;
+        if (skill == EVstepSkill.L) {
+            questions = mcqRepository.findByListeningPartId(partAnswer.getPartId());
+        } else if (skill == EVstepSkill.R) {
+            questions = mcqRepository.findByReadingPartId(partAnswer.getPartId());
+        } else {
+            throw new IllegalArgumentException("Invalid skill type for MCQ: " + skill);
+        }
+        
+        // Build correct answers map (questionNumber -> correctAnswer)
+        Map<String, String> correctAnswers = questions.stream()
             .collect(Collectors.toMap(
-                MultipleChoiceQuestion::getId,
+                q -> String.valueOf(q.getQuestionNumber()),
                 q -> q.getCorrectAnswer().name()
             ));
         
-        // Compare answers
+        // Compare user answers with correct answers
         int correctCount = 0;
-        for (SubmitSectionPracticeRequest.QuestionAnswerRequest qa : questionAnswers) {
-            String userAnswer = qa.getAnswer();
-            String correctAnswer = correctAnswers.get(qa.getQuestionId());
+        for (Map.Entry<String, String> entry : userAnswers.entrySet()) {
+            String questionNum = entry.getKey();
+            String userAnswer = entry.getValue();
+            String correctAnswer = correctAnswers.get(questionNum);
             
-            if (userAnswer != null && userAnswer.equalsIgnoreCase(correctAnswer)) {
+            if (userAnswer != null && correctAnswer != null 
+                && userAnswer.equalsIgnoreCase(correctAnswer)) {
                 correctCount++;
             }
         }
         
         // Calculate score (out of 10)
-        double score = (double) correctCount / questionAnswers.size() * 10.0;
+        double score = userAnswers.isEmpty() ? 0.0 
+            : (double) correctCount / userAnswers.size() * 10.0;
         
-        // Save answers
+        // Save answers with correct JSON format
         try {
-            UserVstepPartAnswer partAnswer = UserVstepPartAnswer.builder()
-                .partHistory(history)
-                .answer(objectMapper.writeValueAsString(questionAnswers))
+            UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
+                .sectionHistory(history)
+                .answer(objectMapper.writeValueAsString(userAnswers))  // Save as {"1": "A", "2": "B"}
                 .score(BigDecimal.valueOf(score).setScale(2, RoundingMode.HALF_UP))
-                .type(history.getSection().getSkill())
+                .type(skill)
+                .partId(partAnswer.getPartId())  // Set part_id
                 .build();
             
-            partAnswerRepository.save(partAnswer);
+            partAnswerRepository.save(partAnswerEntity);
         } catch (JsonProcessingException e) {
-            log.error("Error serializing answers", e);
+            log.error("Error serializing MCQ answers for partId: {}", partAnswer.getPartId(), e);
+            throw new RuntimeException("Failed to save answers", e);
         }
         
         return SubmitSectionPracticeResponse.PartResult.builder()
-            .partNumber(partNumber)
+            .partNumber(partAnswer.getPartNumber())
+            .partId(partAnswer.getPartId())
             .correctCount(correctCount)
-            .totalQuestions(questionAnswers.size())
+            .totalQuestions(userAnswers.size())
             .score(score)
             .scored(true)
             .build();
     }
-    
+
     private SubmitSectionPracticeResponse.PartResult saveFreeTextPart(
-            VstepSectionHistory history, Integer partNumber,
-            List<SubmitSectionPracticeRequest.QuestionAnswerRequest> questionAnswers) {
+            VstepSectionHistory history, SubmitSectionPracticeRequest.PartAnswerRequest partAnswer) {
         
-        // Save answers for later AI scoring
-        try {
-            UserVstepPartAnswer partAnswer = UserVstepPartAnswer.builder()
-                .partHistory(history)
-                .answer(objectMapper.writeValueAsString(questionAnswers))
-                .type(history.getSection().getSkill())
-                .build();
-            
-            partAnswerRepository.save(partAnswer);
-        } catch (JsonProcessingException e) {
-            log.error("Error serializing answers", e);
-        }
+        String answerText = partAnswer.getFreeTextAnswer();
+        EVstepSkill skill = history.getSection().getSkill();
+        
+        // Save answer as plain text for later AI scoring
+        UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
+            .sectionHistory(history)
+            .answer(answerText)  // Save as plain text
+            .type(skill)
+            .partId(partAnswer.getPartId())  // Set part_id
+            .build();
+        
+        partAnswerRepository.save(partAnswerEntity);
+        
+        log.info("Saved free text answer for skill: {}, partId: {}, will be scored by AI later", 
+            skill, partAnswer.getPartId());
         
         // Return result indicating scoring is pending
         return SubmitSectionPracticeResponse.PartResult.builder()
-            .partNumber(partNumber)
-            .totalQuestions(questionAnswers.size())
+            .partNumber(partAnswer.getPartNumber())
+            .partId(partAnswer.getPartId())
+            .totalQuestions(1)  // Free text is typically 1 question per part
             .scored(false)
             .build();
     }

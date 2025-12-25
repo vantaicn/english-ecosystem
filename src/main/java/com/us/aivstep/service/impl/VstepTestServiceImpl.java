@@ -4,9 +4,6 @@ import static com.us.aivstep.constant.Message.TEST_NOT_FOUND;
 
 import com.us.aivstep.dto.vstep.CreateVstepTestRequest;
 import com.us.aivstep.dto.vstep.CreateVstepTestResponse;
-import com.us.aivstep.dto.vstep.ListeningPartDetailResponse;
-import com.us.aivstep.dto.vstep.ReadingPartDetailResponse;
-import com.us.aivstep.dto.vstep.SpeakingPartDetailResponse;
 import com.us.aivstep.dto.vstep.UpdateVstepTestRequest;
 import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
 import com.us.aivstep.dto.vstep.VstepSectionRequest;
@@ -14,7 +11,6 @@ import com.us.aivstep.dto.vstep.VstepSectionSummary;
 import com.us.aivstep.dto.vstep.VstepTestDetailResponse;
 import com.us.aivstep.dto.vstep.VstepTestListResponse;
 import com.us.aivstep.dto.vstep.VstepTestOverviewResponse;
-import com.us.aivstep.dto.vstep.WritingPartDetailResponse;
 import com.us.aivstep.entity.Test;
 import com.us.aivstep.entity.VstepSection;
 import com.us.aivstep.enums.vstep.ETestLabel;
@@ -128,11 +124,11 @@ public class VstepTestServiceImpl implements VstepTestService {
             .collect(Collectors.toList());
 
         return VstepTestListResponse.builder()
-            .tests(tests)
-            .total((int) testPage.getTotalElements())
+            .items(tests)
+            .currentPage(testPage.getNumber())
+            .pageSize(testPage.getSize())
+            .totalItems(testPage.getTotalElements())
             .totalPages(testPage.getTotalPages())
-            .page(testPage.getNumber() + 1)
-            .size(testPage.getSize())
             .build();
     }
 
@@ -267,36 +263,75 @@ public class VstepTestServiceImpl implements VstepTestService {
      * Map VstepSection to full detail response with all parts.
      */
     private VstepSectionDetailResponse mapSectionToFullDetail(VstepSection section) {
-        // Fetch all parts
-        List<ListeningPartDetailResponse> listeningParts = listeningPartRepository
-                .findBySectionId(section.getId()).stream()
-                .map(ListeningPartDetailResponse::fromEntity)
-                .collect(Collectors.toList());
+        // Build unified parts list based on skill type
+        List<VstepSectionDetailResponse.PartDetail> parts = new ArrayList<>();
+        int totalQuestions = 0;
         
-        List<ReadingPartDetailResponse> readingParts = readingPartRepository
-                .findBySectionId(section.getId()).stream()
-                .map(ReadingPartDetailResponse::fromEntity)
-                .collect(Collectors.toList());
-        
-        List<WritingPartDetailResponse> writingParts = writingPartRepository
-                .findBySectionId(section.getId()).stream()
-                .map(WritingPartDetailResponse::fromEntity)
-                .collect(Collectors.toList());
-        
-        List<SpeakingPartDetailResponse> speakingParts = speakingPartRepository
-                .findBySectionId(section.getId()).stream()
-                .map(SpeakingPartDetailResponse::fromEntity)
-                .collect(Collectors.toList());
-        
-        int totalParts = listeningParts.size() + readingParts.size() 
-                + writingParts.size() + speakingParts.size();
-        
-        int totalQuestions = listeningParts.stream()
-                .mapToInt(ListeningPartDetailResponse::getQuestionCount)
-                .sum()
-                + readingParts.stream()
-                .mapToInt(ReadingPartDetailResponse::getQuestionCount)
-                .sum();
+        switch (section.getSkill()) {
+            case L -> {
+                var listeningParts = listeningPartRepository.findBySectionId(section.getId());
+                for (var part : listeningParts) {
+                    int questionCount = questionRepository.countByListeningPartId(part.getId()).intValue();
+                    parts.add(VstepSectionDetailResponse.PartDetail.builder()
+                        .id(part.getId())
+                        .sectionId(section.getId())
+                        .sectionSkill(section.getSkill().name())
+                        .partNumber(Integer.parseInt(part.getPartNumber()))
+                        .audio(part.getAudioUrl())
+                        .transcript(part.getTranscript())
+                        .questionCount(questionCount)
+                        .build());
+                    totalQuestions += questionCount;
+                }
+            }
+            case R -> {
+                var readingParts = readingPartRepository.findBySectionId(section.getId());
+                for (var part : readingParts) {
+                    int questionCount = questionRepository.countByReadingPartId(part.getId()).intValue();
+                    parts.add(VstepSectionDetailResponse.PartDetail.builder()
+                        .id(part.getId())
+                        .sectionId(section.getId())
+                        .sectionSkill(section.getSkill().name())
+                        .partNumber(Integer.parseInt(part.getPartNumber()))
+                        .topic(part.getTopic())
+                        .passage(part.getPassage())
+                        .questionCount(questionCount)
+                        .build());
+                    totalQuestions += questionCount;
+                }
+            }
+            case W -> {
+                var writingParts = writingPartRepository.findBySectionId(section.getId());
+                for (var part : writingParts) {
+                    parts.add(VstepSectionDetailResponse.PartDetail.builder()
+                        .id(part.getId())
+                        .sectionId(section.getId())
+                        .sectionSkill(section.getSkill().name())
+                        .partNumber(Integer.parseInt(part.getPartNumber()))
+                        .description(part.getDescription())
+                        .sample(part.getSample())
+                        .questionCount(1)  // Writing tasks count as 1
+                        .build());
+                }
+            }
+            case S -> {
+                var speakingParts = speakingPartRepository.findBySectionId(section.getId());
+                for (var part : speakingParts) {
+                    parts.add(VstepSectionDetailResponse.PartDetail.builder()
+                        .id(part.getId())
+                        .sectionId(section.getId())
+                        .sectionSkill(section.getSkill().name())
+                        .partNumber(Integer.parseInt(part.getPartNumber()))
+                        .name(part.getName())
+                        .description(part.getDescription())
+                        .questionCount(1)  // Speaking tasks count as 1
+                        .build());
+                }
+            }
+            default -> {
+                throw new IllegalArgumentException("Unsupported skill type: " + section.getSkill());
+            }
+        }
         
         return VstepSectionDetailResponse.builder()
                 .id(section.getId())
@@ -306,11 +341,8 @@ public class VstepTestServiceImpl implements VstepTestService {
                 .testId(section.getTest() != null ? section.getTest().getId() : null)
                 .testName(section.getTest() != null ? section.getTest().getName() : null)
                 .isStandalone(section.getTest() == null)
-                .listeningParts(listeningParts)
-                .readingParts(readingParts)
-                .writingParts(writingParts)
-                .speakingParts(speakingParts)
-                .totalParts(totalParts)
+                .parts(parts)  // Unified parts list
+                .totalParts(parts.size())
                 .totalQuestions(totalQuestions)
                 .build();
     }

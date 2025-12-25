@@ -129,30 +129,27 @@ public class VstepTestController {
         return ResponseEntity.ok(response);
     }
 
-    /**
-     * Get VSTEP test full details (with all questions).
-     */
-    @Operation(summary = "Get VSTEP test full details",
-        description = "Retrieves complete VSTEP test with all sections, parts, and questions")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Full test retrieved successfully",
-            content = @Content(mediaType = "application/json",
-                schema = @Schema(implementation = VstepTestDetailResponse.class))),
-        @ApiResponse(responseCode = "404", description = "Test not found",
-            content = @Content)
-    })
-    @GetMapping("/{id}/details")
-    public ResponseEntity<?> getVstepTestFull(
-        @Parameter(description = "Test ID", required = true)
-        @PathVariable Long id) {
+    // @Operation(summary = "Get VSTEP test full details",
+    //     description = "Retrieves complete VSTEP test with all sections, parts, and questions")
+    // @ApiResponses(value = {
+    //     @ApiResponse(responseCode = "200", description = "Full test retrieved successfully",
+    //         content = @Content(mediaType = "application/json",
+    //             schema = @Schema(implementation = VstepTestDetailResponse.class))),
+    //     @ApiResponse(responseCode = "404", description = "Test not found",
+    //         content = @Content)
+    // })
+    // @GetMapping("/{id}/details")
+    // public ResponseEntity<?> getVstepTestFull(
+    //     @Parameter(description = "Test ID", required = true)
+    //     @PathVariable Long id) {
 
-        Map<String, Object> response = new HashMap<>();
-        VstepTestDetailResponse testFull = vstepTestService.getVstepTestFull(id);
+    //     Map<String, Object> resposnse = new HashMap<>();
+    //     VstepTestDetailResponse testFull = vstepTestService.getVstepTestFull(id);
         
-        response.put("message", TEST_DETAIL_SUCCESS);
-        response.put("data", testFull);
-        return ResponseEntity.ok(response);
-    }
+    //     response.put("message", TEST_DETAIL_SUCCESS);
+    //     response.put("data", testFull);
+    //     return ResponseEntity.ok(response);
+    // }
 
     /**
      * Update VSTEP test basic information.

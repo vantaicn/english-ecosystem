@@ -1,5 +1,6 @@
 package com.us.aivstep.dto.vstep.practice;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -7,7 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Response DTO for practice history list.
+ * Response DTO for practice history list with flat pagination structure.
  */
 @Data
 @NoArgsConstructor
@@ -17,16 +18,16 @@ public class PracticeHistoryResponse {
     
     private List<PracticeHistoryItem> items;
     
-    private PaginationInfo pagination;
+    // Pagination fields at the same level as items
+    @JsonProperty("current_page")
+    private int currentPage;
     
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
-    public static class PaginationInfo {
-        private Integer currentPage;
-        private Integer pageSize;
-        private Long totalItems;
-        private Integer totalPages;
-    }
+    @JsonProperty("page_size")
+    private int pageSize;
+    
+    @JsonProperty("total_items")
+    private long totalItems;
+    
+    @JsonProperty("total_pages")
+    private int totalPages;
 }

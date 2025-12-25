@@ -1,12 +1,11 @@
 package com.us.aivstep.service;
 
-import com.us.aivstep.dto.vstep.sectionpractice.SectionPracticeHistoryItem;
+import com.us.aivstep.dto.vstep.sectionpractice.SectionPracticeHistoryResponse;
 import com.us.aivstep.dto.vstep.sectionpractice.SectionPracticeResultResponse;
 import com.us.aivstep.dto.vstep.sectionpractice.StartSectionPracticeRequest;
 import com.us.aivstep.dto.vstep.sectionpractice.StartSectionPracticeResponse;
 import com.us.aivstep.dto.vstep.sectionpractice.SubmitSectionPracticeRequest;
 import com.us.aivstep.dto.vstep.sectionpractice.SubmitSectionPracticeResponse;
-import java.util.List;
 
 /**
  * Service for VSTEP section practice operations.
@@ -15,14 +14,10 @@ public interface VstepSectionPracticeService {
     
     /**
      * Start a new section practice session.
+     * Returns all necessary information including questions for the user to start practicing.
      */
     StartSectionPracticeResponse startPractice(
         StartSectionPracticeRequest request, Long userId);
-    
-    /**
-     * Get practice content (questions) for a section.
-     */
-    Object getPracticeContent(Long historyId, Integer partNumber);
     
     /**
      * Submit section practice answers.
@@ -43,6 +38,6 @@ public interface VstepSectionPracticeService {
     /**
      * Get section practice history for a user.
      */
-    List<SectionPracticeHistoryItem> getPracticeHistory(
+    SectionPracticeHistoryResponse getPracticeHistory(
         Long userId, Long sectionId, int page, int size);
 }

@@ -21,16 +21,6 @@ public interface VstepPracticeService {
     StartPracticeResponse startPractice(StartPracticeRequest request, Long userId);
     
     /**
-     * Get practice content for a session.
-     *
-     * @param historyId the history ID (used as session ID)
-     * @param skill optional skill filter
-     * @param partNumber optional part number filter
-     * @return practice content
-     */
-    Object getPracticeContent(Long historyId, EVstepSkill skill, Integer partNumber);
-    
-    /**
      * Submit practice answers.
      *
      * @param historyId the history ID (used as session ID)

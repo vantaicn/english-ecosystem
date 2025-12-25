@@ -1,6 +1,5 @@
 package com.us.aivstep.dto.vstep.practice;
 
-import com.us.aivstep.enums.vstep.EVstepSkill;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,9 +15,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class SectionAnswerRequest {
     
-    private Long sectionId;
-    
-    private EVstepSkill skill;
+    private Long sectionHistoryId;  // Changed from sectionId
     
     private List<PartAnswerRequest> parts;
 }

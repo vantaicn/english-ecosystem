@@ -48,6 +48,7 @@ public class VstepReadingPart {
     private VstepSection section;
     
     @OneToMany(mappedBy = "readingPart", cascade = CascadeType.ALL, orphanRemoval = true)
+    @org.hibernate.annotations.SQLRestriction("type = 'R'")
     @Builder.Default
     private List<MultipleChoiceQuestion> questions = new ArrayList<>();
     

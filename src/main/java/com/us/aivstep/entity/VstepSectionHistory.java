@@ -51,6 +51,7 @@ public class VstepSectionHistory {
     
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "test_status_t")
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.NAMED_ENUM)
     private ETestStatus status;
     
     @ManyToOne

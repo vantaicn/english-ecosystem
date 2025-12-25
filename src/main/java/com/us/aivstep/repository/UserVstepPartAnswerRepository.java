@@ -14,5 +14,5 @@ public interface UserVstepPartAnswerRepository extends JpaRepository<UserVstepPa
     /**
      * Find all part answers by section history ID.
      */
-    List<UserVstepPartAnswer> findByPartHistoryId(Long partHistoryId);
+    List<UserVstepPartAnswer> findBySectionHistoryId(Long sectionHistoryId);
 }

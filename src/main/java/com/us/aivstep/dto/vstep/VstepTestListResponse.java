@@ -8,7 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * DTO for paginated list of VSTEP tests.
+ * DTO for paginated list of VSTEP tests with flat pagination structure.
  */
 @Data
 @Builder
@@ -16,14 +16,18 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class VstepTestListResponse {
     
-    private List<VstepTestOverviewResponse> tests;
+    private List<VstepTestOverviewResponse> items;
     
-    private Integer total;
+    // Flat pagination fields
+    @JsonProperty("current_page")
+    private int currentPage;
+    
+    @JsonProperty("page_size")
+    private int pageSize;
+    
+    @JsonProperty("total_items")
+    private long totalItems;
     
     @JsonProperty("total_pages")
-    private Integer totalPages;
-    
-    private Integer page;
-    
-    private Integer size;
+    private int totalPages;
 }

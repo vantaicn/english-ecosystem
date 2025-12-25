@@ -1,7 +1,9 @@
 package com.us.aivstep.dto.vstep;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.us.aivstep.enums.vstep.EVstepSkill;
+import java.time.LocalDateTime;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -35,21 +37,66 @@ public class VstepSectionDetailResponse {
     @JsonProperty("is_standalone")
     private Boolean isStandalone;
     
-    @JsonProperty("listening_parts")
-    private List<ListeningPartDetailResponse> listeningParts;
-    
-    @JsonProperty("reading_parts")
-    private List<ReadingPartDetailResponse> readingParts;
-    
-    @JsonProperty("writing_parts")
-    private List<WritingPartDetailResponse> writingParts;
-    
-    @JsonProperty("speaking_parts")
-    private List<SpeakingPartDetailResponse> speakingParts;
+    // Unified parts list - only contains parts for the section's skill
+    private List<PartDetail> parts;
     
     @JsonProperty("total_parts")
     private Integer totalParts;
     
     @JsonProperty("total_questions")
     private Integer totalQuestions;
+    
+    /**
+     * Unified part detail that works for all skill types.
+     * Fields are optional and only populated based on skill type.
+     */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public static class PartDetail {
+        private Long id;
+        
+        @JsonProperty("section_id")
+        private Long sectionId;
+        
+        @JsonProperty("section_skill")
+        private String sectionSkill;
+        
+        @JsonProperty("part_number")
+        private Integer partNumber;
+        
+        // For Listening
+        private String audio;
+        private String transcript;
+        private String topics;
+        
+        // For Reading
+        private String topic;
+        private String passage;
+        
+        // For Writing
+        private String description;
+        private String sample;
+        
+        // For Speaking
+        private String name;
+        @JsonProperty("audio_sample_url")
+        private String audioSampleUrl;
+        @JsonProperty("transcript_sample")
+        private String transcriptSample;
+        
+        @JsonProperty("question_count")
+        private Integer questionCount;
+        
+        // Questions (only for L/R)
+        private List<MultipleChoiceQuestionDetailResponse> questions;
+        
+        @JsonProperty("created_at")
+        private LocalDateTime createdAt;
+        
+        @JsonProperty("updated_at")
+        private LocalDateTime updatedAt;
+    }
 }

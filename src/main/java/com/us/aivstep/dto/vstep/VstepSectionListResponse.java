@@ -1,5 +1,6 @@
 package com.us.aivstep.dto.vstep;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -7,7 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * DTO for paginated VSTEP section list response.
+ * DTO for paginated VSTEP section list response with flat pagination structure.
  */
 @Data
 @Builder
@@ -15,14 +16,18 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class VstepSectionListResponse {
     
-    private List<VstepSectionOverviewResponse> sections;
+    private List<VstepSectionOverviewResponse> items;
     
-    private Integer page;
+    // Flat pagination fields
+    @JsonProperty("current_page")
+    private int currentPage;
     
-    private Integer size;
+    @JsonProperty("page_size")
+    private int pageSize;
     
-    private Long total;
+    @JsonProperty("total_items")
+    private long totalItems;
     
-    @Builder.Default
-    private Integer pages = 0;
+    @JsonProperty("total_pages")
+    private int totalPages;
 }

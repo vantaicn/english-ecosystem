@@ -57,6 +57,7 @@ public class VstepListeningPart {
     private VstepSection section;
     
     @OneToMany(mappedBy = "listeningPart", cascade = CascadeType.ALL, orphanRemoval = true)
+    @org.hibernate.annotations.SQLRestriction("type = 'L'")
     @Builder.Default
     private List<MultipleChoiceQuestion> questions = new ArrayList<>();
     

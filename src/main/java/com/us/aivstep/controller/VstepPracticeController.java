@@ -80,38 +80,6 @@ public class VstepPracticeController {
     }
     
     /**
-     * Get practice content for a session.
-     */
-    @GetMapping("/{historyId}/content")
-    @Operation(
-        summary = "Get practice content",
-        description = "Retrieves practice content (questions) for a session with optional filters",
-        responses = {
-            @ApiResponse(responseCode = "200", description = "Content retrieved successfully"),
-            @ApiResponse(responseCode = "401", description = "Not authenticated"),
-            @ApiResponse(responseCode = "404", description = "Session not found")
-        }
-    )
-    public ResponseEntity<Map<String, Object>> getPracticeContent(
-            @Parameter(description = "History ID") 
-            @PathVariable Long historyId,
-            
-            @Parameter(description = "Filter by skill (L, R, W, S)")
-            @RequestParam(required = false) EVstepSkill skill,
-            
-            @Parameter(description = "Filter by part number")
-            @RequestParam(name = "part_number", required = false) Integer partNumber) {
-        
-        Object content = vstepPracticeService.getPracticeContent(historyId, skill, partNumber);
-        
-        Map<String, Object> body = new HashMap<>();
-        body.put("message", "Practice content retrieved successfully");
-        body.put("data", content);
-        
-        return ResponseEntity.ok(body);
-    }
-    
-    /**
      * Submit practice answers.
      */
     @PostMapping("/{historyId}/submit")

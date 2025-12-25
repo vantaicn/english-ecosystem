@@ -21,6 +21,10 @@ import lombok.Setter;
 /**
  * Entity representing user's answers for a VSTEP part.
  * Maps to user_vstep_part_answers table.
+ * 
+ * <p>The partId field references the specific part (vstep_listening_parts, 
+ * vstep_reading_parts, vstep_writing_parts, or vstep_speaking_parts)
+ * based on the type field.
  */
 @Entity
 @Table(name = "user_vstep_part_answers")
@@ -46,9 +50,13 @@ public class UserVstepPartAnswer {
     
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "vstep_test_part_skill_t")
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.NAMED_ENUM)
     private EVstepSkill type;
     
+    @Column(name = "part_id")
+    private Long partId;
+    
     @ManyToOne
-    @JoinColumn(name = "part_history_id", nullable = false)
-    private VstepSectionHistory partHistory;
+    @JoinColumn(name = "section_history_id", nullable = false)
+    private VstepSectionHistory sectionHistory;
 }

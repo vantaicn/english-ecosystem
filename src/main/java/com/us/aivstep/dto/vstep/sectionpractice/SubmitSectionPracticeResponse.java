@@ -34,6 +34,7 @@ public class SubmitSectionPracticeResponse {
     @AllArgsConstructor
     public static class PartResult {
         private Integer partNumber;
+        private Long partId;
         private Integer correctCount;
         private Integer totalQuestions;
         private Double score;

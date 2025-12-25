@@ -1,7 +1,7 @@
 package com.us.aivstep.controller;
 
 import com.us.aivstep.configs.JwtUtil;
-import com.us.aivstep.dto.vstep.sectionpractice.SectionPracticeHistoryItem;
+import com.us.aivstep.dto.vstep.sectionpractice.SectionPracticeHistoryResponse;
 import com.us.aivstep.dto.vstep.sectionpractice.SectionPracticeResultResponse;
 import com.us.aivstep.dto.vstep.sectionpractice.StartSectionPracticeRequest;
 import com.us.aivstep.dto.vstep.sectionpractice.StartSectionPracticeResponse;
@@ -21,7 +21,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -55,11 +54,12 @@ public class VstepSectionPracticeController {
     @PostMapping("/start")
     @Operation(
         summary = "Start a new section practice session",
-        description = "Initiates a new practice session for a specific VSTEP section",
+        description = "Initiates a new practice session for a specific VSTEP section. "
+            + "Returns all necessary information including questions for immediate practice.",
         responses = {
             @ApiResponse(
                 responseCode = "201",
-                description = "Practice session started successfully",
+                description = "Practice session started successfully with all questions included",
                 content = @Content(schema = @Schema(implementation = StartSectionPracticeResponse.class))
                 ),
             @ApiResponse(responseCode = "400", description = "Invalid request"),
@@ -79,35 +79,6 @@ public class VstepSectionPracticeController {
         body.put("data", response);
         
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
-    }
-    
-    /**
-     * Get practice content for a section session.
-     */
-    @GetMapping("/{historyId}/content")
-    @Operation(
-        summary = "Get section practice content",
-        description = "Retrieves practice content (questions) for a section session",
-        responses = {
-            @ApiResponse(responseCode = "200", description = "Content retrieved successfully"),
-            @ApiResponse(responseCode = "401", description = "Not authenticated"),
-            @ApiResponse(responseCode = "404", description = "Session not found")
-        }
-    )
-    public ResponseEntity<Map<String, Object>> getPracticeContent(
-            @Parameter(description = "History ID") 
-            @PathVariable Long historyId,
-            
-            @Parameter(description = "Filter by part number")
-            @RequestParam(name = "part_number", required = false) Integer partNumber) {
-        
-        Object content = vstepSectionPracticeService.getPracticeContent(historyId, partNumber);
-        
-        Map<String, Object> body = new HashMap<>();
-        body.put("message", "Section practice content retrieved successfully");
-        body.put("data", content);
-        
-        return ResponseEntity.ok(body);
     }
     
     /**
@@ -233,7 +204,7 @@ public class VstepSectionPracticeController {
             HttpServletRequest httpRequest) {
         
         Long userId = getUserIdFromToken(httpRequest);
-        List<SectionPracticeHistoryItem> history = vstepSectionPracticeService.getPracticeHistory(
+        SectionPracticeHistoryResponse history = vstepSectionPracticeService.getPracticeHistory(
             userId, sectionId, page, size
         );
         
