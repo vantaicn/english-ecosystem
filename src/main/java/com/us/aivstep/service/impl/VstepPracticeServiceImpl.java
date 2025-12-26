@@ -79,12 +79,17 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
         log.info("Starting VSTEP practice for user {} with test {}", userId, request.getTestId());
         
         // Validate user
-        User user = userRepository.findById(userId)
+        final User user = userRepository.findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         
         // Validate test
         Test test = testRepository.findById(request.getTestId())
             .orElseThrow(() -> new ResourceNotFoundException("Test not found"));
+        
+        // Increment attempt count
+        test.setAttemptCount(test.getAttemptCount() + 1);
+        testRepository.save(test);
+        log.info("Incremented attempt count for test {} to {}", test.getId(), test.getAttemptCount());
         
         // Get all sections of the test
         List<VstepSection> allSections = vstepSectionRepository.findByTestId(test.getId());
@@ -621,7 +626,7 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
     private PartResultResponse scoreMultipleChoicePart(VstepSectionHistory sectionHistory,
                                                        PartAnswerRequest partAnswer,
                                                        EVstepSkill skill) {
-        Map<Integer, String> userAnswers = partAnswer.getAnswers();
+        Map<Integer, String> userAnswers = partAnswer.getMcqAnswers();
         if (userAnswers == null || userAnswers.isEmpty()) {
             throw new IllegalArgumentException("No answers provided for part " + partAnswer.getPartNumber());
         }
@@ -702,7 +707,7 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
         UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
             .sectionHistory(sectionHistory)
             .partId(partId)  // Save partId
-            .answer(partAnswer.getAnswer())
+            .answer(partAnswer.getFreeTextAnswer())
             .type(skill)
             .build();
         

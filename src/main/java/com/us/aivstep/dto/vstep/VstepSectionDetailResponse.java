@@ -46,6 +46,13 @@ public class VstepSectionDetailResponse {
     @JsonProperty("total_questions")
     private Integer totalQuestions;
     
+    @JsonProperty("attempt_count")
+    private Integer attemptCount;
+    
+    // User's completion history for this section (only COMPLETED attempts)
+    @JsonProperty("user_histories")
+    private List<SectionHistorySummary> userHistories;
+    
     /**
      * Unified part detail that works for all skill types.
      * Fields are optional and only populated based on skill type.

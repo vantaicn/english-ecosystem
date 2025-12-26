@@ -1,9 +1,11 @@
 package com.us.aivstep.dto.vstep;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.us.aivstep.enums.vstep.ETestStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -29,4 +31,8 @@ public class TestHistorySummary {
     private BigDecimal score;
     
     private ETestStatus status;
+    
+    @JsonProperty("section_scores")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<SectionScoreSummary> sectionScores;
 }

@@ -42,4 +42,34 @@ public interface VstepSectionHistoryRepository extends JpaRepository<VstepSectio
     @Query("SELECT AVG(h.score) FROM VstepSectionHistory h "
         + "WHERE h.user.id = :userId AND h.section.skill = :skill AND h.status = 'COMPLETED'")
     Double getAverageScoreByUserAndSkill(@Param("userId") Long userId, @Param("skill") String skill);
+    
+    /**
+     * Check if user has completed a section at least once.
+     */
+    boolean existsByUserIdAndSectionIdAndStatus(
+        Long userId, Long sectionId, com.us.aivstep.enums.vstep.ETestStatus status);
+    
+    /**
+     * Get highest score for a user on a specific section.
+     */
+    @Query("SELECT MAX(h.score) FROM VstepSectionHistory h "
+        + "WHERE h.user.id = :userId AND h.section.id = :sectionId "
+        + "AND h.status = 'COMPLETED'")
+    java.math.BigDecimal findTopScoreByUserIdAndSectionId(
+        @Param("userId") Long userId, @Param("sectionId") Long sectionId);
+    
+    /**
+     * Get last completion time for a user on a specific section.
+     */
+    @Query("SELECT MAX(h.endTime) FROM VstepSectionHistory h "
+        + "WHERE h.user.id = :userId AND h.section.id = :sectionId "
+        + "AND h.status = 'COMPLETED'")
+    java.time.LocalDateTime findLastCompletedTimeByUserIdAndSectionId(
+        @Param("userId") Long userId, @Param("sectionId") Long sectionId);
+    
+    /**
+     * Find COMPLETED section histories by user ID and section ID.
+     */
+    List<VstepSectionHistory> findByUserIdAndSectionIdAndStatusOrderByEndTimeDesc(
+        Long userId, Long sectionId, com.us.aivstep.enums.vstep.ETestStatus status);
 }

@@ -138,8 +138,11 @@ public class VstepSectionController {
                 : Sort.Direction.ASC;
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
         
+        // Get userId from authenticated user
+        Long userId = com.us.aivstep.configs.AuthUtil.getCurrentUserId();
+        
         VstepSectionListResponse response = vstepSectionService.getAllVstepSections(
-                skill, testId, standalone, pageable
+                skill, testId, standalone, pageable, userId
         );
         
         Map<String, Object> body = new HashMap<>();
@@ -189,7 +192,10 @@ public class VstepSectionController {
                     + "Set to false for practice mode to hide correct answers.")
             @RequestParam(name = "include_answers", required = false, defaultValue = "true") Boolean includeAnswers
     ) {
-        Object response = vstepSectionService.getVstepSectionById(id, partNumbers, includeAnswers);
+        // Get userId from authenticated user
+        Long userId = com.us.aivstep.configs.AuthUtil.getCurrentUserId();
+        
+        Object response = vstepSectionService.getVstepSectionById(id, partNumbers, includeAnswers, userId);
         
         Map<String, Object> body = new HashMap<>();
         body.put("message", Message.SECTION_DETAIL_SUCCESS);

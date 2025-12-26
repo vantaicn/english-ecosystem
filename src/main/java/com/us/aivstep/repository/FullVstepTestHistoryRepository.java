@@ -61,4 +61,22 @@ public interface FullVstepTestHistoryRepository extends JpaRepository<FullVstepT
      * Check if user has COMPLETED a specific test.
      */
     boolean existsByUserIdAndTestIdAndStatus(Long userId, Long testId, ETestStatus status);
+    
+    /**
+     * Find the highest score for a user and test (only COMPLETED tests).
+     */
+    @Query("SELECT MAX(h.score) FROM FullVstepTestHistory h "
+        + "WHERE h.user.id = :userId AND h.test.id = :testId "
+        + "AND h.status = 'COMPLETED'")
+    java.math.BigDecimal findTopScoreByUserIdAndTestId(
+        @Param("userId") Long userId, @Param("testId") Long testId);
+    
+    /**
+     * Get last completion time for a user on a specific test.
+     */
+    @Query("SELECT MAX(h.endTime) FROM FullVstepTestHistory h "
+        + "WHERE h.user.id = :userId AND h.test.id = :testId "
+        + "AND h.status = 'COMPLETED'")
+    java.time.LocalDateTime findLastCompletedTimeByUserIdAndTestId(
+        @Param("userId") Long userId, @Param("testId") Long testId);
 }

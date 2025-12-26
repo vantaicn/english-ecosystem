@@ -50,6 +50,7 @@ public class VstepTestServiceImpl implements VstepTestService {
     private final VstepSpeakingPartRepository speakingPartRepository;
     private final MultipleChoiceQuestionRepository questionRepository;
     private final FullVstepTestHistoryRepository fullVstepTestHistoryRepository;
+    private final com.us.aivstep.repository.VstepSectionHistoryRepository vstepSectionHistoryRepository;
 
     @Autowired
     public VstepTestServiceImpl(TestRepository testRepository,
@@ -59,7 +60,8 @@ public class VstepTestServiceImpl implements VstepTestService {
                                 VstepWritingPartRepository writingPartRepository,
                                 VstepSpeakingPartRepository speakingPartRepository,
                                 MultipleChoiceQuestionRepository questionRepository,
-                                FullVstepTestHistoryRepository fullVstepTestHistoryRepository) {
+                                FullVstepTestHistoryRepository fullVstepTestHistoryRepository,
+                                com.us.aivstep.repository.VstepSectionHistoryRepository vstepSectionHistoryRepository) {
         this.testRepository = testRepository;
         this.vstepSectionRepository = vstepSectionRepository;
         this.listeningPartRepository = listeningPartRepository;
@@ -68,6 +70,7 @@ public class VstepTestServiceImpl implements VstepTestService {
         this.speakingPartRepository = speakingPartRepository;
         this.questionRepository = questionRepository;
         this.fullVstepTestHistoryRepository = fullVstepTestHistoryRepository;
+        this.vstepSectionHistoryRepository = vstepSectionHistoryRepository;
     }
 
     /**
@@ -123,6 +126,14 @@ public class VstepTestServiceImpl implements VstepTestService {
                 boolean hasAttempted = fullVstepTestHistoryRepository.existsByUserIdAndTestIdAndStatus(
                     userId, test.getId(), ETestStatus.COMPLETED);
                 
+                // Get highest score for this test
+                java.math.BigDecimal highestScore = fullVstepTestHistoryRepository
+                    .findTopScoreByUserIdAndTestId(userId, test.getId());
+                
+                // Get last completion time
+                java.time.LocalDateTime lastCompletedAt = fullVstepTestHistoryRepository
+                    .findLastCompletedTimeByUserIdAndTestId(userId, test.getId());
+                
                 return VstepTestOverviewResponse.builder()
                     .id(test.getId())
                     .name(test.getName())
@@ -130,6 +141,8 @@ public class VstepTestServiceImpl implements VstepTestService {
                     .attemptCount(test.getAttemptCount())
                     .sectionsCount(sectionsCount.intValue())
                     .hasAttempted(hasAttempted)
+                    .highestScore(highestScore)
+                    .lastCompletedAt(lastCompletedAt)
                     .build();
             })
             .collect(Collectors.toList());
@@ -191,20 +204,42 @@ public class VstepTestServiceImpl implements VstepTestService {
         List<FullVstepTestHistory> histories = fullVstepTestHistoryRepository.findByUserIdAndTestIdAndStatus(
             userId, testId, ETestStatus.COMPLETED);
         List<TestHistorySummary> historySummaries = histories.stream()
-            .map(history -> TestHistorySummary.builder()
-                .id(history.getId())
-                .startTime(history.getStartTime())
-                .endTime(history.getEndTime())
-                .score(history.getScore())
-                .status(history.getStatus())
-                .build())
+            .map(history -> {
+                // Get section histories for this full test history
+                List<com.us.aivstep.entity.VstepSectionHistory> sectionHistories = 
+                    vstepSectionHistoryRepository.findByFullTestHistoryId(history.getId());
+                
+                // Map section histories to SectionScoreSummary
+                List<com.us.aivstep.dto.vstep.SectionScoreSummary> sectionScores = sectionHistories.stream()
+                    .map(sectionHistory -> com.us.aivstep.dto.vstep.SectionScoreSummary.builder()
+                        .sectionId(sectionHistory.getSection().getId())
+                        .sectionName(sectionHistory.getSection().getName())
+                        .skill(sectionHistory.getSection().getSkill())
+                        .score(sectionHistory.getScore())
+                        .build())
+                    .collect(Collectors.toList());
+                
+                return TestHistorySummary.builder()
+                    .id(history.getId())
+                    .startTime(history.getStartTime())
+                    .endTime(history.getEndTime())
+                    .score(history.getScore())
+                    .status(history.getStatus())
+                    .sectionScores(sectionScores)
+                    .build();
+            })
             .collect(Collectors.toList());
+        
+        // Get last completion time
+        java.time.LocalDateTime lastCompletedAt = fullVstepTestHistoryRepository
+            .findLastCompletedTimeByUserIdAndTestId(userId, testId);
 
         return VstepTestDetailResponse.builder()
             .id(test.getId())
             .name(test.getName())
             .testLabel(test.getTestLabel())
             .attemptCount(test.getAttemptCount())
+            .lastCompletedAt(lastCompletedAt)
             .sections(sectionSummaries)
             .userHistories(historySummaries)
             .build();

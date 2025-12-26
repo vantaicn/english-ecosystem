@@ -19,7 +19,7 @@ public class PartAnswerRequest {
     
     private Integer partNumber;
     
-    private Map<Integer, String> answers;  // For multiple choice: questionNumber -> answer
+    private Map<Integer, String> mcqAnswers;  // For multiple choice: questionNumber -> answer
     
-    private String answer;  // For writing/speaking: free text
+    private String freeTextAnswer;  // For writing/speaking: free text
 }

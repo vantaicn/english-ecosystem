@@ -1,7 +1,9 @@
 package com.us.aivstep.dto.vstep;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.us.aivstep.enums.vstep.ETestLabel;
+import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -31,4 +33,12 @@ public class VstepTestOverviewResponse {
     
     @JsonProperty("has_attempted")
     private Boolean hasAttempted;
+    
+    @JsonProperty("highest_score")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private BigDecimal highestScore;
+    
+    @JsonProperty("last_completed_at")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private java.time.LocalDateTime lastCompletedAt;
 }

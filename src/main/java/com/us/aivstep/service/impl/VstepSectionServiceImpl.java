@@ -54,6 +54,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     private final VstepReadingPartRepository readingPartRepository;
     private final VstepWritingPartRepository writingPartRepository;
     private final VstepSpeakingPartRepository speakingPartRepository;
+    private final com.us.aivstep.repository.VstepSectionHistoryRepository sectionHistoryRepository;
     
     @Override
     @Transactional
@@ -90,7 +91,8 @@ public class VstepSectionServiceImpl implements VstepSectionService {
             EVstepSkill skill,
             Long testId,
             Boolean standalone,
-            Pageable pageable
+            Pageable pageable,
+            Long userId
     ) {
         log.info("Getting VSTEP sections - skill: {}, testId: {}, standalone: {}, page: {}, size: {}",
                 skill, testId, standalone, pageable.getPageNumber(), pageable.getPageSize());
@@ -121,7 +123,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         Page<VstepSection> sectionsPage = vstepSectionRepository.findAll(spec, pageable);
         
         List<VstepSectionOverviewResponse> sections = sectionsPage.getContent().stream()
-                .map(this::mapToOverviewResponse)
+                .map(section -> mapToOverviewResponse(section, userId))
                 .toList();
         
         return VstepSectionListResponse.builder()
@@ -135,7 +137,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     
     @Override
     @Transactional(readOnly = true)
-    public Object getVstepSectionById(Long id, List<Integer> partNumbers, Boolean includeAnswers) {
+    public Object getVstepSectionById(Long id, List<Integer> partNumbers, Boolean includeAnswers, Long userId) {
         log.info("Getting VSTEP section by ID: {}, partNumbers: {}, includeAnswers: {}", 
                 id, partNumbers, includeAnswers);
         
@@ -152,7 +154,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         }
         
         // Return detail with filtered parts
-        return mapToDetailResponse(section, partNumbers, shouldIncludeAnswers);
+        return mapToDetailResponse(section, partNumbers, shouldIncludeAnswers, userId);
     }
     
     @Override
@@ -215,8 +217,9 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     /**
      * Map VstepSection entity to overview response.
      */
-    private VstepSectionOverviewResponse mapToOverviewResponse(VstepSection section) {
-        return VstepSectionOverviewResponse.builder()
+    private VstepSectionOverviewResponse mapToOverviewResponse(VstepSection section, Long userId) {
+        VstepSectionOverviewResponse.VstepSectionOverviewResponseBuilder builder = 
+            VstepSectionOverviewResponse.builder()
                 .id(section.getId())
                 .skill(section.getSkill())
                 .durationMinutes(section.getDurationMinutes())
@@ -225,7 +228,32 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .testName(section.getTest() != null ? section.getTest().getName() : null)
                 .partCount(section.getPartCount())
                 .isStandalone(section.getTest() == null)
-                .build();
+                .attemptCount(section.getAttemptCount());
+        
+        // Add user progress tracking if userId is provided
+        if (userId != null) {
+            log.debug("Fetching progress for userId={}, sectionId={}", userId, section.getId());
+            
+            boolean hasAttempted = sectionHistoryRepository.existsByUserIdAndSectionIdAndStatus(
+                userId, section.getId(), com.us.aivstep.enums.vstep.ETestStatus.COMPLETED);
+            
+            java.math.BigDecimal highestScore = sectionHistoryRepository
+                .findTopScoreByUserIdAndSectionId(userId, section.getId());
+            
+            java.time.LocalDateTime lastCompletedAt = sectionHistoryRepository
+                .findLastCompletedTimeByUserIdAndSectionId(userId, section.getId());
+            
+            log.debug("Progress results - hasAttempted={}, highestScore={}, lastCompletedAt={}", 
+                hasAttempted, highestScore, lastCompletedAt);
+            
+            builder.hasAttempted(hasAttempted)
+                   .highestScore(highestScore)
+                   .lastCompletedAt(lastCompletedAt);
+        } else {
+            log.debug("userId is null, skipping progress tracking for sectionId={}", section.getId());
+        }
+        
+        return builder.build();
     }
     
     /**
@@ -257,7 +285,8 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     private VstepSectionDetailResponse mapToDetailResponse(
             VstepSection section, 
             List<Integer> partNumbers, 
-            boolean includeAnswers) {
+            boolean includeAnswers,
+            Long userId) {
         // Only fetch parts that match the section's skill type
         EVstepSkill skill = section.getSkill();
         
@@ -383,7 +412,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
             }
         }
         
-        return VstepSectionDetailResponse.builder()
+        VstepSectionDetailResponse.VstepSectionDetailResponseBuilder builder = VstepSectionDetailResponse.builder()
                 .id(section.getId())
                 .skill(section.getSkill())
                 .durationMinutes(section.getDurationMinutes())
@@ -394,7 +423,28 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .parts(parts)
                 .totalParts(parts.size())
                 .totalQuestions(totalQuestions)
-                .build();
+                .attemptCount(section.getAttemptCount());
+        
+        // Add user histories if userId is provided
+        if (userId != null) {
+            List<com.us.aivstep.entity.VstepSectionHistory> histories = sectionHistoryRepository
+                .findByUserIdAndSectionIdAndStatusOrderByEndTimeDesc(
+                    userId, section.getId(), com.us.aivstep.enums.vstep.ETestStatus.COMPLETED);
+            
+            List<com.us.aivstep.dto.vstep.SectionHistorySummary> historySummaries = histories.stream()
+                .map(history -> com.us.aivstep.dto.vstep.SectionHistorySummary.builder()
+                    .id(history.getId())
+                    .startTime(history.getStartTime())
+                    .endTime(history.getEndTime())
+                    .score(history.getScore())
+                    .status(history.getStatus())
+                    .build())
+                .collect(java.util.stream.Collectors.toList());
+            
+            builder.userHistories(historySummaries);
+        }
+        
+        return builder.build();
     }
     
     /**

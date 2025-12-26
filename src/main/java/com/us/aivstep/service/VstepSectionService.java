@@ -29,13 +29,15 @@ public interface VstepSectionService {
      * @param testId optional test ID filter
      * @param standalone optional standalone filter
      * @param pageable pagination parameters
+     * @param userId user ID for progress tracking (optional)
      * @return paginated list of sections
      */
     VstepSectionListResponse getAllVstepSections(
             EVstepSkill skill,
             Long testId,
             Boolean standalone,
-            Pageable pageable
+            Pageable pageable,
+            Long userId
     );
     
     /**
@@ -46,9 +48,10 @@ public interface VstepSectionService {
      *                    If null or empty, returns section info without parts.
      * @param includeAnswers whether to include answers in the response (default: true).
      *                       Set to false for practice mode (students).
+     * @param userId user ID for progress tracking (optional)
      * @return section overview or detail response
      */
-    Object getVstepSectionById(Long id, List<Integer> partNumbers, Boolean includeAnswers);
+    Object getVstepSectionById(Long id, List<Integer> partNumbers, Boolean includeAnswers, Long userId);
     
     /**
      * Update a VSTEP section.
