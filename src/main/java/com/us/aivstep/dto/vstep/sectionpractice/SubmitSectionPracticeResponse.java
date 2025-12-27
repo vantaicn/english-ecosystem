@@ -28,6 +28,13 @@ public class SubmitSectionPracticeResponse {
     
     private Boolean reviewAvailable;
     
+    /**
+     * Indicates if the associated full test practice has been completed.
+     * If true, frontend should call GET /api/full-test-practice/{id}/result
+     * Null if this section is not part of a full test.
+     */
+    private Boolean fullTestCompleted;
+    
     @Data
     @Builder
     @NoArgsConstructor

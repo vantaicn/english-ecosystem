@@ -288,6 +288,22 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             }
         }
         
+        // Check if full test is completed (signal for frontend)
+        Boolean isFullTestCompleted = null;
+        if (history.getFullTestHistory() != null) {
+            com.us.aivstep.entity.FullVstepTestHistory fullTest = 
+                fullTestHistoryRepository.findById(history.getFullTestHistory().getId())
+                    .orElse(null);
+            
+            if (fullTest != null && fullTest.getStatus() == ETestStatus.COMPLETED) {
+                isFullTestCompleted = true;
+                log.info("Full test {} COMPLETED - frontend should call /result API", 
+                    fullTest.getId());
+            } else {
+                isFullTestCompleted = false;
+            }
+        }
+        
         return SubmitSectionPracticeResponse.builder()
             .historyId(history.getId())
             .status(history.getStatus().name())
@@ -295,6 +311,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             .partResults(partResults)
             .overallScore(overallScore)
             .reviewAvailable(!hasUnscored)
+            .fullTestCompleted(isFullTestCompleted)
             .build();
     }
 
