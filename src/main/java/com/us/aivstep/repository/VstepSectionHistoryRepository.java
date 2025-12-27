@@ -72,4 +72,32 @@ public interface VstepSectionHistoryRepository extends JpaRepository<VstepSectio
      */
     List<VstepSectionHistory> findByUserIdAndSectionIdAndStatusOrderByEndTimeDesc(
         Long userId, Long sectionId, com.us.aivstep.enums.vstep.ETestStatus status);
+    
+    /**
+     * Check if a section has already been completed in a specific full test.
+     * Used to prevent duplicate section attempts in the same full test.
+     */
+    boolean existsByFullTestHistoryIdAndSectionIdAndStatus(
+        Long fullTestHistoryId, Long sectionId, com.us.aivstep.enums.vstep.ETestStatus status);
+    
+    /**
+     * Find section histories by full test history ID, ordered by start time.
+     * Used for aggregating results and checking progress.
+     */
+    List<VstepSectionHistory> findByFullTestHistoryIdOrderByStartTimeAsc(Long fullTestHistoryId);
+    
+    /**
+     * Check if section exists in full test (ANY status - prevents duplicates).
+     */
+    boolean existsByFullTestHistoryIdAndSectionId(Long fullTestHistoryId, Long sectionId);
+    
+    /**
+     * Count section histories by full test history ID and status.
+     * Used for progress tracking (e.g., how many sections completed).
+     */
+    @Query("SELECT COUNT(sh) FROM VstepSectionHistory sh "
+        + "WHERE sh.fullTestHistory.id = :fullTestHistoryId AND sh.status = :status")
+    long countByFullTestHistoryIdAndStatus(
+        @Param("fullTestHistoryId") Long fullTestHistoryId, 
+        @Param("status") com.us.aivstep.enums.vstep.ETestStatus status);
 }

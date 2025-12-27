@@ -79,4 +79,16 @@ public interface FullVstepTestHistoryRepository extends JpaRepository<FullVstepT
         + "AND h.status = 'COMPLETED'")
     java.time.LocalDateTime findLastCompletedTimeByUserIdAndTestId(
         @Param("userId") Long userId, @Param("testId") Long testId);
+    
+    /**
+     * Find a specific full test history by ID and validate ownership.
+     * Returns empty Optional if not found or doesn't belong to user.
+     */
+    java.util.Optional<FullVstepTestHistory> findByIdAndUserId(Long id, Long userId);
+    
+    /**
+     * Find all test histories for a user, ordered by start time descending.
+     * Used for pagination in history list.
+     */
+    Page<FullVstepTestHistory> findByUserIdOrderByStartTimeDesc(Long userId, Pageable pageable);
 }

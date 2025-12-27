@@ -36,20 +36,23 @@ jobs:
       - name: Run Checkstyle
         run: mvn -B checkstyle:checkstyle
 
-  # =========================
-  # 2. SECURITY SCAN
-  # =========================
+# =========================
+# 2. SECURITY SCAN
+# =========================
   gitleaks:
     name: Gitleaks Scan
     runs-on: ubuntu-latest
-    needs: build
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Run Gitleaks
         uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          config-path: gitleaks.toml
+          config: gitleaks.toml
 
   # =========================
   # 3. BUILD & TEST
@@ -57,7 +60,7 @@ jobs:
   build:
     name: Build & Test
     runs-on: ubuntu-latest
-    needs: style
+    needs: [style, gitleaks]
     steps:
       - uses: actions/checkout@v4
 

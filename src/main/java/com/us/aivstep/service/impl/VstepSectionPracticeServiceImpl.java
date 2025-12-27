@@ -57,12 +57,16 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
     private final UserRepository userRepository;
     private final UserVstepPartAnswerRepository partAnswerRepository;
     private final MultipleChoiceQuestionRepository mcqRepository;
+    private final com.us.aivstep.repository.FullVstepTestHistoryRepository fullTestHistoryRepository;
     private final ObjectMapper objectMapper;
 
     @Override
     @Transactional
     public StartSectionPracticeResponse startPractice(
             StartSectionPracticeRequest request, Long userId) {
+        
+        log.info("Starting section practice: sectionId={}, userId={}, fullTestHistoryId={}", 
+            request.getSectionId(), userId, request.getFullTestHistoryId());
         
         // Validate user
         User user = userRepository.findById(userId)
@@ -72,15 +76,70 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         VstepSection section = sectionRepository.findById(request.getSectionId())
             .orElseThrow(() -> new ResourceNotFoundException("Section not found"));
         
+        // ==========================================================================================
+        // VALIDATE FULL TEST HISTORY IF PROVIDED (New logic for full test practice integration)
+        // ==========================================================================================
+        com.us.aivstep.entity.FullVstepTestHistory fullTestHistory = null;
+        
+        if (request.getFullTestHistoryId() != null) {
+            log.info("Validating fullTestHistoryId: {}", request.getFullTestHistoryId());
+            
+            // 1. Validate full test history exists
+            fullTestHistory = fullTestHistoryRepository.findById(request.getFullTestHistoryId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                    "Full test history not found with ID: " + request.getFullTestHistoryId()));
+            
+            // 2. Validate ownership
+            if (!fullTestHistory.getUser().getId().equals(userId)) {
+                throw new IllegalStateException(
+                    "Full test history does not belong to this user");
+            }
+            
+            // 3. Validate full test status is IN_PROGRESS
+            if (fullTestHistory.getStatus() != ETestStatus.IN_PROGRESS) {
+                throw new IllegalStateException(
+                    "Cannot start section practice: Full test is not in progress (status: " 
+                        + fullTestHistory.getStatus() + ")");
+            }
+            
+            // 4. Validate section belongs to the test of this full test history
+            if (section.getTest() == null 
+                || !section.getTest().getId().equals(fullTestHistory.getTest().getId())) {
+                throw new IllegalStateException(
+                    "Section does not belong to the test of this full test history");
+            }
+            
+            
+            // 5. Check if this section has ALREADY BEEN STARTED in this full test  
+            // CRITICAL FIX: Check ANY status, not just COMPLETED (prevents duplicates)
+            boolean alreadyStarted = sectionHistoryRepository
+                .existsByFullTestHistoryIdAndSectionId(
+                    request.getFullTestHistoryId(), 
+                    request.getSectionId()
+                );
+            
+            if (alreadyStarted) {
+                throw new IllegalStateException(
+                    "This section has already been started in this full test. "
+                        + "Each section can only be attempted once per full test.");
+            }
+            
+            log.info("Full test validation passed: section can be started");
+        }
+        
         // Create section history (this is our "session" for section practice)
         VstepSectionHistory history = VstepSectionHistory.builder()
             .user(user)
             .section(section)
+            .fullTestHistory(fullTestHistory)  // Link to full test if provided
             .startTime(LocalDateTime.now())
             .status(ETestStatus.IN_PROGRESS)
             .build();
         
         history = sectionHistoryRepository.save(history);
+        
+        log.info("Created section history: id={}, linked to fullTestHistory={}", 
+            history.getId(), fullTestHistory != null ? fullTestHistory.getId() : "none");
         
         // Get parts information
         List<StartSectionPracticeResponse.PartSummary> partSummaries = 
@@ -125,7 +184,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         
         // Process answers and calculate scores
         List<SubmitSectionPracticeResponse.PartResult> partResults = new ArrayList<>();
-        boolean hasUnscored = false;
+        final boolean hasUnscored = false;
         double totalScore = 0.0;
         int scoredParts = 0;
         
@@ -146,7 +205,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                 scoredParts++;
                 
             } else {
-                // For W/S: freeTextAnswer is required
+                // For W/S: Mock AI scoring (TODO: Replace with real AI integration)
                 if (partAnswer.getFreeTextAnswer() == null 
                     || partAnswer.getFreeTextAnswer().trim().isEmpty()) {
                     throw new IllegalArgumentException(
@@ -154,8 +213,10 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                             skill, partAnswer.getPartNumber()));
                 }
                 
-                partResult = saveFreeTextPart(history, partAnswer);
-                hasUnscored = true;
+                partResult = saveFreeTextPartWithMockScore(history, partAnswer, skill);
+                totalScore += partResult.getScore();
+                scoredParts++;
+                // hasUnscored stays false now - we have mock score
             }
             
             partResults.add(partResult);
@@ -164,9 +225,9 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         // Calculate overall score
         Double overallScore = scoredParts > 0 ? totalScore / scoredParts : null;
         
-        // Update history
+        // Update history - NOW W/S will be COMPLETED too!
         history.setEndTime(request.getSubmitTime());
-        history.setStatus(hasUnscored ? ETestStatus.IN_PROGRESS : ETestStatus.COMPLETED);
+        history.setStatus(ETestStatus.COMPLETED);  // Always COMPLETED now
         if (overallScore != null) {
             history.setScore(BigDecimal.valueOf(overallScore).setScale(2, RoundingMode.HALF_UP));
         }
@@ -175,6 +236,57 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         
         log.info("Submitted practice session {} for user {}, skill: {}, scored parts: {}/{}", 
             historyId, userId, skill, scoredParts, partResults.size());
+        
+        // ==========================================================================================
+        // AUTO-COMPLETE FULL TEST IF ALL SECTIONS ARE DONE (New logic for full test practice)
+        // ==========================================================================================
+        if (history.getFullTestHistory() != null) {
+            com.us.aivstep.entity.FullVstepTestHistory fullTestHistory = history.getFullTestHistory();
+            
+            log.info("Section is part of full test {}, checking if all sections completed", 
+                fullTestHistory.getId());
+            
+            // Get all sections for this test
+            List<VstepSection> allSections = sectionRepository.findByTestId(
+                fullTestHistory.getTest().getId());
+            
+            // Count completed sections in this full test
+            long completedCount = sectionHistoryRepository.countByFullTestHistoryIdAndStatus(
+                fullTestHistory.getId(), ETestStatus.COMPLETED);
+            
+            log.info("Full test progress: {}/{} sections completed", completedCount, allSections.size());
+            
+            // If all sections are completed, mark full test as COMPLETED
+            if (completedCount == allSections.size() && allSections.size() > 0) {
+                // Calculate overall score from all section histories
+                List<VstepSectionHistory> allSectionHistories = 
+                    sectionHistoryRepository.findByFullTestHistoryIdOrderByStartTimeAsc(
+                        fullTestHistory.getId());
+                
+                BigDecimal totalScoreFull = BigDecimal.ZERO;
+                int scoredSections = 0;
+                
+                for (VstepSectionHistory sh : allSectionHistories) {
+                    if (sh.getScore() != null) {
+                        totalScoreFull = totalScoreFull.add(sh.getScore());
+                        scoredSections++;
+                    }
+                }
+                
+                BigDecimal overallScoreFull = scoredSections > 0 
+                    ? totalScoreFull.divide(BigDecimal.valueOf(scoredSections), 2, RoundingMode.HALF_UP)
+                    : null;
+                
+                // Update full test history
+                fullTestHistory.setStatus(ETestStatus.COMPLETED);
+                fullTestHistory.setEndTime(LocalDateTime.now());
+                fullTestHistory.setScore(overallScoreFull);
+                fullTestHistoryRepository.save(fullTestHistory);
+                
+                log.info("AUTO-COMPLETED full test {}: all sections done, overall score: {}", 
+                    fullTestHistory.getId(), overallScoreFull);
+            }
+        }
         
         return SubmitSectionPracticeResponse.builder()
             .historyId(history.getId())
@@ -530,6 +642,77 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             .totalQuestions(1)  // Free text is typically 1 question per part
             .scored(false)
             .build();
+    }
+    
+    /**
+     * Save free text answer WITH MOCK AI SCORE (for W/S sections).
+     * TODO: Replace this with real AI integration when available.
+     */
+    private SubmitSectionPracticeResponse.PartResult saveFreeTextPartWithMockScore(
+            VstepSectionHistory history, 
+            SubmitSectionPracticeRequest.PartAnswerRequest partAnswer,
+            EVstepSkill skill) {
+        
+        String answerText = partAnswer.getFreeTextAnswer();
+        
+        // Save answer for future AI re-scoring
+        UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
+            .sectionHistory(history)
+            .answer(answerText)
+            .type(skill)
+            .partId(partAnswer.getPartId())
+            .build();
+        
+        partAnswerRepository.save(partAnswerEntity);
+        
+        // MOCK AI SCORING - Generate random score between 5.0 and 9.0
+        double mockScore = 5.0 + (Math.random() * 4.0);  // 5.0 to 9.0
+        mockScore = Math.round(mockScore * 10.0) / 10.0;  // Round to 1 decimal
+        
+        // Generate mock feedback based on score
+        String mockFeedback = generateMockFeedback(skill, mockScore);
+        
+        log.info("MOCK AI SCORING: skill={}, partId={}, score={}, feedback length={}", 
+            skill, partAnswer.getPartId(), mockScore, mockFeedback.length());
+        
+        
+        // Return result with mock score
+        return SubmitSectionPracticeResponse.PartResult.builder()
+            .partNumber(partAnswer.getPartNumber())
+            .partId(partAnswer.getPartId())
+            .score(mockScore)
+            .totalQuestions(1)
+            .scored(true)
+            .build();
+    }
+    
+    /**
+     * Generate mock AI feedback based on skill and score.
+     */
+    private String generateMockFeedback(EVstepSkill skill, double score) {
+        if (skill == EVstepSkill.W) {
+            if (score >= 8.0) {
+                return "Excellent essay! Strong arguments, good structure, and varied vocabulary. "
+                    + "Minor improvements: consider using more complex sentences.";
+            } else if (score >= 6.5) {
+                return "Good writing. Clear main ideas and adequate support. "
+                    + "Work on: paragraph transitions and academic vocabulary.";
+            } else {
+                return "Fair attempt. Basic ideas are present but need development. "
+                    + "Focus on: grammar accuracy, essay organization, and vocabulary range.";
+            }
+        } else { // Speaking
+            if (score >= 8.0) {
+                return "Excellent speaking performance! Clear pronunciation, good fluency, "
+                    + "and natural use of language. Keep practicing to maintain this level.";
+            } else if (score >= 6.5) {
+                return "Good speaking skills. Generally clear and understandable. "
+                    + "Practice: pronunciation of difficult words and using varied expressions.";
+            } else {
+                return "Fair speaking performance. Basic communication is achieved. "
+                    + "Focus on: fluency, pronunciation, and expanding vocabulary.";
+            }
+        }
     }
     
     private SectionPracticeHistoryItem mapToHistoryItem(VstepSectionHistory history) {
