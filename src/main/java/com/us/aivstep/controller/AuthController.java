@@ -8,6 +8,7 @@ import static com.us.aivstep.constant.Message.TOKEN_REFRESH_SUCCESS;
 import com.us.aivstep.configs.AuthUtil;
 import com.us.aivstep.dto.auth.LoginRequest;
 import com.us.aivstep.dto.auth.LoginResponse;
+import com.us.aivstep.dto.auth.LoginResult;
 import com.us.aivstep.dto.auth.RegisterRequest;
 import com.us.aivstep.dto.auth.TokenResponse;
 import com.us.aivstep.dto.auth.UserResponse;
@@ -99,7 +100,7 @@ public class AuthController {
         HttpServletResponse response) {
         Map<String, Object> responseBody = new HashMap<>();
         try {
-            LoginResponse loginResult = authService.login(req);
+            LoginResult loginResult = authService.login(req);
             
             // Set refresh token in HTTP-only cookie
             Cookie refreshTokenCookie = new Cookie("refresh_token", loginResult.getRefreshToken());
@@ -109,8 +110,11 @@ public class AuthController {
             refreshTokenCookie.setMaxAge(7 * 24 * 60 * 60); // 7 days
             response.addCookie(refreshTokenCookie);
             
+            // Create response with only access token and user (no refresh token in body)
+            LoginResponse loginResponse = new LoginResponse(loginResult.getAccessToken(), loginResult.getUser());
+            
             responseBody.put("message", LOGIN_SUCCESS);
-            responseBody.put("data", loginResult);
+            responseBody.put("data", loginResponse);
             return ResponseEntity.ok(responseBody);
         } catch (ResponseStatusException e) {
             responseBody.put("message", e.getReason());

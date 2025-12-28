@@ -65,15 +65,27 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new HashMap<>();
         body.put("data", null);
         body.put("message", ex.getMessage());
-        return ResponseEntity.status(500).body(body);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<?> handleIllegalArgumentException(IllegalArgumentException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("data", null);
+        body.put("message", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
     // fallback
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleAll(Exception ex) {
+        // Log full error for debugging
+        ex.printStackTrace();
+        
         Map<String, Object> body = new HashMap<>();
         body.put("data", null);
-        body.put("message", "Internal server error");
+        body.put("message", ex.getMessage());
+        
         return ResponseEntity.status(500).body(body);
     }
 }

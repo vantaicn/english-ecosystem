@@ -7,9 +7,8 @@ import static com.us.aivstep.constant.Message.INVALID_REFRESH_TOKEN;
 import static com.us.aivstep.constant.Message.REFRESH_TOKEN_EXPIRED;
 
 import com.us.aivstep.configs.JwtUtil;
-import com.us.aivstep.dto.auth.AuthTokens;
 import com.us.aivstep.dto.auth.LoginRequest;
-import com.us.aivstep.dto.auth.LoginResponse;
+import com.us.aivstep.dto.auth.LoginResult;
 import com.us.aivstep.dto.auth.RegisterRequest;
 import com.us.aivstep.dto.auth.TokenResponse;
 import com.us.aivstep.dto.auth.UserResponse;
@@ -62,7 +61,7 @@ public class AuthServiceImpl implements AuthService {
         return userResponse;
     }
 
-    public LoginResponse login(LoginRequest req) {
+    public LoginResult login(LoginRequest req) {
         User user = userRepo.findByEmail(req.getEmail())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_CREDENTIALS));
 
@@ -79,7 +78,7 @@ public class AuthServiceImpl implements AuthService {
         // Get user profile
         UserProfileResponse userProfile = userService.getProfile(user.getId());
 
-        return new LoginResponse(accessToken, refreshToken, userProfile);
+        return new LoginResult(accessToken, refreshToken, userProfile);
     }
 
     public TokenResponse refreshToken(String refreshToken) {

@@ -2,7 +2,7 @@ package com.us.aivstep.services;
 
 import com.us.aivstep.configs.JwtUtil;
 import com.us.aivstep.dto.auth.LoginRequest;
-import com.us.aivstep.dto.auth.LoginResponse;
+import com.us.aivstep.dto.auth.LoginResult;
 import com.us.aivstep.dto.auth.RegisterRequest;
 import com.us.aivstep.dto.auth.TokenResponse;
 import com.us.aivstep.dto.auth.UserResponse;
@@ -125,7 +125,7 @@ class AuthServiceImplTest {
         when(jwtUtil.generateRefreshToken(anyString(), anyString())).thenReturn("refreshToken");
         when(userService.getProfile(user.getId())).thenReturn(userProfile);
 
-        LoginResponse response = authService.login(req);
+        LoginResult response = authService.login(req);
 
         assertNotNull(response);
         assertEquals("accessToken", response.getAccessToken());
