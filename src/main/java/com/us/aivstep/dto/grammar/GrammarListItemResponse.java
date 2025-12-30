@@ -11,13 +11,13 @@ public class GrammarListItemResponse {
     private String content;
     private String example;
 
-    @JsonProperty("grammar_label")
-    private String grammarLabel;
+    @JsonProperty("label")
+    private String label;
 
     @JsonProperty("learned_at")
     private Date learnedAt;
 
-    @JsonProperty("review_at")
-    private Date reviewAt;
+    @JsonProperty("next_review_at")
+    private Date nextReviewAt;
 }
 

@@ -11,8 +11,8 @@ public class GrammarDetailResponse {
     private String content;
     private String example;
 
-    @JsonProperty("grammar_label")
-    private String grammarLabel;
+    @JsonProperty("label")
+    private String label;
 
     public static GrammarDetailResponse fromEntity(Grammar grammar) {
         GrammarDetailResponse response = new GrammarDetailResponse();
@@ -20,8 +20,8 @@ public class GrammarDetailResponse {
         response.setName(grammar.getName());
         response.setContent(grammar.getContent());
         response.setExample(grammar.getExample());
-        if (grammar.getGrammarLabel() != null) {
-            response.setGrammarLabel(grammar.getGrammarLabel().toString());
+        if (grammar.getLabel() != null) {
+            response.setLabel(grammar.getLabel().toString());
         }
         return response;
     }

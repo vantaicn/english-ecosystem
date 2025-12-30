@@ -59,10 +59,10 @@ public class PronunciationServiceImpl implements PronunciationService {
         if (history.getLearnedAt() == null) {
             history.setLearnedAt(now);
         } else {
-            history.setReviewAt(now);
+            history.setNextReviewAt(now);
         }
         LearnPronunciationHistory saved = learnPronunciationHistoryRepository.save(history);
-        return new LearnStatusResponse(saved.getLearnedAt(), saved.getReviewAt());
+        return new LearnStatusResponse(saved.getLearnedAt(), saved.getNextReviewAt());
     }
 
     @Override
@@ -111,7 +111,7 @@ public class PronunciationServiceImpl implements PronunciationService {
         item.setDifferentiation(info.getDifferentiation());
         item.setExample(info.getExample());
         item.setLearnedAt(info.getLearnedAt());
-        item.setReviewAt(info.getReviewAt());
+        item.setNextReviewAt(info.getNextReviewAt());
         return item;
     }
 }

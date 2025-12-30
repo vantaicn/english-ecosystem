@@ -34,12 +34,12 @@ public interface PronunciationRepository extends JpaRepository<Pronunciation, Lo
 
         Date getLearnedAt();
 
-        Date getReviewAt();
+        Date getNextReviewAt();
     }
 
     @Query(value = "SELECT p.id, p.audio_url AS audioUrl, p.video_url AS videoUrl, p.ipa, p.explanation, "
         + "p.confusing_ipa_id AS confusingIpaId, p.differentiation, p.example, "
-        + "l.learned_at AS learnedAt, l.review_at AS reviewAt "
+        + "l.learned_at AS learnedAt, l.next_review_at AS nextReviewAt "
         + "FROM pronunciations p "
         + "LEFT JOIN learn_pronunciation_histories l ON p.id = l.pronunciation_id AND l.learner_id = :learnerId "
         + "WHERE (:filter = 'all' OR "

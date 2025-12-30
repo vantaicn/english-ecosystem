@@ -32,14 +32,11 @@ public class LearnPronunciationHistory {
     @Column(name = "pronunciation_id", nullable = false)
     private Long pronunciationId;
 
-    @Column(name = "learned_at", nullable = false)
+    @Column(name = "learned_at", nullable = false, updatable = false)
     private Date learnedAt;
 
-    @Column(name = "review_at")
-    private Date reviewAt;
-
-    @Column(name = "status")
-    private String status;
+    @Column(name = "next_review_at")
+    private Date nextReviewAt;
 }
 
 

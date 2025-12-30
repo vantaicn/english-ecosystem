@@ -40,7 +40,7 @@ public class Grammar {
     private String example;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "grammar_label")
+    @Column(name = "label")
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    private ContentLabel grammarLabel;
+    private ContentLabel label;
 }

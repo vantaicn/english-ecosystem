@@ -105,13 +105,13 @@ class PronunciationServiceImplTest {
                 .thenReturn(Optional.of(existing));
 
             LearnPronunciationHistory saved = existing;
-            saved.setReviewAt(new Date());
+            saved.setNextReviewAt(new Date());
 
             when(learnPronunciationHistoryRepository.save(any())).thenReturn(saved);
 
             LearnStatusResponse result = pronunciationService.markPronunciationLearned(1L);
 
-            assertThat(result.getReviewAt()).isNotNull();
+            assertThat(result.getNextReviewAt()).isNotNull();
         }
     }
 

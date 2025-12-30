@@ -58,10 +58,10 @@ public class GrammarServiceImpl implements GrammarService {
         if (history.getLearnedAt() == null) {
             history.setLearnedAt(now);
         } else {
-            history.setReviewAt(now);
+            history.setNextReviewAt(now);
         }
         LearnGrammarHistory saved = learnGrammarHistoryRepository.save(history);
-        return new LearnStatusResponse(saved.getLearnedAt(), saved.getReviewAt());
+        return new LearnStatusResponse(saved.getLearnedAt(), saved.getNextReviewAt());
     }
 
     @Override
@@ -103,9 +103,9 @@ public class GrammarServiceImpl implements GrammarService {
         item.setName(info.getName());
         item.setContent(info.getContent());
         item.setExample(info.getExample());
-        item.setGrammarLabel(info.getGrammarLabel());
+        item.setLabel(info.getLabel());
         item.setLearnedAt(info.getLearnedAt());
-        item.setReviewAt(info.getReviewAt());
+        item.setNextReviewAt(info.getNextReviewAt());
         return item;
     }
 }
