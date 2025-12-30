@@ -137,10 +137,10 @@ public class VocabularyServiceImpl implements VocabularyService {
         if (history.getLearnedAt() == null) {
             history.setLearnedAt(now);
         } else {
-            history.setReviewAt(now);
+            history.setNextReviewAt(now);
         }
         LearnVocabularyHistory saved = learnVocabularyHistoryRepository.save(history);
-        return new LearnStatusResponse(saved.getLearnedAt(), saved.getReviewAt());
+        return new LearnStatusResponse(saved.getLearnedAt(), saved.getNextReviewAt());
     }
 
     @Override
@@ -198,7 +198,7 @@ public class VocabularyServiceImpl implements VocabularyService {
         item.setLabel(info.getLabel());
         item.setTopicId(info.getTopicId());
         item.setLearnedAt(info.getLearnedAt());
-        item.setReviewAt(info.getReviewAt());
+        item.setNextReviewAt(info.getNextReviewAt());
         return item;
     }
 }

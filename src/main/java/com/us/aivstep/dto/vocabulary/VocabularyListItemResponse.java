@@ -25,7 +25,7 @@ public class VocabularyListItemResponse {
     @JsonProperty("learned_at")
     private Date learnedAt;
 
-    @JsonProperty("review_at")
-    private Date reviewAt;
+    @JsonProperty("next_review_at")
+    private Date nextReviewAt;
 }
 

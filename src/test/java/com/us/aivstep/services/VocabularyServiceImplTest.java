@@ -98,11 +98,11 @@ class VocabularyServiceImplTest {
             when(learnVocabularyHistoryRepository.findByLearnerIdAndVocabularyId(2L, 1L))
                 .thenReturn(Optional.of(existing));
 
-            existing.setReviewAt(new Date());
+            existing.setNextReviewAt(new Date());
             when(learnVocabularyHistoryRepository.save(any())).thenReturn(existing);
 
             LearnStatusResponse result = vocabularyService.markVocabularyLearned(1L);
-            assertThat(result.getReviewAt()).isNotNull();
+            assertThat(result.getNextReviewAt()).isNotNull();
         }
     }
 

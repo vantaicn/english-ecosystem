@@ -125,7 +125,7 @@ public class GrammarServiceImplTest {
 
             LearnStatusResponse result = grammarService.markGrammarLearned(grammarId);
 
-            assertNotNull(result.getReviewAt());
+            assertNotNull(result.getNextReviewAt());
             verify(learnGrammarHistoryRepository).save(any());
         }
     }
@@ -144,7 +144,7 @@ public class GrammarServiceImplTest {
             when(grammarInfo.getName()).thenReturn("Passive Voice");
             when(grammarInfo.getContent()).thenReturn("Be + Past Participle");
             when(grammarInfo.getExample()).thenReturn("The cake was eaten.");
-            when(grammarInfo.getGrammarLabel()).thenReturn("Grammar");
+            when(grammarInfo.getLabel()).thenReturn("Grammar");
 
             Page<GrammarRepository.GrammarWithLearningInfo> page =
                 new PageImpl<>(List.of(grammarInfo), PageRequest.of(0, 10), 1);

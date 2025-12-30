@@ -53,7 +53,7 @@ public interface VocabularyRepository extends JpaRepository<Vocabulary, Long> {
 
         Date getLearnedAt();
 
-        Date getReviewAt();
+        Date getNextReviewAt();
     }
 
     @Query(value = "SELECT CAST(level AS TEXT) AS level, topic_id AS topicId, COUNT(*) AS wordCount "
@@ -62,7 +62,7 @@ public interface VocabularyRepository extends JpaRepository<Vocabulary, Long> {
 
     @Query(value = "SELECT v.id, v.part_of_speech AS partOfSpeech, v.ipa, v.word, v.meaning, v.definition, v.example, "
         + "CAST(v.level AS TEXT) AS level, CAST(v.label AS TEXT) AS label, v.topic_id AS topicId, "
-        + "l.learned_at AS learnedAt, l.review_at AS reviewAt "
+        + "l.learned_at AS learnedAt, l.next_review_at AS nextReviewAt "
         + "FROM vocabularies v "
         + "LEFT JOIN learn_vocabulary_histories l ON v.id = l.vocabulary_id AND l.learner_id = :learnerId "
         + "WHERE v.topic_id = :topicId AND "

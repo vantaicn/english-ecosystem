@@ -24,16 +24,16 @@ public interface GrammarRepository extends JpaRepository<Grammar, Long> {
 
         String getExample();
 
-        String getGrammarLabel();
+        String getLabel();
 
         Date getLearnedAt();
 
-        Date getReviewAt();
+        Date getNextReviewAt();
     }
 
     @Query(value = "SELECT g.id, g.name, g.content, g.example, "
-        + "CAST(g.grammar_label AS TEXT) AS grammarLabel, "
-        + "l.learned_at AS learnedAt, l.review_at AS reviewAt "
+        + "CAST(g.label AS TEXT) AS label, "
+        + "l.learned_at AS learnedAt, l.next_review_at AS nextReviewAt "
         + "FROM grammars g "
         + "LEFT JOIN learn_grammar_histories l ON g.id = l.grammar_id AND l.learner_id = :learnerId "
         + "WHERE (:filter = 'all' OR "
