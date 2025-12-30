@@ -1,0 +1,39 @@
+package com.us.aivstep.config;
+
+import lombok.Data;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Configuration properties for AI service integration.
+ */
+@Configuration
+@ConfigurationProperties(prefix = "ai-service")
+@Data
+public class AiServiceProperties {
+    
+    /**
+     * Base URL of the AI service API.
+     */
+    private String baseUrl;
+    
+    /**
+     * Endpoint path for writing assessment.
+     */
+    private String writingAssessmentEndpoint;
+    
+    /**
+     * Default AI provider (e.g., "gemini@gemma-3-27b-it").
+     */
+    private String defaultProvider;
+    
+    /**
+     * Default temperature for AI model.
+     */
+    private Double defaultTemperature;
+    
+    /**
+     * Request timeout in seconds.
+     */
+    private Integer timeoutSeconds;
+}

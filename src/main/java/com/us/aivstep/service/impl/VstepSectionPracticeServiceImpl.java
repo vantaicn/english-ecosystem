@@ -2,6 +2,12 @@ package com.us.aivstep.service.impl;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.us.aivstep.client.AiServiceClient;
+import com.us.aivstep.config.AiServiceProperties;
+import com.us.aivstep.dto.ai.TaskRequest;
+import com.us.aivstep.dto.ai.TaskResult;
+import com.us.aivstep.dto.ai.WritingAssessmentRequest;
+import com.us.aivstep.dto.ai.WritingAssessmentResponse;
 import com.us.aivstep.dto.vstep.sectionpractice.SectionPracticeHistoryItem;
 import com.us.aivstep.dto.vstep.sectionpractice.SectionPracticeHistoryResponse;
 import com.us.aivstep.dto.vstep.sectionpractice.SectionPracticeResultResponse;
@@ -10,6 +16,7 @@ import com.us.aivstep.dto.vstep.sectionpractice.StartSectionPracticeResponse;
 import com.us.aivstep.dto.vstep.sectionpractice.SubmitSectionPracticeRequest;
 import com.us.aivstep.dto.vstep.sectionpractice.SubmitSectionPracticeResponse;
 import com.us.aivstep.entity.MultipleChoiceQuestion;
+import com.us.aivstep.entity.Topic;
 import com.us.aivstep.entity.User;
 import com.us.aivstep.entity.UserVstepPartAnswer;
 import com.us.aivstep.entity.VstepListeningPart;
@@ -22,10 +29,12 @@ import com.us.aivstep.enums.vstep.ETestStatus;
 import com.us.aivstep.enums.vstep.EVstepSkill;
 import com.us.aivstep.exception.ResourceNotFoundException;
 import com.us.aivstep.repository.MultipleChoiceQuestionRepository;
+import com.us.aivstep.repository.TopicRepository;
 import com.us.aivstep.repository.UserRepository;
 import com.us.aivstep.repository.UserVstepPartAnswerRepository;
 import com.us.aivstep.repository.VstepSectionHistoryRepository;
 import com.us.aivstep.repository.VstepSectionRepository;
+import com.us.aivstep.repository.VstepWritingPartRepository;
 import com.us.aivstep.service.VstepSectionPracticeService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -59,6 +68,10 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
     private final MultipleChoiceQuestionRepository mcqRepository;
     private final com.us.aivstep.repository.FullVstepTestHistoryRepository fullTestHistoryRepository;
     private final ObjectMapper objectMapper;
+    private final AiServiceClient aiServiceClient;
+    private final AiServiceProperties aiServiceProperties;
+    private final VstepWritingPartRepository writingPartRepository;
+    private final TopicRepository topicRepository;
 
     @Override
     @Transactional
@@ -201,11 +214,14 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                 }
                 
                 partResult = scoreMultipleChoicePart(history, partAnswer);
-                totalScore += partResult.getScore();
-                scoredParts++;
+                // Only add to total if score is not null
+                if (partResult.getScore() != null) {
+                    totalScore += partResult.getScore();
+                    scoredParts++;
+                }
                 
             } else {
-                // For W/S: Mock AI scoring (TODO: Replace with real AI integration)
+                // For W/S: Free text answer is required
                 if (partAnswer.getFreeTextAnswer() == null 
                     || partAnswer.getFreeTextAnswer().trim().isEmpty()) {
                     throw new IllegalArgumentException(
@@ -214,9 +230,11 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                 }
                 
                 partResult = saveFreeTextPartWithMockScore(history, partAnswer, skill);
-                totalScore += partResult.getScore();
-                scoredParts++;
-                // hasUnscored stays false now - we have mock score
+                // Only add to total if score is not null
+                if (partResult.getScore() != null) {
+                    totalScore += partResult.getScore();
+                    scoredParts++;
+                }
             }
             
             partResults.add(partResult);
@@ -662,8 +680,8 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
     }
     
     /**
-     * Save free text answer WITH MOCK AI SCORE (for W/S sections).
-     * TODO: Replace this with real AI integration when available.
+     * Save free text answer WITH AI SCORE (for Writing sections).
+     * Calls real AI service to assess writing quality.
      */
     private SubmitSectionPracticeResponse.PartResult saveFreeTextPartWithMockScore(
             VstepSectionHistory history, 
@@ -672,28 +690,162 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         
         String answerText = partAnswer.getFreeTextAnswer();
         
-        // Save answer for future AI re-scoring
+        // For Writing: Use AI assessment
+        if (skill == EVstepSkill.W) {
+            return scoreWritingWithAi(history, partAnswer, answerText);
+        }
+        
+        // For Speaking: Keep mock scoring for now (until speaking AI is implemented)
+        return scoreWithMockAi(history, partAnswer, answerText, skill);
+    }
+    
+    /**
+     * Score writing using real AI service.
+     */
+    private SubmitSectionPracticeResponse.PartResult scoreWritingWithAi(
+            VstepSectionHistory history,
+            SubmitSectionPracticeRequest.PartAnswerRequest partAnswer,
+            String answerText) {
+        
+        try {
+            // Get writing part to retrieve topic
+            VstepWritingPart writingPart = writingPartRepository.findById(partAnswer.getPartId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                    "Writing part not found: " + partAnswer.getPartId()));
+            
+            // Get topic name
+            Topic topic = topicRepository.findById(writingPart.getTopicId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                    "Topic not found: " + writingPart.getTopicId()));
+            
+            String topicText = topic.getName();
+            if (writingPart.getDescription() != null && !writingPart.getDescription().isEmpty()) {
+                topicText = writingPart.getDescription();
+            }
+            
+            // Build AI request - single task based on part number
+            TaskRequest taskRequest = TaskRequest.builder()
+                .studentResponse(answerText)
+                .topic(topicText)
+                .build();
+            
+            WritingAssessmentRequest.WritingAssessmentRequestBuilder requestBuilder = 
+                WritingAssessmentRequest.builder()
+                    .provider(aiServiceProperties.getDefaultProvider())
+                    .temperature(aiServiceProperties.getDefaultTemperature());
+            
+            // Determine if this is task 1 or task 2 based on part number
+            // Typically: part 1 = task_1, part 2 = task_2
+            if (partAnswer.getPartNumber() == 1) {
+                requestBuilder.task1(taskRequest);
+            } else {
+                requestBuilder.task2(taskRequest);
+            }
+            
+            WritingAssessmentRequest aiRequest = requestBuilder.build();
+            
+            log.info("Calling AI service for writing assessment: partId={}, partNumber={}", 
+                partAnswer.getPartId(), partAnswer.getPartNumber());
+            
+            // Call AI service
+            WritingAssessmentResponse aiResponse = aiServiceClient.assessWriting(aiRequest);
+            
+            // Get the result for the specific task
+            TaskResult taskResult = partAnswer.getPartNumber() == 1 
+                ? aiResponse.getTask1Result() 
+                : aiResponse.getTask2Result();
+            
+            if (taskResult == null) {
+                throw new IllegalStateException(
+                    "AI service did not return result for task " + partAnswer.getPartNumber());
+            }
+            
+            // Convert task result to JSON for review field
+            String reviewJson = objectMapper.writeValueAsString(taskResult);
+            
+            // Save answer with AI score and review
+            UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
+                .sectionHistory(history)
+                .answer(answerText)
+                .type(EVstepSkill.W)
+                .partId(partAnswer.getPartId())
+                .score(BigDecimal.valueOf(taskResult.getFinalScore())
+                    .setScale(2, RoundingMode.HALF_UP))
+                .review(reviewJson)
+                .build();
+            
+            partAnswerRepository.save(partAnswerEntity);
+            
+            log.info("AI assessment completed: partId={}, score={}, bandLevel={}", 
+                partAnswer.getPartId(), taskResult.getFinalScore(), taskResult.getBandLevel());
+            
+            // Return result with full AI assessment details
+            return SubmitSectionPracticeResponse.PartResult.builder()
+                .partNumber(partAnswer.getPartNumber())
+                .partId(partAnswer.getPartId())
+                .score(taskResult.getFinalScore())
+                .totalQuestions(1)
+                .scored(true)
+                // AI Writing Assessment Details
+                .taskType(taskResult.getTaskType())
+                .wordCount(taskResult.getWordCount())
+                .detailedScores(convertToScoreDetailMap(taskResult.getScores()))
+                .bandLevel(taskResult.getBandLevel())
+                .strengths(taskResult.getStrengths())
+                .improvements(taskResult.getImprovements())
+                .advice(taskResult.getAdvice())
+                .weightedScore(taskResult.getWeightedScore())
+                .weight(taskResult.getWeight())
+                .build();
+                
+        } catch (AiServiceClient.AiServiceException e) {
+            log.error("AI service error for writing assessment", e);
+            // Fall back to saving without score
+            return saveWithoutScore(history, partAnswer, answerText, EVstepSkill.W, 
+                "AI service temporarily unavailable: " + e.getMessage());
+            
+        } catch (JsonProcessingException e) {
+            log.error("Error serializing AI response", e);
+            return saveWithoutScore(history, partAnswer, answerText, EVstepSkill.W, 
+                "Error processing AI response");
+            
+        } catch (Exception e) {
+            log.error("Unexpected error during AI writing assessment", e);
+            return saveWithoutScore(history, partAnswer, answerText, EVstepSkill.W, 
+                "Unexpected error during assessment");
+        }
+    }
+    
+    /**
+     * Mock scoring for Speaking (until speaking AI is implemented).
+     */
+    private SubmitSectionPracticeResponse.PartResult scoreWithMockAi(
+            VstepSectionHistory history,
+            SubmitSectionPracticeRequest.PartAnswerRequest partAnswer,
+            String answerText,
+            EVstepSkill skill) {
+        
+        // MOCK AI SCORING - Generate random score between 5.0 and 9.0
+        double mockScore = 5.0 + (Math.random() * 4.0);
+        mockScore = Math.round(mockScore * 10.0) / 10.0;
+        
+        String mockFeedback = "Mock feedback for speaking. "
+            + "Real AI assessment coming soon.";
+        
         UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
             .sectionHistory(history)
             .answer(answerText)
             .type(skill)
             .partId(partAnswer.getPartId())
+            .score(BigDecimal.valueOf(mockScore).setScale(2, RoundingMode.HALF_UP))
+            .review(mockFeedback)
             .build();
         
         partAnswerRepository.save(partAnswerEntity);
         
-        // MOCK AI SCORING - Generate random score between 5.0 and 9.0
-        double mockScore = 5.0 + (Math.random() * 4.0);  // 5.0 to 9.0
-        mockScore = Math.round(mockScore * 10.0) / 10.0;  // Round to 1 decimal
+        log.info("MOCK AI SCORING: skill={}, partId={}, score={}", 
+            skill, partAnswer.getPartId(), mockScore);
         
-        // Generate mock feedback based on score
-        String mockFeedback = generateMockFeedback(skill, mockScore);
-        
-        log.info("MOCK AI SCORING: skill={}, partId={}, score={}, feedback length={}", 
-            skill, partAnswer.getPartId(), mockScore, mockFeedback.length());
-        
-        
-        // Return result with mock score
         return SubmitSectionPracticeResponse.PartResult.builder()
             .partNumber(partAnswer.getPartNumber())
             .partId(partAnswer.getPartId())
@@ -704,32 +856,58 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
     }
     
     /**
-     * Generate mock AI feedback based on skill and score.
+     * Save answer without score (fallback for errors).
      */
-    private String generateMockFeedback(EVstepSkill skill, double score) {
-        if (skill == EVstepSkill.W) {
-            if (score >= 8.0) {
-                return "Excellent essay! Strong arguments, good structure, and varied vocabulary. "
-                    + "Minor improvements: consider using more complex sentences.";
-            } else if (score >= 6.5) {
-                return "Good writing. Clear main ideas and adequate support. "
-                    + "Work on: paragraph transitions and academic vocabulary.";
-            } else {
-                return "Fair attempt. Basic ideas are present but need development. "
-                    + "Focus on: grammar accuracy, essay organization, and vocabulary range.";
-            }
-        } else { // Speaking
-            if (score >= 8.0) {
-                return "Excellent speaking performance! Clear pronunciation, good fluency, "
-                    + "and natural use of language. Keep practicing to maintain this level.";
-            } else if (score >= 6.5) {
-                return "Good speaking skills. Generally clear and understandable. "
-                    + "Practice: pronunciation of difficult words and using varied expressions.";
-            } else {
-                return "Fair speaking performance. Basic communication is achieved. "
-                    + "Focus on: fluency, pronunciation, and expanding vocabulary.";
-            }
+    private SubmitSectionPracticeResponse.PartResult saveWithoutScore(
+            VstepSectionHistory history,
+            SubmitSectionPracticeRequest.PartAnswerRequest partAnswer,
+            String answerText,
+            EVstepSkill skill,
+            String errorMessage) {
+        
+        UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
+            .sectionHistory(history)
+            .answer(answerText)
+            .type(skill)
+            .partId(partAnswer.getPartId())
+            .review("Error: " + errorMessage)
+            .build();
+        
+        partAnswerRepository.save(partAnswerEntity);
+        
+        log.warn("Saved answer without score: partId={}, error={}", 
+            partAnswer.getPartId(), errorMessage);
+        
+        return SubmitSectionPracticeResponse.PartResult.builder()
+            .partNumber(partAnswer.getPartNumber())
+            .partId(partAnswer.getPartId())
+            .totalQuestions(1)
+            .scored(false)
+            .build();
+    }
+    
+    /**
+     * Convert AI service ScoreDetail map to response ScoreDetail map.
+     */
+    private Map<String, SubmitSectionPracticeResponse.ScoreDetail> convertToScoreDetailMap(
+            Map<String, TaskResult.ScoreDetail> aiScores) {
+        
+        if (aiScores == null) {
+            return null;
         }
+        
+        Map<String, SubmitSectionPracticeResponse.ScoreDetail> result = new HashMap<>();
+        
+        aiScores.forEach((key, value) -> {
+            if (value != null) {
+                result.put(key, SubmitSectionPracticeResponse.ScoreDetail.builder()
+                    .score(value.getScore())
+                    .comment(value.getComment())
+                    .build());
+            }
+        });
+        
+        return result;
     }
     
     private SectionPracticeHistoryItem mapToHistoryItem(VstepSectionHistory history) {

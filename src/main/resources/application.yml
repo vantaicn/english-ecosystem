@@ -30,3 +30,11 @@ springdoc:
     enabled: true
   api-docs:
     enabled: true
+
+# AI Service configuration
+ai-service:
+  base-url: ${AI_SERVICE_URL:http://localhost:8000/api}
+  writing-assessment-endpoint: /v1/vstep-writing/assess
+  default-provider: ${AI_PROVIDER:gemini@gemma-3-27b-it}
+  default-temperature: ${AI_TEMPERATURE:0.3}
+  timeout-seconds: ${AI_TIMEOUT:60}

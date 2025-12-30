@@ -2,6 +2,7 @@ package com.us.aivstep.dto.vstep.sectionpractice;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -40,11 +41,85 @@ public class SubmitSectionPracticeResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class PartResult {
+        // Common fields for all skills
         private Integer partNumber;
         private Long partId;
-        private Integer correctCount;
+        private Integer correctCount;      // For L/R only
         private Integer totalQuestions;
         private Double score;
         private Boolean scored;
+        
+        // ========================================
+        // AI Writing/Speaking Assessment Details
+        // (Optional - only populated for W/S skills)
+        // ========================================
+        
+        /**
+         * Task type (e.g., "Task 1", "Task 2").
+         * Only for Writing/Speaking.
+         */
+        private String taskType;
+        
+        /**
+         * Word count of student's answer.
+         * Only for Writing.
+         */
+        private Integer wordCount;
+        
+        /**
+         * Detailed scores breakdown by criteria.
+         * Map key: criterion name (e.g., "task_fulfillment", "organization", "vocabulary", "grammar")
+         * Map value: ScoreDetail with score and comment
+         * Only for Writing/Speaking.
+         */
+        private Map<String, ScoreDetail> detailedScores;
+        
+        /**
+         * CEFR band level (e.g., "B1", "B2", "C1").
+         * Only for Writing/Speaking.
+         */
+        private String bandLevel;
+        
+        /**
+         * List of strengths identified by AI.
+         * Only for Writing/Speaking.
+         */
+        private List<String> strengths;
+        
+        /**
+         * List of areas for improvement identified by AI.
+         * Only for Writing/Speaking.
+         */
+        private List<String> improvements;
+        
+        /**
+         * Personalized advice from AI.
+         * Only for Writing/Speaking.
+         */
+        private String advice;
+        
+        /**
+         * Weighted score (for overall calculation).
+         * Only for Writing/Speaking.
+         */
+        private Double weightedScore;
+        
+        /**
+         * Weight of this task (e.g., 0.33 for Task 1, 0.67 for Task 2).
+         * Only for Writing/Speaking.
+         */
+        private Double weight;
+    }
+    
+    /**
+     * Nested class for detailed score of a specific criterion.
+     */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ScoreDetail {
+        private Double score;
+        private String comment;
     }
 }
