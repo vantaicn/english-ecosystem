@@ -4,6 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.us.aivstep.client.AiServiceClient;
 import com.us.aivstep.config.AiServiceProperties;
+import com.us.aivstep.dto.ai.SpeakingAssessmentRequest;
+import com.us.aivstep.dto.ai.SpeakingAssessmentResponse;
 import com.us.aivstep.dto.ai.TaskRequest;
 import com.us.aivstep.dto.ai.TaskResult;
 import com.us.aivstep.dto.ai.WritingAssessmentRequest;
@@ -34,6 +36,7 @@ import com.us.aivstep.repository.UserRepository;
 import com.us.aivstep.repository.UserVstepPartAnswerRepository;
 import com.us.aivstep.repository.VstepSectionHistoryRepository;
 import com.us.aivstep.repository.VstepSectionRepository;
+import com.us.aivstep.repository.VstepSpeakingPartRepository;
 import com.us.aivstep.repository.VstepWritingPartRepository;
 import com.us.aivstep.service.VstepSectionPracticeService;
 import java.math.BigDecimal;
@@ -71,6 +74,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
     private final AiServiceClient aiServiceClient;
     private final AiServiceProperties aiServiceProperties;
     private final VstepWritingPartRepository writingPartRepository;
+    private final VstepSpeakingPartRepository speakingPartRepository;
     private final TopicRepository topicRepository;
 
     @Override
@@ -194,6 +198,13 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         
         // Determine if this is MCQ or Free Text based on skill
         boolean isMultipleChoice = (skill == EVstepSkill.L || skill == EVstepSkill.R);
+        
+        // ==========================================================================================
+        // SPECIAL HANDLING FOR SPEAKING - Process all parts together with AI service
+        // ==========================================================================================
+        if (skill == EVstepSkill.S) {
+            return submitSpeakingPractice(history, request, userId);
+        }
         
         // Process answers and calculate scores
         List<SubmitSectionPracticeResponse.PartResult> partResults = new ArrayList<>();
@@ -331,6 +342,263 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             .reviewAvailable(!hasUnscored)
             .fullTestCompleted(isFullTestCompleted)
             .build();
+    }
+    
+    /**
+     * Special handler for Speaking practice submission.
+     * Speaking requires all parts to be assessed together by AI service in a single call.
+     */
+    private SubmitSectionPracticeResponse submitSpeakingPractice(
+            VstepSectionHistory history,
+            SubmitSectionPracticeRequest request,
+            Long userId) {
+        
+        VstepSection section = history.getSection();
+        
+        try {
+            // Validate all parts have audio data
+            for (SubmitSectionPracticeRequest.PartAnswerRequest partAnswer : request.getPartAnswers()) {
+                if (partAnswer.getAudioBase64() == null || partAnswer.getAudioBase64().trim().isEmpty()) {
+                    throw new IllegalArgumentException(
+                        String.format("Audio data is required for speaking part %d", 
+                            partAnswer.getPartNumber()));
+                }
+            }
+            
+            // Get all speaking parts to retrieve questions
+            List<VstepSpeakingPart> speakingParts = speakingPartRepository.findBySectionId(section.getId());
+            Map<Long, VstepSpeakingPart> partMap = speakingParts.stream()
+                .collect(Collectors.toMap(VstepSpeakingPart::getId, p -> p));
+            
+            // Build AI request with all parts
+            List<SpeakingAssessmentRequest.PartData> partsData = new ArrayList<>();
+            
+            for (SubmitSectionPracticeRequest.PartAnswerRequest partAnswer : request.getPartAnswers()) {
+                VstepSpeakingPart speakingPart = partMap.get(partAnswer.getPartId());
+                if (speakingPart == null) {
+                    throw new ResourceNotFoundException("Speaking part not found: " + partAnswer.getPartId());
+                }
+                
+                // Get topic/question text
+                Topic topic = topicRepository.findById(speakingPart.getTopicId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                        "Topic not found: " + speakingPart.getTopicId()));
+                
+                String questionText = speakingPart.getDescription() != null && !speakingPart.getDescription().isEmpty()
+                    ? speakingPart.getDescription()
+                    : topic.getName();
+                
+                // Clean audio base64 (remove data:audio/xxx;base64, prefix if present)
+                String audioBase64 = partAnswer.getAudioBase64();
+                if (audioBase64.contains(",")) {
+                    audioBase64 = audioBase64.substring(audioBase64.indexOf(",") + 1);
+                }
+                
+                // Determine audio MIME type
+                String audioMimeType = partAnswer.getAudioMimeType();
+                if (audioMimeType == null || audioMimeType.isEmpty()) {
+                    audioMimeType = "audio/mp3"; // default
+                }
+                
+                partsData.add(SpeakingAssessmentRequest.PartData.builder()
+                    .audioBase64(audioBase64)
+                    .audioMimeType(audioMimeType)
+                    .part("Part " + partAnswer.getPartNumber())
+                    .question(questionText)
+                    .build());
+            }
+            
+            // Build full request
+            SpeakingAssessmentRequest aiRequest = SpeakingAssessmentRequest.builder()
+                .partsData(partsData)
+                .provider(aiServiceProperties.getDefaultProvider())
+                .temperature(aiServiceProperties.getDefaultTemperature())
+                .build();
+            
+            log.info("Calling AI service for speaking assessment: sectionId={}, parts={}", 
+                section.getId(), partsData.size());
+            
+            // Call AI service
+            SpeakingAssessmentResponse aiResponse = aiServiceClient.assessSpeaking(aiRequest);
+            
+            // Convert response to JSON for storage
+            String reviewJson = objectMapper.writeValueAsString(aiResponse);
+            
+            // Save individual part answers with their audio
+            List<SubmitSectionPracticeResponse.PartResult> partResults = new ArrayList<>();
+            
+            for (SubmitSectionPracticeRequest.PartAnswerRequest partAnswer : request.getPartAnswers()) {
+                // Save the audio URL/data as answer
+                UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
+                    .sectionHistory(history)
+                    .answer(partAnswer.getAudioBase64()) // Store audio data or URL
+                    .type(EVstepSkill.S)
+                    .partId(partAnswer.getPartId())
+                    .score(BigDecimal.valueOf(aiResponse.getFinalScore())
+                        .setScale(2, RoundingMode.HALF_UP))
+                    .review(reviewJson) // Store full AI response
+                    .build();
+                
+                partAnswerRepository.save(partAnswerEntity);
+                
+                // Build part result (all parts get same overall score for speaking)
+                partResults.add(SubmitSectionPracticeResponse.PartResult.builder()
+                    .partNumber(partAnswer.getPartNumber())
+                    .partId(partAnswer.getPartId())
+                    .score(aiResponse.getFinalScore())
+                    .totalQuestions(1)
+                    .scored(true)
+                    .build());
+            }
+            
+            // Update history with overall score
+            history.setEndTime(request.getSubmitTime());
+            history.setStatus(ETestStatus.COMPLETED);
+            history.setScore(BigDecimal.valueOf(aiResponse.getFinalScore())
+                .setScale(2, RoundingMode.HALF_UP));
+            sectionHistoryRepository.save(history);
+            
+            log.info("Speaking AI assessment completed: sectionId={}, finalScore={}, bandLevel={}", 
+                section.getId(), aiResponse.getFinalScore(), aiResponse.getBandLevel());
+            
+            // Check if full test is completed
+            Boolean isFullTestCompleted = null;
+            if (history.getFullTestHistory() != null) {
+                com.us.aivstep.entity.FullVstepTestHistory fullTest = 
+                    fullTestHistoryRepository.findById(history.getFullTestHistory().getId())
+                        .orElse(null);
+                
+                if (fullTest != null && fullTest.getStatus() == ETestStatus.COMPLETED) {
+                    isFullTestCompleted = true;
+                    log.info("Full test {} COMPLETED - frontend should call /result API", 
+                        fullTest.getId());
+                } else {
+                    isFullTestCompleted = false;
+                }
+            }
+            
+            // Build response with AI assessment details
+            return SubmitSectionPracticeResponse.builder()
+                .historyId(history.getId())
+                .status(history.getStatus().name())
+                .submitTime(request.getSubmitTime())
+                .partResults(partResults)
+                .overallScore(aiResponse.getFinalScore())
+                .reviewAvailable(true)
+                .fullTestCompleted(isFullTestCompleted)
+                // Speaking-specific AI assessment details
+                .speakingOverallScores(convertSpeakingOverallScores(aiResponse.getOverallScores()))
+                .speakingPartObservations(convertSpeakingPartObservations(aiResponse.getPartObservations()))
+                .bandLevel(aiResponse.getBandLevel())
+                .strengths(aiResponse.getStrengths())
+                .speakingErrors(aiResponse.getErrors())
+                .improvements(aiResponse.getImprovements())
+                .build();
+                
+        } catch (AiServiceClient.AiServiceException e) {
+            log.error("AI service error for speaking assessment", e);
+            // Fall back to saving without score
+            return submitSpeakingWithoutScore(history, request, 
+                "AI service temporarily unavailable: " + e.getMessage());
+            
+        } catch (JsonProcessingException e) {
+            log.error("Error serializing AI response", e);
+            return submitSpeakingWithoutScore(history, request, 
+                "Error processing AI response");
+            
+        } catch (Exception e) {
+            log.error("Unexpected error during AI speaking assessment", e);
+            return submitSpeakingWithoutScore(history, request, 
+                "Unexpected error during assessment");
+        }
+    }
+    
+    /**
+     * Fallback handler for speaking submission when AI service fails.
+     */
+    private SubmitSectionPracticeResponse submitSpeakingWithoutScore(
+            VstepSectionHistory history,
+            SubmitSectionPracticeRequest request,
+            String errorMessage) {
+        
+        List<SubmitSectionPracticeResponse.PartResult> partResults = new ArrayList<>();
+        
+        for (SubmitSectionPracticeRequest.PartAnswerRequest partAnswer : request.getPartAnswers()) {
+            // Save answer without score
+            UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
+                .sectionHistory(history)
+                .answer(partAnswer.getAudioBase64())
+                .type(EVstepSkill.S)
+                .partId(partAnswer.getPartId())
+                .review("Error: " + errorMessage)
+                .build();
+            
+            partAnswerRepository.save(partAnswerEntity);
+            
+            partResults.add(SubmitSectionPracticeResponse.PartResult.builder()
+                .partNumber(partAnswer.getPartNumber())
+                .partId(partAnswer.getPartId())
+                .totalQuestions(1)
+                .scored(false)
+                .build());
+        }
+        
+        // Update history status
+        history.setEndTime(request.getSubmitTime());
+        history.setStatus(ETestStatus.COMPLETED);
+        sectionHistoryRepository.save(history);
+        
+        log.warn("Speaking submission saved without score: error={}", errorMessage);
+        
+        return SubmitSectionPracticeResponse.builder()
+            .historyId(history.getId())
+            .status(history.getStatus().name())
+            .submitTime(request.getSubmitTime())
+            .partResults(partResults)
+            .reviewAvailable(false)
+            .build();
+    }
+    
+    /**
+     * Convert AI service speaking overall scores to response format.
+     */
+    private Map<String, SubmitSectionPracticeResponse.SpeakingOverallScore> convertSpeakingOverallScores(
+            Map<String, SpeakingAssessmentResponse.OverallScore> aiScores) {
+        
+        if (aiScores == null) {
+            return null;
+        }
+        
+        Map<String, SubmitSectionPracticeResponse.SpeakingOverallScore> result = new HashMap<>();
+        
+        aiScores.forEach((key, value) -> {
+            if (value != null) {
+                result.put(key, SubmitSectionPracticeResponse.SpeakingOverallScore.builder()
+                    .score(value.getScore())
+                    .comment(value.getComment())
+                    .build());
+            }
+        });
+        
+        return result;
+    }
+    
+    /**
+     * Convert AI service speaking part observations to response format.
+     */
+    private List<SubmitSectionPracticeResponse.SpeakingPartObservation> convertSpeakingPartObservations(
+            List<SpeakingAssessmentResponse.PartObservation> aiObservations) {
+        
+        if (aiObservations == null) {
+            return null;
+        }
+        
+        return aiObservations.stream()
+            .map(obs -> SubmitSectionPracticeResponse.SpeakingPartObservation.builder()
+                .part(obs.getPart())
+                .keyObservations(obs.getKeyObservations())
+                .build())
+            .collect(Collectors.toList());
     }
 
     @Override

@@ -35,6 +35,7 @@ springdoc:
 ai-service:
   base-url: ${AI_SERVICE_URL:http://localhost:8000/api}
   writing-assessment-endpoint: /v1/vstep-writing/assess
-  default-provider: ${AI_PROVIDER:gemini@gemma-3-27b-it}
+  speaking-assessment-endpoint: /v1/vstep-speaking/assess-full-test
+  default-provider: ${AI_PROVIDER:gemini@gemini-2.5-flash}
   default-temperature: ${AI_TEMPERATURE:0.3}
   timeout-seconds: ${AI_TIMEOUT:60}

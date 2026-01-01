@@ -36,6 +36,45 @@ public class SubmitSectionPracticeResponse {
      */
     private Boolean fullTestCompleted;
     
+    // ========================================
+    // Speaking-specific AI Assessment Details
+    // (Optional - only populated for Speaking skill)
+    // ========================================
+    
+    /**
+     * Overall scores for speaking assessment.
+     * Map key: criterion name (e.g., "grammar", "vocabulary", "pronunciation", "fluency", "organization")
+     * Map value: SpeakingOverallScore with score and comment
+     */
+    private Map<String, SpeakingOverallScore> speakingOverallScores;
+    
+    /**
+     * Observations for each part in speaking assessment.
+     */
+    private List<SpeakingPartObservation> speakingPartObservations;
+    
+    /**
+     * CEFR band level (e.g., "B1", "B2", "C1").
+     * For speaking overall assessment.
+     */
+    private String bandLevel;
+    
+    /**
+     * List of strengths identified by AI for speaking.
+     */
+    private List<String> strengths;
+    
+    /**
+     * Map of errors by category (e.g., "grammar", "vocabulary", "pronunciation").
+     * For speaking assessment.
+     */
+    private Map<String, List<String>> speakingErrors;
+    
+    /**
+     * List of areas for improvement identified by AI for speaking.
+     */
+    private List<String> improvements;
+    
     @Data
     @Builder
     @NoArgsConstructor
@@ -121,5 +160,29 @@ public class SubmitSectionPracticeResponse {
     public static class ScoreDetail {
         private Double score;
         private String comment;
+    }
+    
+    /**
+     * Nested class for speaking overall score.
+     */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class SpeakingOverallScore {
+        private Double score;
+        private String comment;
+    }
+    
+    /**
+     * Nested class for speaking part observation.
+     */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class SpeakingPartObservation {
+        private String part;
+        private List<String> keyObservations;
     }
 }

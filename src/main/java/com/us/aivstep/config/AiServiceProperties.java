@@ -23,6 +23,11 @@ public class AiServiceProperties {
     private String writingAssessmentEndpoint;
     
     /**
+     * Endpoint path for speaking assessment.
+     */
+    private String speakingAssessmentEndpoint;
+    
+    /**
      * Default AI provider (e.g., "gemini@gemma-3-27b-it").
      */
     private String defaultProvider;
