@@ -37,12 +37,24 @@ public class GrammarServiceImpl implements GrammarService {
         this.learnGrammarHistoryRepository = learnGrammarHistoryRepository;
     }
 
+    /**
+     * Gets grammar detail by ID, including learning history for the current user.
+     *
+     * @param id the grammar ID
+     * @return the grammar detail response
+     */
     @Override
     @Transactional(readOnly = true)
     public GrammarDetailResponse getGrammarDetail(Long id) {
         Grammar grammar = grammarRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, GRAMMAR_NOT_FOUND));
-        return GrammarDetailResponse.fromEntity(grammar);
+        
+        Long userId = AuthUtil.getCurrentUserId();
+        LearnGrammarHistory history = learnGrammarHistoryRepository
+            .findByLearnerIdAndGrammarId(userId, id)
+            .orElse(null);
+        
+        return GrammarDetailResponse.fromEntity(grammar, history);
     }
 
     @Override
