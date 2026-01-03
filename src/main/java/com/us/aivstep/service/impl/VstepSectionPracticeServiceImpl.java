@@ -206,6 +206,13 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             return submitSpeakingPractice(history, request, userId);
         }
         
+        // ==========================================================================================
+        // SPECIAL HANDLING FOR WRITING - Collect task results for new response structure
+        // ==========================================================================================
+        if (skill == EVstepSkill.W) {
+            return submitWritingPractice(history, request, userId);
+        }
+        
         // Process answers and calculate scores
         List<SubmitSectionPracticeResponse.PartResult> partResults = new ArrayList<>();
         final boolean hasUnscored = false;
@@ -232,20 +239,8 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                 }
                 
             } else {
-                // For W/S: Free text answer is required
-                if (partAnswer.getFreeTextAnswer() == null 
-                    || partAnswer.getFreeTextAnswer().trim().isEmpty()) {
-                    throw new IllegalArgumentException(
-                        String.format("Free text answer is required for %s (part %d)", 
-                            skill, partAnswer.getPartNumber()));
-                }
-                
-                partResult = saveFreeTextPartWithMockScore(history, partAnswer, skill);
-                // Only add to total if score is not null
-                if (partResult.getScore() != null) {
-                    totalScore += partResult.getScore();
-                    scoredParts++;
-                }
+                // For other free text: shouldn't reach here due to S/W handling above
+                throw new IllegalStateException("Unexpected skill type: " + skill);
             }
             
             partResults.add(partResult);
@@ -599,6 +594,264 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                 .keyObservations(obs.getKeyObservations())
                 .build())
             .collect(Collectors.toList());
+    }
+    
+    /**
+     * Special handler for Writing practice submission.
+     * Writing requires collecting task results for new response structure.
+     */
+    private SubmitSectionPracticeResponse submitWritingPractice(
+            VstepSectionHistory history,
+            SubmitSectionPracticeRequest request,
+            Long userId) {
+        
+        VstepSection section = history.getSection();
+        List<SubmitSectionPracticeResponse.WritingTaskResult> writingTaskResults = new ArrayList<>();
+        List<SubmitSectionPracticeResponse.PartResult> partResults = new ArrayList<>();
+        
+        double totalWeightedScore = 0.0;
+        double totalWeight = 0.0;
+        String overallBandLevel = null;
+        
+        try {
+            // Validate all parts have text answers
+            for (SubmitSectionPracticeRequest.PartAnswerRequest partAnswer : request.getPartAnswers()) {
+                if (partAnswer.getFreeTextAnswer() == null || partAnswer.getFreeTextAnswer().trim().isEmpty()) {
+                    throw new IllegalArgumentException(
+                        String.format("Text answer is required for writing task %d", 
+                            partAnswer.getPartNumber()));
+                }
+            }
+            
+            // Process each writing task
+            for (SubmitSectionPracticeRequest.PartAnswerRequest partAnswer : request.getPartAnswers()) {
+                String answerText = partAnswer.getFreeTextAnswer();
+                
+                // Get writing part to retrieve topic
+                VstepWritingPart writingPart = writingPartRepository.findById(partAnswer.getPartId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                        "Writing part not found: " + partAnswer.getPartId()));
+                
+                // Get topic name
+                Topic topic = topicRepository.findById(writingPart.getTopicId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                        "Topic not found: " + writingPart.getTopicId()));
+                
+                String topicText = topic.getName();
+                if (writingPart.getDescription() != null && !writingPart.getDescription().isEmpty()) {
+                    topicText = writingPart.getDescription();
+                }
+                
+                // Build AI request - single task based on part number
+                TaskRequest taskRequest = TaskRequest.builder()
+                    .studentResponse(answerText)
+                    .topic(topicText)
+                    .build();
+                
+                WritingAssessmentRequest.WritingAssessmentRequestBuilder requestBuilder = 
+                    WritingAssessmentRequest.builder()
+                        .provider(aiServiceProperties.getDefaultProvider())
+                        .temperature(aiServiceProperties.getDefaultTemperature());
+                
+                // Determine if this is task 1 or task 2 based on part number
+                if (partAnswer.getPartNumber() == 1) {
+                    requestBuilder.task1(taskRequest);
+                } else {
+                    requestBuilder.task2(taskRequest);
+                }
+                
+                WritingAssessmentRequest aiRequest = requestBuilder.build();
+                
+                log.info("Calling AI service for writing assessment: partId={}, partNumber={}", 
+                    partAnswer.getPartId(), partAnswer.getPartNumber());
+                
+                // Call AI service
+                WritingAssessmentResponse aiResponse = aiServiceClient.assessWriting(aiRequest);
+                
+                // Get the result for the specific task
+                TaskResult taskResult = partAnswer.getPartNumber() == 1 
+                    ? aiResponse.getTask1Result() 
+                    : aiResponse.getTask2Result();
+                
+                if (taskResult == null) {
+                    throw new IllegalStateException(
+                        "AI service did not return result for task " + partAnswer.getPartNumber());
+                }
+                
+                // Convert task result to JSON for review field
+                String reviewJson = objectMapper.writeValueAsString(taskResult);
+                
+                // Save answer with AI score and review
+                UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
+                    .sectionHistory(history)
+                    .answer(answerText)
+                    .type(EVstepSkill.W)
+                    .partId(partAnswer.getPartId())
+                    .score(BigDecimal.valueOf(taskResult.getFinalScore())
+                        .setScale(2, RoundingMode.HALF_UP))
+                    .review(reviewJson)
+                    .build();
+                
+                partAnswerRepository.save(partAnswerEntity);
+                
+                log.info("AI assessment completed: partId={}, score={}, bandLevel={}", 
+                    partAnswer.getPartId(), taskResult.getFinalScore(), taskResult.getBandLevel());
+                
+                // Build WritingTaskResult for new structure
+                SubmitSectionPracticeResponse.WritingTaskResult writingTask = 
+                    SubmitSectionPracticeResponse.WritingTaskResult.builder()
+                        .taskType(taskResult.getTaskType())
+                        .wordCount(taskResult.getWordCount())
+                        .detailedScores(convertToScoreDetailMap(taskResult.getScores()))
+                        .finalScore(taskResult.getFinalScore())
+                        .weightedScore(taskResult.getWeightedScore())
+                        .weight(taskResult.getWeight())
+                        .bandLevel(taskResult.getBandLevel())
+                        .strengths(taskResult.getStrengths())
+                        .improvements(taskResult.getImprovements())
+                        .advice(taskResult.getAdvice())
+                        .build();
+                
+                writingTaskResults.add(writingTask);
+                
+                // Accumulate for overall calculation
+                if (taskResult.getWeightedScore() != null && taskResult.getWeight() != null) {
+                    totalWeightedScore += taskResult.getWeightedScore();
+                    totalWeight += taskResult.getWeight();
+                }
+                
+                // Use the overall band level from the response if available
+                if (aiResponse.getOverallBandLevel() != null) {
+                    overallBandLevel = aiResponse.getOverallBandLevel();
+                } else if (taskResult.getBandLevel() != null) {
+                    overallBandLevel = taskResult.getBandLevel(); // fallback to task level
+                }
+                
+                // BACKWARD COMPATIBILITY: Also populate deprecated PartResult fields
+                partResults.add(SubmitSectionPracticeResponse.PartResult.builder()
+                    .partNumber(partAnswer.getPartNumber())
+                    .partId(partAnswer.getPartId())
+                    .score(taskResult.getFinalScore())
+                    .totalQuestions(1)
+                    .scored(true)
+                    .build());
+            }
+            
+            // Calculate overall writing score
+            Double writingOverallScore = totalWeight > 0 ? totalWeightedScore / totalWeight : null;
+            
+            // Update history with overall score
+            history.setEndTime(request.getSubmitTime());
+            history.setStatus(ETestStatus.COMPLETED);
+            if (writingOverallScore != null) {
+                history.setScore(BigDecimal.valueOf(writingOverallScore)
+                    .setScale(2, RoundingMode.HALF_UP));
+            }
+            sectionHistoryRepository.save(history);
+            
+            log.info("Writing AI assessment completed: sectionId={}, overallScore={}, bandLevel={}", 
+                section.getId(), writingOverallScore, overallBandLevel);
+            
+            // Check if full test is completed
+            Boolean isFullTestCompleted = checkFullTestCompletion(history);
+            
+            // Build response with new Writing-specific fields
+            return SubmitSectionPracticeResponse.builder()
+                .historyId(history.getId())
+                .status(history.getStatus().name())
+                .submitTime(request.getSubmitTime())
+                .partResults(partResults)  // Deprecated, but kept for backward compatibility
+                .overallScore(writingOverallScore)
+                .reviewAvailable(true)
+                .fullTestCompleted(isFullTestCompleted)
+                // NEW: Writing-specific fields
+                .writingTaskResults(writingTaskResults)
+                .writingBandLevel(overallBandLevel)
+                .writingOverallScore(writingOverallScore)
+                .build();
+                
+        } catch (AiServiceClient.AiServiceException e) {
+            log.error("AI service error for writing assessment", e);
+            return submitWritingWithoutScore(history, request, 
+                "AI service temporarily unavailable: " + e.getMessage());
+            
+        } catch (JsonProcessingException e) {
+            log.error("Error serializing AI response", e);
+            return submitWritingWithoutScore(history, request, 
+                "Error processing AI response");
+            
+        } catch (Exception e) {
+            log.error("Unexpected error during AI writing assessment", e);
+            return submitWritingWithoutScore(history, request, 
+                "Unexpected error during assessment");
+        }
+    }
+    
+    /**
+     * Fallback handler for writing submission when AI service fails.
+     */
+    private SubmitSectionPracticeResponse submitWritingWithoutScore(
+            VstepSectionHistory history,
+            SubmitSectionPracticeRequest request,
+            String errorMessage) {
+        
+        List<SubmitSectionPracticeResponse.PartResult> partResults = new ArrayList<>();
+        
+        for (SubmitSectionPracticeRequest.PartAnswerRequest partAnswer : request.getPartAnswers()) {
+            // Save answer without score
+            UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
+                .sectionHistory(history)
+                .answer(partAnswer.getFreeTextAnswer())
+                .type(EVstepSkill.W)
+                .partId(partAnswer.getPartId())
+                .review("Error: " + errorMessage)
+                .build();
+            
+            partAnswerRepository.save(partAnswerEntity);
+            
+            partResults.add(SubmitSectionPracticeResponse.PartResult.builder()
+                .partNumber(partAnswer.getPartNumber())
+                .partId(partAnswer.getPartId())
+                .totalQuestions(1)
+                .scored(false)
+                .build());
+        }
+        
+        // Update history status
+        history.setEndTime(request.getSubmitTime());
+        history.setStatus(ETestStatus.COMPLETED);
+        sectionHistoryRepository.save(history);
+        
+        log.warn("Writing submission saved without score: error={}", errorMessage);
+        
+        return SubmitSectionPracticeResponse.builder()
+            .historyId(history.getId())
+            .status(history.getStatus().name())
+            .submitTime(request.getSubmitTime())
+            .partResults(partResults)
+            .reviewAvailable(false)
+            .build();
+    }
+    
+    /**
+     * Check if the full test associated with this history is completed.
+     */
+    private Boolean checkFullTestCompletion(VstepSectionHistory history) {
+        if (history.getFullTestHistory() == null) {
+            return null;
+        }
+        
+        com.us.aivstep.entity.FullVstepTestHistory fullTest = 
+            fullTestHistoryRepository.findById(history.getFullTestHistory().getId())
+                .orElse(null);
+        
+        if (fullTest != null && fullTest.getStatus() == ETestStatus.COMPLETED) {
+            log.info("Full test {} COMPLETED - frontend should call /result API", 
+                fullTest.getId());
+            return true;
+        }
+        
+        return false;
     }
 
     @Override
@@ -1055,15 +1308,6 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                 .totalQuestions(1)
                 .scored(true)
                 // AI Writing Assessment Details
-                .taskType(taskResult.getTaskType())
-                .wordCount(taskResult.getWordCount())
-                .detailedScores(convertToScoreDetailMap(taskResult.getScores()))
-                .bandLevel(taskResult.getBandLevel())
-                .strengths(taskResult.getStrengths())
-                .improvements(taskResult.getImprovements())
-                .advice(taskResult.getAdvice())
-                .weightedScore(taskResult.getWeightedScore())
-                .weight(taskResult.getWeight())
                 .build();
                 
         } catch (AiServiceClient.AiServiceException e) {

@@ -75,6 +75,30 @@ public class SubmitSectionPracticeResponse {
      */
     private List<String> improvements;
     
+    // ========================================
+    // Writing-specific AI Assessment Details
+    // (Optional - only populated for Writing skill)
+    // ========================================
+    
+    /**
+     * Writing assessment results for each task.
+     * List will contain results for Task 1 and/or Task 2.
+     * Only populated for Writing skill.
+     */
+    private List<WritingTaskResult> writingTaskResults;
+    
+    /**
+     * Overall band level for writing assessment (CEFR).
+     * Only populated for Writing skill.
+     */
+    private String writingBandLevel;
+    
+    /**
+     * Overall score for writing (weighted average of all tasks).
+     * Only populated for Writing skill.
+     */
+    private Double writingOverallScore;
+    
     @Data
     @Builder
     @NoArgsConstructor
@@ -88,66 +112,6 @@ public class SubmitSectionPracticeResponse {
         private Double score;
         private Boolean scored;
         
-        // ========================================
-        // AI Writing/Speaking Assessment Details
-        // (Optional - only populated for W/S skills)
-        // ========================================
-        
-        /**
-         * Task type (e.g., "Task 1", "Task 2").
-         * Only for Writing/Speaking.
-         */
-        private String taskType;
-        
-        /**
-         * Word count of student's answer.
-         * Only for Writing.
-         */
-        private Integer wordCount;
-        
-        /**
-         * Detailed scores breakdown by criteria.
-         * Map key: criterion name (e.g., "task_fulfillment", "organization", "vocabulary", "grammar")
-         * Map value: ScoreDetail with score and comment
-         * Only for Writing/Speaking.
-         */
-        private Map<String, ScoreDetail> detailedScores;
-        
-        /**
-         * CEFR band level (e.g., "B1", "B2", "C1").
-         * Only for Writing/Speaking.
-         */
-        private String bandLevel;
-        
-        /**
-         * List of strengths identified by AI.
-         * Only for Writing/Speaking.
-         */
-        private List<String> strengths;
-        
-        /**
-         * List of areas for improvement identified by AI.
-         * Only for Writing/Speaking.
-         */
-        private List<String> improvements;
-        
-        /**
-         * Personalized advice from AI.
-         * Only for Writing/Speaking.
-         */
-        private String advice;
-        
-        /**
-         * Weighted score (for overall calculation).
-         * Only for Writing/Speaking.
-         */
-        private Double weightedScore;
-        
-        /**
-         * Weight of this task (e.g., 0.33 for Task 1, 0.67 for Task 2).
-         * Only for Writing/Speaking.
-         */
-        private Double weight;
     }
     
     /**
@@ -184,5 +148,67 @@ public class SubmitSectionPracticeResponse {
     public static class SpeakingPartObservation {
         private String part;
         private List<String> keyObservations;
+    }
+    
+    /**
+     * Nested class for writing task assessment result.
+     */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class WritingTaskResult {
+        
+        /**
+         * Task type ("Task 1" or "Task 2").
+         */
+        private String taskType;
+        
+        /**
+         * Word count of student's answer.
+         */
+        private Integer wordCount;
+        
+        /**
+         * Detailed scores breakdown by criteria.
+         * Map key: criterion name (e.g., "task_fulfillment", "organization", "vocabulary", "grammar")
+         * Map value: ScoreDetail with score and comment
+         */
+        private Map<String, ScoreDetail> detailedScores;
+        
+        /**
+         * Final score for this task (out of 10).
+         */
+        private Double finalScore;
+        
+        /**
+         * Weighted score (for overall calculation).
+         */
+        private Double weightedScore;
+        
+        /**
+         * Weight of this task (e.g., 0.33 for Task 1, 0.67 for Task 2).
+         */
+        private Double weight;
+        
+        /**
+         * CEFR band level for this specific task (e.g., "B1", "B2", "C1").
+         */
+        private String bandLevel;
+        
+        /**
+         * List of strengths identified by AI for this task.
+         */
+        private List<String> strengths;
+        
+        /**
+         * List of areas for improvement identified by AI for this task.
+         */
+        private List<String> improvements;
+        
+        /**
+         * Personalized advice from AI for this task.
+         */
+        private String advice;
     }
 }
