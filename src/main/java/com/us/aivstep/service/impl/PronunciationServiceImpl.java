@@ -37,12 +37,24 @@ public class PronunciationServiceImpl implements PronunciationService {
         this.learnPronunciationHistoryRepository = learnPronunciationHistoryRepository;
     }
 
+    /**
+     * Gets pronunciation detail by ID, including learning history for the current user.
+     *
+     * @param id the pronunciation ID
+     * @return the pronunciation detail response
+     */
     @Override
     @Transactional(readOnly = true)
     public PronunciationDetailResponse getPronunciationDetail(Long id) {
         Pronunciation pronunciation = pronunciationRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, PRONUNCIATION_NOT_FOUND));
-        return PronunciationDetailResponse.fromEntity(pronunciation);
+        
+        Long userId = AuthUtil.getCurrentUserId();
+        LearnPronunciationHistory history = learnPronunciationHistoryRepository
+            .findByLearnerIdAndPronunciationId(userId, id)
+            .orElse(null);
+        
+        return PronunciationDetailResponse.fromEntity(pronunciation, history);
     }
 
     @Override

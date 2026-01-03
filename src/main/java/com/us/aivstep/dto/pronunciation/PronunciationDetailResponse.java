@@ -1,7 +1,9 @@
 package com.us.aivstep.dto.pronunciation;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.us.aivstep.entity.LearnPronunciationHistory;
 import com.us.aivstep.entity.Pronunciation;
+import java.util.Date;
 import lombok.Data;
 
 @Data
@@ -23,6 +25,18 @@ public class PronunciationDetailResponse {
     private String differentiation;
     private String example;
 
+    @JsonProperty("learned_at")
+    private Date learnedAt;
+
+    @JsonProperty("next_review_at")
+    private Date nextReviewAt;
+
+    /**
+     * Creates a PronunciationDetailResponse from a Pronunciation entity.
+     *
+     * @param pronunciation the pronunciation entity
+     * @return the detail response
+     */
     public static PronunciationDetailResponse fromEntity(Pronunciation pronunciation) {
         PronunciationDetailResponse response = new PronunciationDetailResponse();
         response.setId(pronunciation.getId());
@@ -33,6 +47,23 @@ public class PronunciationDetailResponse {
         response.setConfusingIpaId(pronunciation.getConfusingIpaId());
         response.setDifferentiation(pronunciation.getDifferentiation());
         response.setExample(pronunciation.getExample());
+        return response;
+    }
+
+    /**
+     * Creates a PronunciationDetailResponse from a Pronunciation entity and learning history.
+     *
+     * @param pronunciation the pronunciation entity
+     * @param history       the learning history (can be null)
+     * @return the detail response
+     */
+    public static PronunciationDetailResponse fromEntity(Pronunciation pronunciation,
+                                                         LearnPronunciationHistory history) {
+        PronunciationDetailResponse response = fromEntity(pronunciation);
+        if (history != null) {
+            response.setLearnedAt(history.getLearnedAt());
+            response.setNextReviewAt(history.getNextReviewAt());
+        }
         return response;
     }
 }

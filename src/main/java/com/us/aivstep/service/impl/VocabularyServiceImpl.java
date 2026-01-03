@@ -48,12 +48,24 @@ public class VocabularyServiceImpl implements VocabularyService {
         this.learnVocabularyHistoryRepository = learnVocabularyHistoryRepository;
     }
 
+    /**
+     * Gets vocabulary detail by ID, including learning history for the current user.
+     *
+     * @param id the vocabulary ID
+     * @return the vocabulary detail response
+     */
     @Override
     @Transactional(readOnly = true)
     public VocabularyDetailResponse getVocabularyDetail(Long id) {
         Vocabulary vocabulary = vocabularyRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, VOCABULARY_NOT_FOUND));
-        return VocabularyDetailResponse.fromEntity(vocabulary);
+        
+        Long userId = AuthUtil.getCurrentUserId();
+        LearnVocabularyHistory history = learnVocabularyHistoryRepository
+            .findByLearnerIdAndVocabularyId(userId, id)
+            .orElse(null);
+        
+        return VocabularyDetailResponse.fromEntity(vocabulary, history);
     }
 
     @Transactional(readOnly = true)
