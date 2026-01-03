@@ -1,7 +1,9 @@
 package com.us.aivstep.dto.vocabulary;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.us.aivstep.entity.LearnVocabularyHistory;
 import com.us.aivstep.entity.Vocabulary;
+import java.util.Date;
 import lombok.Data;
 
 @Data
@@ -22,6 +24,18 @@ public class VocabularyDetailResponse {
     @JsonProperty("topic_id")
     private Long topicId;
 
+    @JsonProperty("learned_at")
+    private Date learnedAt;
+
+    @JsonProperty("next_review_at")
+    private Date nextReviewAt;
+
+    /**
+     * Creates a VocabularyDetailResponse from a Vocabulary entity.
+     *
+     * @param vocabulary the vocabulary entity
+     * @return the detail response
+     */
     public static VocabularyDetailResponse fromEntity(Vocabulary vocabulary) {
         VocabularyDetailResponse response = new VocabularyDetailResponse();
         response.setId(vocabulary.getId());
@@ -38,6 +52,22 @@ public class VocabularyDetailResponse {
             response.setLabel(vocabulary.getLabel().toString());
         }
         response.setTopicId(vocabulary.getTopicId());
+        return response;
+    }
+
+    /**
+     * Creates a VocabularyDetailResponse from a Vocabulary entity and learning history.
+     *
+     * @param vocabulary the vocabulary entity
+     * @param history    the learning history (can be null)
+     * @return the detail response
+     */
+    public static VocabularyDetailResponse fromEntity(Vocabulary vocabulary, LearnVocabularyHistory history) {
+        VocabularyDetailResponse response = fromEntity(vocabulary);
+        if (history != null) {
+            response.setLearnedAt(history.getLearnedAt());
+            response.setNextReviewAt(history.getNextReviewAt());
+        }
         return response;
     }
 }
