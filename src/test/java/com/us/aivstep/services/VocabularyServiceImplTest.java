@@ -47,12 +47,18 @@ class VocabularyServiceImplTest {
     @Test
     void testGetVocabularyDetail_success() {
         when(vocabularyRepository.findById(1L)).thenReturn(Optional.of(vocab));
+        when(learnVocabularyHistoryRepository.findByLearnerIdAndVocabularyId(anyLong(), eq(1L)))
+            .thenReturn(Optional.empty());
 
-        VocabularyDetailResponse result = vocabularyService.getVocabularyDetail(1L);
+        try (MockedStatic<AuthUtil> mockedAuth = mockStatic(AuthUtil.class)) {
+            mockedAuth.when(AuthUtil::getCurrentUserId).thenReturn(1L);
 
-        assertThat(result).isNotNull();
-        assertThat(result.getWord()).isEqualTo("apple");
-        verify(vocabularyRepository).findById(1L);
+            VocabularyDetailResponse result = vocabularyService.getVocabularyDetail(1L);
+
+            assertThat(result).isNotNull();
+            assertThat(result.getWord()).isEqualTo("apple");
+            verify(vocabularyRepository).findById(1L);
+        }
     }
 
     // 🧩 2. getVocabularyDetail not found

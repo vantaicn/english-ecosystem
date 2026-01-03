@@ -49,12 +49,18 @@ class PronunciationServiceImplTest {
     @Test
     void testGetPronunciationDetail_success() {
         when(pronunciationRepository.findById(1L)).thenReturn(Optional.of(pronunciation));
+        when(learnPronunciationHistoryRepository.findByLearnerIdAndPronunciationId(anyLong(), eq(1L)))
+            .thenReturn(Optional.empty());
 
-        PronunciationDetailResponse result = pronunciationService.getPronunciationDetail(1L);
+        try (MockedStatic<AuthUtil> mockedAuth = mockStatic(AuthUtil.class)) {
+            mockedAuth.when(AuthUtil::getCurrentUserId).thenReturn(1L);
 
-        assertThat(result).isNotNull();
-        assertThat(result.getIpa()).isEqualTo("/aɪ/");
-        verify(pronunciationRepository, times(1)).findById(1L);
+            PronunciationDetailResponse result = pronunciationService.getPronunciationDetail(1L);
+
+            assertThat(result).isNotNull();
+            assertThat(result.getIpa()).isEqualTo("/aɪ/");
+            verify(pronunciationRepository, times(1)).findById(1L);
+        }
     }
 
     // 🧩 2. Test getPronunciationDetail not found
