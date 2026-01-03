@@ -55,5 +55,17 @@ public class SubmitSectionPracticeRequest {
          * Contains the full text response from the user.
          */
         private String freeTextAnswer;
+        
+        /**
+         * For Speaking only - Base64 encoded audio data.
+         * Example: "data:audio/mp3;base64,..."
+         */
+        private String audioBase64;
+        
+        /**
+         * For Speaking only - Audio MIME type.
+         * Example: "audio/mp3", "audio/wav"
+         */
+        private String audioMimeType;
     }
 }

@@ -57,14 +57,20 @@ public class GrammarServiceImplTest {
             .create();
 
         when(grammarRepository.findById(1L)).thenReturn(Optional.of(grammar));
+        when(learnGrammarHistoryRepository.findByLearnerIdAndGrammarId(anyLong(), eq(1L)))
+            .thenReturn(Optional.empty());
 
-        // Act
-        GrammarDetailResponse result = grammarService.getGrammarDetail(1L);
+        try (var mocked = mockStatic(com.us.aivstep.configs.AuthUtil.class)) {
+            mocked.when(com.us.aivstep.configs.AuthUtil::getCurrentUserId).thenReturn(1L);
 
-        // Assert
-        assertNotNull(result);
-        assertEquals(grammar.getId(), result.getId());
-        verify(grammarRepository).findById(1L);
+            // Act
+            GrammarDetailResponse result = grammarService.getGrammarDetail(1L);
+
+            // Assert
+            assertNotNull(result);
+            assertEquals(grammar.getId(), result.getId());
+            verify(grammarRepository).findById(1L);
+        }
     }
 
     @Test
