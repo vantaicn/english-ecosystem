@@ -48,6 +48,12 @@ public class User {
 
     private Integer streak = 0;
 
+    @Column(name = "longest_streak")
+    private Integer longestStreak = 0;
+
+    @Column(name = "diamond")
+    private Integer diamond = 0;
+
     @Column(name = "created_at", length = 255)
     @Temporal(TemporalType.TIMESTAMP)
     @CreationTimestamp
@@ -87,6 +93,8 @@ public class User {
         private String ggId;
         private String fbId;
         private Integer streak = 0;
+        private Integer longestStreak = 0;
+        private Integer diamond = 0;
         private Date createdAt;
         private Date updatedAt;
         private Instant lastLogin;
@@ -134,6 +142,16 @@ public class User {
             return this;
         }
 
+        public UserBuilder longestStreak(Integer longestStreak) {
+            this.longestStreak = longestStreak;
+            return this;
+        }
+
+        public UserBuilder diamond(Integer diamond) {
+            this.diamond = diamond;
+            return this;
+        }
+
         public UserBuilder createdAt(Date createdAt) {
             this.createdAt = createdAt;
             return this;
@@ -174,6 +192,8 @@ public class User {
             user.setGgId(ggId);
             user.setFbId(fbId);
             user.setStreak(streak);
+            user.setLongestStreak(longestStreak);
+            user.setDiamond(diamond);
             user.setCreatedAt(createdAt);
             user.setUpdatedAt(updatedAt);
             user.setLastLogin(lastLogin);
