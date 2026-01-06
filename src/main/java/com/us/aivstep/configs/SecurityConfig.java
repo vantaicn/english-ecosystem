@@ -43,6 +43,10 @@ public class SecurityConfig {
                     "/swagger-ui/**",
                     "/swagger-ui.html"
                 ).permitAll()
+                // Payment webhooks must be accessible without authentication
+                .requestMatchers("/api/v1/payments/callback/**").permitAll()
+                // Payment endpoints require authentication
+                .requestMatchers("/api/v1/payments/**").authenticated()
                 // .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 // .requestMatchers("/api/v1/user/**").hasAnyRole("USER", "ADMIN")
                 // .anyRequest().authenticated()
