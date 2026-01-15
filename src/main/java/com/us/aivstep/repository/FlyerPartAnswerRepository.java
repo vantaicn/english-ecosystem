@@ -1,6 +1,7 @@
 package com.us.aivstep.repository;
 
 import com.us.aivstep.entity.FlyerPartAnswer;
+import com.us.aivstep.enums.flyer.EFlyerQuestionType;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -25,4 +26,9 @@ public interface FlyerPartAnswerRepository extends JpaRepository<FlyerPartAnswer
      * Find correct answer for a question.
      */
     FlyerPartAnswer findByQuestionIdAndIsCorrectTrue(Long questionId);
+    
+    /**
+     * Find all answers for a specific part and skill type.
+     */
+    List<FlyerPartAnswer> findByPartIdAndType(Long partId, EFlyerQuestionType type);
 }

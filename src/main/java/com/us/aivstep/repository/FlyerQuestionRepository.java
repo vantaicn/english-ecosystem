@@ -20,6 +20,11 @@ public interface FlyerQuestionRepository extends JpaRepository<FlyerQuestion, Lo
     List<FlyerQuestion> findByPartId(Long partId);
     
     /**
+     * Find all questions by part ID and type.
+     */
+    List<FlyerQuestion> findByPartIdAndType(Long partId, EFlyerQuestionType type);
+    
+    /**
      * Find all questions by type.
      */
     List<FlyerQuestion> findByType(EFlyerQuestionType type);

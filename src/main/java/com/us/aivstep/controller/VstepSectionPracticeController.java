@@ -21,8 +21,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.io.IOException;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
@@ -89,13 +87,12 @@ public class VstepSectionPracticeController {
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }
     
-    /**
-     * Submit section practice answers.
-     */
-    @PostMapping("/{historyId}/submit")
+    @Deprecated
+    @PostMapping("/{historyId}/submit-base64")
     @Operation(
-        summary = "Submit section practice answers",
-        description = "Submits answers for a section practice session and returns immediate results",
+        summary = "[DEPRECATED] Submit with Base64 audio",
+        description = "**DEPRECATED** - Use /{historyId}/submit with FormData instead. "
+            + "This endpoint accepts Base64 encoded audio in JSON body.",
         responses = {
             @ApiResponse(
                 responseCode = "200",
@@ -107,7 +104,7 @@ public class VstepSectionPracticeController {
             @ApiResponse(responseCode = "404", description = "Session not found")
         }
     )
-    public ResponseEntity<Map<String, Object>> submitPractice(
+    public ResponseEntity<Map<String, Object>> submitPracticeBase64(
             @Parameter(description = "History ID")
             @PathVariable Long historyId,
             
@@ -188,107 +185,97 @@ public class VstepSectionPracticeController {
     }
     
     /**
-     * Submit speaking practice with audio file uploads (FOR TESTING ONLY).
-     * This endpoint accepts audio files instead of base64 strings for easier Swagger testing.
+     * Submit section practice answers with FormData.
+     * Supports all skills (L, R, W, S). For Speaking, audio files can be uploaded.
+     * This is the primary endpoint for submitting practice answers.
      */
-    @PostMapping(value = "/{historyId}/submit-speaking-with-files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/{historyId}/submit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
-        summary = "[TEST ONLY] Submit speaking practice with audio files",
-        description = "**FOR TESTING ONLY** - Submits speaking answers using audio file uploads instead of base64. "
-            + "Upload audio files for each part. Files will be converted to base64 internally.",
+        summary = "Submit section practice answers",
+        description = "Submits answers for a section practice session using FormData. "
+            + "Send JSON metadata as 'request' part and audio files as 'audioFiles' parts (for Speaking only). "
+            + "Audio files should be in the same order as partAnswers in the request.",
         responses = {
             @ApiResponse(
                 responseCode = "200",
-                description = "Speaking answers submitted successfully",
+                description = "Answers submitted successfully",
                 content = @Content(schema = @Schema(implementation = SubmitSectionPracticeResponse.class))
                 ),
-            @ApiResponse(responseCode = "400", description = "Invalid request or missing audio files"),
+            @ApiResponse(responseCode = "400", description = "Invalid request or file processing error"),
             @ApiResponse(responseCode = "401", description = "Not authenticated"),
             @ApiResponse(responseCode = "404", description = "Session not found")
         }
     )
-    public ResponseEntity<Map<String, Object>> submitSpeakingWithFiles(
+    public ResponseEntity<Map<String, Object>> submitPractice(
             @Parameter(description = "History ID")
             @PathVariable Long historyId,
             
-            @Parameter(description = "Audio file for Part 1")
-            @RequestPart("part1Audio") MultipartFile part1Audio,
+            @Parameter(description = "JSON request with submit time and part answers (as JSON string)")
+            @RequestPart("request") String requestJson,
             
-            @Parameter(description = "Part 1 ID")
-            @RequestParam("part1Id") Long part1Id,
-            
-            @Parameter(description = "Audio file for Part 2")
-            @RequestPart("part2Audio") MultipartFile part2Audio,
-            
-            @Parameter(description = "Part 2 ID")
-            @RequestParam("part2Id") Long part2Id,
-            
-            @Parameter(description = "Audio file for Part 3")
-            @RequestPart("part3Audio") MultipartFile part3Audio,
-            
-            @Parameter(description = "Part 3 ID")
-            @RequestParam("part3Id") Long part3Id,
+            @Parameter(description = "Audio files for Speaking parts (optional, in order of partAnswers)")
+            @RequestPart(value = "audioFiles", required = false) List<MultipartFile> audioFiles,
             
             HttpServletRequest httpRequest) {
         
         try {
             Long userId = getUserIdFromToken(httpRequest);
             
-            // Convert audio files to base64
-            List<SubmitSectionPracticeRequest.PartAnswerRequest> partAnswers = new ArrayList<>();
+            // Parse JSON request manually to handle any Content-Type
+            com.fasterxml.jackson.databind.ObjectMapper objectMapper = 
+                new com.fasterxml.jackson.databind.ObjectMapper();
+            objectMapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
+            SubmitSectionPracticeRequest request = objectMapper.readValue(
+                requestJson, SubmitSectionPracticeRequest.class);
             
-            // Part 1
-            String part1Base64 = convertToBase64(part1Audio);
-            partAnswers.add(SubmitSectionPracticeRequest.PartAnswerRequest.builder()
-                .partNumber(1)
-                .partId(part1Id)
-                .freeTextAnswer("Audio response for Part 1")
-                .audioBase64(part1Base64)
-                .audioMimeType(part1Audio.getContentType())
-                .build());
+            // Map audio files to request parts if provided (for Speaking)
+            if (audioFiles != null && !audioFiles.isEmpty()) {
+                mapAudioFilesToRequest(request, audioFiles);
+            }
             
-            // Part 2
-            String part2Base64 = convertToBase64(part2Audio);
-            partAnswers.add(SubmitSectionPracticeRequest.PartAnswerRequest.builder()
-                .partNumber(2)
-                .partId(part2Id)
-                .freeTextAnswer("Audio response for Part 2")
-                .audioBase64(part2Base64)
-                .audioMimeType(part2Audio.getContentType())
-                .build());
-            
-            // Part 3
-            String part3Base64 = convertToBase64(part3Audio);
-            partAnswers.add(SubmitSectionPracticeRequest.PartAnswerRequest.builder()
-                .partNumber(3)
-                .partId(part3Id)
-                .freeTextAnswer("Audio response for Part 3")
-                .audioBase64(part3Base64)
-                .audioMimeType(part3Audio.getContentType())
-                .build());
-            
-            // Build submit request
-            SubmitSectionPracticeRequest request = SubmitSectionPracticeRequest.builder()
-                .submitTime(LocalDateTime.now())
-                .partAnswers(partAnswers)
-                .build();
-            
-            // Submit practice
+            // Submit practice using existing service
             SubmitSectionPracticeResponse response = vstepSectionPracticeService.submitPractice(
                 historyId, request, userId
             );
             
             Map<String, Object> body = new HashMap<>();
-            body.put("message", "Speaking practice submitted successfully (files converted to base64)");
+            body.put("message", "Section practice submitted successfully");
             body.put("data", response);
             
             return ResponseEntity.ok(body);
             
         } catch (IOException e) {
             Map<String, Object> errorBody = new HashMap<>();
-            errorBody.put("message", "Error processing audio files: " + e.getMessage());
+            errorBody.put("message", "Error processing request: " + e.getMessage());
             errorBody.put("data", null);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorBody);
+        }
+    }
+    
+    /**
+     * Maps uploaded audio files to the corresponding part answers in the request.
+     * Files are mapped by index - first file goes to first partAnswer, etc.
+     */
+    private void mapAudioFilesToRequest(
+            SubmitSectionPracticeRequest request, 
+            List<MultipartFile> audioFiles) throws IOException {
+        
+        List<SubmitSectionPracticeRequest.PartAnswerRequest> partAnswers = request.getPartAnswers();
+        
+        for (int i = 0; i < Math.min(audioFiles.size(), partAnswers.size()); i++) {
+            MultipartFile file = audioFiles.get(i);
+            SubmitSectionPracticeRequest.PartAnswerRequest partAnswer = partAnswers.get(i);
+            
+            if (file != null && !file.isEmpty()) {
+                String base64 = convertToBase64(file);
+                partAnswer.setAudioBase64(base64);
+                partAnswer.setAudioMimeType(file.getContentType());
+                
+                // Set default free text if not provided
+                if (partAnswer.getFreeTextAnswer() == null || partAnswer.getFreeTextAnswer().isEmpty()) {
+                    partAnswer.setFreeTextAnswer("Audio response for Part " + partAnswer.getPartNumber());
+                }
+            }
         }
     }
     

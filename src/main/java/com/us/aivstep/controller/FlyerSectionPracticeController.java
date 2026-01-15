@@ -1,0 +1,252 @@
+package com.us.aivstep.controller;
+
+import com.us.aivstep.configs.JwtUtil;
+import com.us.aivstep.dto.flyer.sectionpractice.FlyerSectionPracticeHistoryResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.FlyerSectionPracticeResultResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSectionPracticeRequest;
+import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSectionPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeRequest;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeResponse;
+import com.us.aivstep.entity.User;
+import com.us.aivstep.exception.ResourceNotFoundException;
+import com.us.aivstep.repository.UserRepository;
+import com.us.aivstep.service.FlyerSectionPracticeService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import java.io.IOException;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+/**
+ * REST Controller for Flyer section practice operations.
+ */
+@RestController
+@RequestMapping("/api/flyer-section-practice")
+@RequiredArgsConstructor
+@Tag(name = "Flyer Section Practice", description = "APIs for Flyer section practice")
+public class FlyerSectionPracticeController {
+    
+    private final FlyerSectionPracticeService sectionPracticeService;
+    private final JwtUtil jwtUtil;
+    private final UserRepository userRepository;
+    
+    /**
+     * Start a new Flyer section practice session.
+     */
+    @PostMapping("/start")
+    @Operation(summary = "Start section practice", 
+               description = "Creates a section practice session and returns questions")
+    public ResponseEntity<StartFlyerSectionPracticeResponse> startPractice(
+            @Valid @RequestBody StartFlyerSectionPracticeRequest request,
+            HttpServletRequest httpRequest) {
+        
+        Long userId = getUserIdFromToken(httpRequest);
+        StartFlyerSectionPracticeResponse response = 
+            sectionPracticeService.startPractice(request, userId);
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+    
+    /**
+     * Submit section practice answers with FormData.
+     * Supports all skills (L, RW, S). For Speaking, audio files can be uploaded.
+     * This is the primary endpoint for submitting practice answers.
+     */
+    @PostMapping(value = "/{historyId}/submit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Submit practice answers (FormData)", 
+               description = "Submits answers using FormData. Send JSON as 'request' part "
+                   + "and audio files as 'audioFiles' parts (for Speaking only).")
+    public ResponseEntity<SubmitFlyerSectionPracticeResponse> submitPractice(
+            @Parameter(description = "History ID")
+            @PathVariable Long historyId,
+            
+            @Parameter(description = "JSON request with submit time and part answers (as JSON string)")
+            @RequestPart("request") String requestJson,
+            
+            @Parameter(description = "Audio files for Speaking parts (optional)")
+            @RequestPart(value = "audioFiles", required = false) List<MultipartFile> audioFiles,
+            
+            HttpServletRequest httpRequest) {
+        
+        try {
+            Long userId = getUserIdFromToken(httpRequest);
+            
+            // Parse JSON request manually to handle any Content-Type
+            com.fasterxml.jackson.databind.ObjectMapper objectMapper = 
+                new com.fasterxml.jackson.databind.ObjectMapper();
+            objectMapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
+            SubmitFlyerSectionPracticeRequest request = objectMapper.readValue(
+                requestJson, SubmitFlyerSectionPracticeRequest.class);
+            
+            // Map audio files to request parts if provided (for Speaking)
+            if (audioFiles != null && !audioFiles.isEmpty()) {
+                mapAudioFilesToRequest(request, audioFiles);
+            }
+            
+            SubmitFlyerSectionPracticeResponse response = 
+                sectionPracticeService.submitPractice(historyId, request, userId);
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (IOException e) {
+            throw new IllegalStateException("Error processing request: " + e.getMessage(), e);
+        }
+    }
+    
+    @Deprecated
+    @PostMapping("/{historyId}/submit-base64")
+    @Operation(summary = "[DEPRECATED] Submit with Base64 audio", 
+               description = "DEPRECATED - Use /{historyId}/submit with FormData instead.")
+    public ResponseEntity<SubmitFlyerSectionPracticeResponse> submitPracticeBase64(
+            @Parameter(description = "History ID")
+            @PathVariable Long historyId,
+            
+            @Valid @RequestBody SubmitFlyerSectionPracticeRequest request,
+            HttpServletRequest httpRequest) {
+        
+        Long userId = getUserIdFromToken(httpRequest);
+        SubmitFlyerSectionPracticeResponse response = 
+            sectionPracticeService.submitPractice(historyId, request, userId);
+        
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Maps uploaded audio files to the corresponding part answers in the request.
+     */
+    private void mapAudioFilesToRequest(
+            SubmitFlyerSectionPracticeRequest request, 
+            List<MultipartFile> audioFiles) throws IOException {
+        
+        List<SubmitFlyerSectionPracticeRequest.PartAnswerRequest> partAnswers = request.getPartAnswers();
+        
+        for (int i = 0; i < Math.min(audioFiles.size(), partAnswers.size()); i++) {
+            MultipartFile file = audioFiles.get(i);
+            SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer = partAnswers.get(i);
+            
+            if (file != null && !file.isEmpty()) {
+                String base64 = convertToBase64(file);
+                partAnswer.setAudioBase64(base64);
+                partAnswer.setAudioMimeType(file.getContentType());
+                
+                if (partAnswer.getFreeTextAnswer() == null || partAnswer.getFreeTextAnswer().isEmpty()) {
+                    partAnswer.setFreeTextAnswer("Audio response for Part " + partAnswer.getPartNumber());
+                }
+            }
+        }
+    }
+    
+    /**
+     * Converts a MultipartFile to Base64 string.
+     */
+    private String convertToBase64(MultipartFile file) throws IOException {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("Audio file is required");
+        }
+        byte[] fileBytes = file.getBytes();
+        return Base64.getEncoder().encodeToString(fileBytes);
+    }
+    
+    /**
+     * Get detailed results for a completed section practice.
+     */
+    @GetMapping("/{historyId}/results")
+    @Operation(summary = "Get detailed results", 
+               description = "Retrieves detailed results including correct answers")
+    public ResponseEntity<FlyerSectionPracticeResultResponse> getDetailedResults(
+            @Parameter(description = "History ID")
+            @PathVariable Long historyId,
+            
+            HttpServletRequest httpRequest) {
+        
+        Long userId = getUserIdFromToken(httpRequest);
+        FlyerSectionPracticeResultResponse response = 
+            sectionPracticeService.getDetailedResults(historyId, userId);
+        
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Cancel an in-progress section practice session.
+     */
+    @DeleteMapping("/{historyId}")
+    @Operation(summary = "Cancel practice", 
+               description = "Cancels an in-progress practice session")
+    public ResponseEntity<Map<String, Object>> cancelPractice(
+            @Parameter(description = "History ID")
+            @PathVariable Long historyId,
+            
+            HttpServletRequest httpRequest) {
+        
+        Long userId = getUserIdFromToken(httpRequest);
+        sectionPracticeService.cancelPractice(historyId, userId);
+        
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", true);
+        response.put("message", "Practice cancelled successfully");
+        response.put("historyId", historyId);
+        
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Get section practice history list for the authenticated user.
+     */
+    @GetMapping("/history")
+    @Operation(summary = "Get practice history", 
+               description = "Retrieves paginated list of user's practice attempts")
+    public ResponseEntity<FlyerSectionPracticeHistoryResponse> getPracticeHistory(
+            @Parameter(description = "Filter by section ID (optional)")
+            @RequestParam(required = false) Long sectionId,
+            
+            @Parameter(description = "Page number (0-indexed)")
+            @RequestParam(defaultValue = "0") int page,
+            
+            @Parameter(description = "Page size")
+            @RequestParam(defaultValue = "10") int size,
+            
+            HttpServletRequest httpRequest) {
+        
+        Long userId = getUserIdFromToken(httpRequest);
+        FlyerSectionPracticeHistoryResponse response = 
+            sectionPracticeService.getPracticeHistory(userId, sectionId, page, size);
+        
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Helper method to extract user ID from JWT token.
+     */
+    private Long getUserIdFromToken(HttpServletRequest request) {
+        String token = request.getHeader("Authorization");
+        if (token != null && token.startsWith("Bearer ")) {
+            token = token.substring(7);
+            String email = jwtUtil.extractUsername(token);
+            
+            User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            
+            return user.getId();
+        }
+        throw new IllegalStateException("Missing or invalid authorization token");
+    }
+}

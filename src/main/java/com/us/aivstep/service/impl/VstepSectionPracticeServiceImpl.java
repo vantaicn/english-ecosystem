@@ -456,21 +456,8 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             log.info("Speaking AI assessment completed: sectionId={}, finalScore={}, bandLevel={}", 
                 section.getId(), aiResponse.getFinalScore(), aiResponse.getBandLevel());
             
-            // Check if full test is completed
-            Boolean isFullTestCompleted = null;
-            if (history.getFullTestHistory() != null) {
-                com.us.aivstep.entity.FullVstepTestHistory fullTest = 
-                    fullTestHistoryRepository.findById(history.getFullTestHistory().getId())
-                        .orElse(null);
-                
-                if (fullTest != null && fullTest.getStatus() == ETestStatus.COMPLETED) {
-                    isFullTestCompleted = true;
-                    log.info("Full test {} COMPLETED - frontend should call /result API", 
-                        fullTest.getId());
-                } else {
-                    isFullTestCompleted = false;
-                }
-            }
+            // Auto-complete full test if all sections are done
+            Boolean isFullTestCompleted = autoCompleteFullTestIfNeeded(history);
             
             // Build response with AI assessment details
             return SubmitSectionPracticeResponse.builder()
@@ -752,8 +739,8 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             log.info("Writing AI assessment completed: sectionId={}, overallScore={}, bandLevel={}", 
                 section.getId(), writingOverallScore, overallBandLevel);
             
-            // Check if full test is completed
-            Boolean isFullTestCompleted = checkFullTestCompletion(history);
+            // Auto-complete full test if all sections are done
+            Boolean isFullTestCompleted = autoCompleteFullTestIfNeeded(history);
             
             // Build response with new Writing-specific fields
             return SubmitSectionPracticeResponse.builder()
@@ -833,21 +820,55 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             .build();
     }
     
-    /**
-     * Check if the full test associated with this history is completed.
-     */
-    private Boolean checkFullTestCompletion(VstepSectionHistory history) {
+    private Boolean autoCompleteFullTestIfNeeded(VstepSectionHistory history) {
         if (history.getFullTestHistory() == null) {
             return null;
         }
         
-        com.us.aivstep.entity.FullVstepTestHistory fullTest = 
-            fullTestHistoryRepository.findById(history.getFullTestHistory().getId())
-                .orElse(null);
+        com.us.aivstep.entity.FullVstepTestHistory fullTestHistory = history.getFullTestHistory();
         
-        if (fullTest != null && fullTest.getStatus() == ETestStatus.COMPLETED) {
-            log.info("Full test {} COMPLETED - frontend should call /result API", 
-                fullTest.getId());
+        log.info("Section is part of full test {}, checking if all sections completed", 
+            fullTestHistory.getId());
+        
+        // Get all sections for this test
+        List<VstepSection> allSections = sectionRepository.findByTestId(
+            fullTestHistory.getTest().getId());
+        
+        // Count completed sections in this full test
+        long completedCount = sectionHistoryRepository.countByFullTestHistoryIdAndStatus(
+            fullTestHistory.getId(), ETestStatus.COMPLETED);
+        
+        log.info("Full test progress: {}/{} sections completed", completedCount, allSections.size());
+        
+        // If all sections are completed, mark full test as COMPLETED
+        if (completedCount == allSections.size() && allSections.size() > 0) {
+            // Calculate overall score from all section histories
+            List<VstepSectionHistory> allSectionHistories = 
+                sectionHistoryRepository.findByFullTestHistoryIdOrderByStartTimeAsc(
+                    fullTestHistory.getId());
+            
+            BigDecimal totalScore = BigDecimal.ZERO;
+            int scoredSections = 0;
+            
+            for (VstepSectionHistory sh : allSectionHistories) {
+                if (sh.getScore() != null) {
+                    totalScore = totalScore.add(sh.getScore());
+                    scoredSections++;
+                }
+            }
+            
+            BigDecimal overallScore = scoredSections > 0 
+                ? totalScore.divide(BigDecimal.valueOf(scoredSections), 2, RoundingMode.HALF_UP)
+                : null;
+            
+            // Update full test history to COMPLETED
+            fullTestHistory.setStatus(ETestStatus.COMPLETED);
+            fullTestHistory.setEndTime(LocalDateTime.now());
+            fullTestHistory.setScore(overallScore);
+            fullTestHistoryRepository.save(fullTestHistory);
+            
+            log.info("AUTO-COMPLETED full test {}: all sections done, overall score: {}", 
+                fullTestHistory.getId(), overallScore);
             return true;
         }
         
@@ -873,21 +894,37 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         List<UserVstepPartAnswer> userAnswers = partAnswerRepository
             .findBySectionHistoryId(historyId);
         
+        // Build maps for part-level content
+        Map<Long, String> partPassages = new HashMap<>();
+        Map<Long, String> partAudioUrls = new HashMap<>();
+        
+        if (skill == EVstepSkill.R) {
+            section.getReadingParts().forEach(part -> 
+                partPassages.put(part.getId(), part.getPassage()));
+        } else if (skill == EVstepSkill.L) {
+            section.getListeningParts().forEach(part -> 
+                partAudioUrls.put(part.getId(), part.getAudioUrl()));
+        }
+        
         // Build parts with questions, answers, and reviews
         List<SectionPracticeResultResponse.PartResult> partResults = new ArrayList<>();
         
         for (UserVstepPartAnswer userAnswer : userAnswers) {
             // Use the individual answer's type instead of section's overall skill
             EVstepSkill answerSkill = userAnswer.getType();
+            Long partId = userAnswer.getPartId();
             
             List<SectionPracticeResultResponse.QuestionResult> questionResults = 
                 buildQuestionResults(section, userAnswer, answerSkill);
             
             partResults.add(SectionPracticeResultResponse.PartResult.builder()
+                .partId(partId)
                 .partNumber(userAnswers.indexOf(userAnswer) + 1)
                 .score(userAnswer.getScore() != null ? userAnswer.getScore().doubleValue() : null)
                 .review(userAnswer.getReview())
                 .type(userAnswer.getType())
+                .passage(partId != null ? partPassages.get(partId) : null)
+                .audioUrl(partId != null ? partAudioUrls.get(partId) : null)
                 .questions(questionResults)
                 .build());
         }
@@ -1122,19 +1159,19 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             throw new IllegalArgumentException("Invalid skill type for MCQ: " + skill);
         }
         
-        // Build correct answers map (questionNumber -> correctAnswer)
+        // Build correct answers map (questionId -> correctAnswer)
         Map<String, String> correctAnswers = questions.stream()
             .collect(Collectors.toMap(
-                q -> String.valueOf(q.getQuestionNumber()),
+                q -> String.valueOf(q.getId()),
                 q -> q.getCorrectAnswer().name()
             ));
         
-        // Compare user answers with correct answers
+        // Compare user answers with correct answers (key is questionId)
         int correctCount = 0;
         for (Map.Entry<String, String> entry : userAnswers.entrySet()) {
-            String questionNum = entry.getKey();
+            String questionId = entry.getKey();
             String userAnswer = entry.getValue();
-            String correctAnswer = correctAnswers.get(questionNum);
+            String correctAnswer = correctAnswers.get(questionId);
             
             if (userAnswer != null && correctAnswer != null 
                 && userAnswer.equalsIgnoreCase(correctAnswer)) {
@@ -1150,7 +1187,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         try {
             UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
                 .sectionHistory(history)
-                .answer(objectMapper.writeValueAsString(userAnswers))  // Save as {"1": "A", "2": "B"}
+                .answer(objectMapper.writeValueAsString(userAnswers))  // Save as {"questionId": "A", ...}
                 .score(BigDecimal.valueOf(score).setScale(2, RoundingMode.HALF_UP))
                 .type(skill)
                 .partId(partAnswer.getPartId())  // Set part_id
@@ -1501,32 +1538,28 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                         });
                     }
                     
-                    // Flatten all questions and create a map by question number
-                    Map<Integer, MultipleChoiceQuestion> questionsMap = new HashMap<>();
-                    Map<Integer, Long> questionToPartMap = new HashMap<>(); // Track which part each question belongs to
+                    // Flatten all questions and create a map by question ID
+                    Map<Long, MultipleChoiceQuestion> questionsMap = new HashMap<>();
                     
                     for (Map.Entry<Long, List<MultipleChoiceQuestion>> entry : questionsByPart.entrySet()) {
-                        Long partId = entry.getKey();
                         for (MultipleChoiceQuestion q : entry.getValue()) {
-                            questionsMap.put(q.getQuestionNumber(), q);
-                            questionToPartMap.put(q.getQuestionNumber(), partId);
+                            questionsMap.put(q.getId(), q);
                         }
                     }
                     
-                    // Build results for each user answer
+                    // Build results for each user answer (key is now questionId)
                     for (Map.Entry<String, String> entry : answersMap.entrySet()) {
-                        int questionNum = Integer.parseInt(entry.getKey());
+                        Long questionId = Long.parseLong(entry.getKey());
                         String userAns = entry.getValue();
                         
-                        MultipleChoiceQuestion question = questionsMap.get(questionNum);
-                        Long partId = questionToPartMap.get(questionNum);
+                        MultipleChoiceQuestion question = questionsMap.get(questionId);
                         
                         if (question != null) {
                             boolean isCorrect = question.getCorrectAnswer() != null 
                                 && question.getCorrectAnswer().name().equals(userAns);
                             
                             questionResults.add(SectionPracticeResultResponse.QuestionResult.builder()
-                                .questionId((long) questionNum)
+                                .questionId(questionId)
                                 .questionText(question.getQuestion())
                                 .questionType("multiple_choice")
                                 .optionA(question.getOptionA())
@@ -1538,16 +1571,14 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                                 .userAnswer(userAns)
                                 .isCorrect(isCorrect)
                                 .explanation(question.getExplanation())
-                                .audioUrl(partId != null ? partAudioUrls.get(partId) : null)
-                                .passage(partId != null ? partPassages.get(partId) : null)
                                 .build());
                         } else {
                             // Question not found in database, use placeholder
-                            log.warn("Question {} not found in database for section {}", 
-                                questionNum, section.getId());
+                            log.warn("Question with ID {} not found in database for section {}", 
+                                questionId, section.getId());
                             questionResults.add(SectionPracticeResultResponse.QuestionResult.builder()
-                                .questionId((long) questionNum)
-                                .questionText("Question " + questionNum)
+                                .questionId(questionId)
+                                .questionText("Question " + questionId)
                                 .questionType("multiple_choice")
                                 .userAnswer(userAns)
                                 .build());

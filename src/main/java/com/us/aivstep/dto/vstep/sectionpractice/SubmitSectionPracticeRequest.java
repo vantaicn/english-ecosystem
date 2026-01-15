@@ -44,8 +44,8 @@ public class SubmitSectionPracticeRequest {
         
         /**
          * For Listening/Reading (Multiple Choice Questions).
-         * Format: {"1": "A", "2": "B", "3": "C", ...}
-         * Key: Question number (as string)
+         * Format: {"questionId": "A", "questionId": "B", ...}
+         * Key: Question ID (as string)
          * Value: User's answer (A, B, C, or D)
          */
         private java.util.Map<String, String> mcqAnswers;

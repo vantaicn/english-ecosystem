@@ -49,10 +49,16 @@ public class SectionPracticeResultResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class PartResult {
+        private Long partId;
         private Integer partNumber;
         private Double score;
         private String review;
         private EVstepSkill type;
+        
+        // Part-level content (not duplicated per question)
+        private String passage;  // For Reading parts
+        private String audioUrl; // For Listening parts
+        
         private List<QuestionResult> questions;
     }
     
@@ -78,9 +84,7 @@ public class SectionPracticeResultResponse {
         private Double score; // for free text questions
         
         // Additional materials (if any)
-        private String audioUrl;
-        private String imageUrl;
-        private String passage; // for reading questions
+        private String imageUrl;  // Question-level image
         private String explanation; // explanation for the correct answer
     }
 }
