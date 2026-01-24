@@ -9,12 +9,12 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PronunciationExerciseRepository extends JpaRepository<PronunciationExercise, Long> {
-    
+
     /**
      * Find all pronunciation exercises by pronunciation ID with pagination.
      *
      * @param pronunciationId the pronunciation ID
-     * @param pageable pagination information
+     * @param pageable        pagination information
      * @return page of pronunciation exercises
      */
     Page<PronunciationExercise> findByPronunciationId(Long pronunciationId, Pageable pageable);
@@ -23,10 +23,13 @@ public interface PronunciationExerciseRepository extends JpaRepository<Pronuncia
      * Find all pronunciation exercises by pronunciation ID and type with pagination.
      *
      * @param pronunciationId the pronunciation ID
-     * @param type the exercise type
-     * @param pageable pagination information
+     * @param type            the exercise type
+     * @param pageable        pagination information
      * @return page of pronunciation exercises
      */
-    Page<PronunciationExercise> findByPronunciationIdAndType(Long pronunciationId, PronunciationExerciseType type, Pageable pageable);
+    Page<PronunciationExercise> findByPronunciationIdAndType(
+        Long pronunciationId,
+        PronunciationExerciseType type,
+        Pageable pageable);
 }
 

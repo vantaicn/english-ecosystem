@@ -9,11 +9,11 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ListeningExerciseRepository extends JpaRepository<ListeningExercise, Long> {
-    
+
     /**
      * Find all listening exercises by topic ID with pagination.
      *
-     * @param topicId the topic ID
+     * @param topicId  the topic ID
      * @param pageable pagination information
      * @return page of listening exercises
      */
@@ -22,11 +22,14 @@ public interface ListeningExerciseRepository extends JpaRepository<ListeningExer
     /**
      * Find all listening exercises by topic ID and question type with pagination.
      *
-     * @param topicId the topic ID
+     * @param topicId      the topic ID
      * @param questionType the question type
-     * @param pageable pagination information
+     * @param pageable     pagination information
      * @return page of listening exercises
      */
-    Page<ListeningExercise> findByTopicIdAndQuestionType(Long topicId, ListeningExerciseType questionType, Pageable pageable);
+    Page<ListeningExercise> findByTopicIdAndQuestionType(
+        Long topicId,
+        ListeningExerciseType questionType,
+        Pageable pageable);
 }
 

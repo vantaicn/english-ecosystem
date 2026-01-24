@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface GrammarExerciseRepository extends JpaRepository<GrammarExercise, Long> {
-    
+
     /**
      * Find all grammar exercises by grammar ID with pagination.
      *
@@ -22,11 +22,14 @@ public interface GrammarExerciseRepository extends JpaRepository<GrammarExercise
     /**
      * Find all grammar exercises by grammar ID and question type with pagination.
      *
-     * @param grammarId the grammar ID
+     * @param grammarId    the grammar ID
      * @param questionType the question type
-     * @param pageable pagination information
+     * @param pageable     pagination information
      * @return page of grammar exercises
      */
-    Page<GrammarExercise> findByGrammarIdAndQuestionType(Long grammarId, GrammarExerciseType questionType, Pageable pageable);
+    Page<GrammarExercise> findByGrammarIdAndQuestionType(
+        Long grammarId,
+        GrammarExerciseType questionType,
+        Pageable pageable);
 }
 
