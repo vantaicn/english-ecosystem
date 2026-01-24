@@ -9,6 +9,7 @@ import com.us.aivstep.dto.exercise.SubmitGrammarExerciseRequest;
 import com.us.aivstep.dto.exercise.SubmitGrammarExerciseResponse;
 import com.us.aivstep.entity.GrammarExercise;
 import com.us.aivstep.entity.GrammarExerciseHistory;
+import com.us.aivstep.enums.exercise.GrammarExerciseType;
 import com.us.aivstep.repository.GrammarExerciseHistoryRepository;
 import com.us.aivstep.repository.GrammarExerciseRepository;
 import com.us.aivstep.service.GrammarExerciseService;
@@ -40,15 +41,43 @@ public class GrammarExerciseServiceImpl implements GrammarExerciseService {
         this.grammarExerciseHistoryRepository = grammarExerciseHistoryRepository;
     }
 
+    /**
+     * Lists grammar exercises with optional question type filter and priority sorting.
+     * Priority: 1. Not done yet, 2. Done longest ago, 3. Sort by id for not done.
+     *
+     * @param request the list request containing grammar ID, pagination, and optional question type filter
+     * @return the list response with exercises sorted by priority
+     */
     @Override
     @Transactional(readOnly = true)
     public GrammarExerciseListResponse listExercises(GrammarExerciseListRequest request) {
+        Long userId = AuthUtil.getCurrentUserId();
+        
         // Convert 1-based page to 0-based for Spring Data JPA
         int zeroBasedPage = Math.max(0, request.getPage() - 1);
         Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
 
-        Page<GrammarExercise> exercisePage =
-            grammarExerciseRepository.findByGrammarId(request.getGrammarId(), pageable);
+        Page<GrammarExercise> exercisePage;
+        
+        // Apply question type filter if provided and not "all"
+        if (request.getQuestionType() != null 
+            && !request.getQuestionType().trim().isEmpty() 
+            && !request.getQuestionType().trim().equalsIgnoreCase("all")) {
+            try {
+                GrammarExerciseType questionType = GrammarExerciseType.valueOf(
+                    request.getQuestionType().trim().toUpperCase());
+                exercisePage = grammarExerciseRepository.findByGrammarIdAndQuestionTypeWithPriority(
+                    request.getGrammarId(), questionType, userId, pageable);
+            } catch (IllegalArgumentException e) {
+                // Invalid question type, fall back to all exercises with priority
+                exercisePage = grammarExerciseRepository.findByGrammarIdWithPriority(
+                    request.getGrammarId(), userId, pageable);
+            }
+        } else {
+            // No filter or "all" - get all exercises with priority sorting
+            exercisePage = grammarExerciseRepository.findByGrammarIdWithPriority(
+                request.getGrammarId(), userId, pageable);
+        }
 
         // Convert to response DTOs
         List<GrammarExerciseListItemResponse> exerciseList = exercisePage.getContent().stream()

@@ -9,6 +9,7 @@ import com.us.aivstep.dto.exercise.SubmitPronunciationExerciseRequest;
 import com.us.aivstep.dto.exercise.SubmitPronunciationExerciseResponse;
 import com.us.aivstep.entity.PronunciationExercise;
 import com.us.aivstep.entity.PronunciationExerciseHistory;
+import com.us.aivstep.enums.exercise.PronunciationExerciseType;
 import com.us.aivstep.repository.PronunciationExerciseHistoryRepository;
 import com.us.aivstep.repository.PronunciationExerciseRepository;
 import com.us.aivstep.service.PronunciationExerciseService;
@@ -41,15 +42,43 @@ public class PronunciationExerciseServiceImpl implements PronunciationExerciseSe
         this.pronunciationExerciseHistoryRepository = pronunciationExerciseHistoryRepository;
     }
 
+    /**
+     * Lists pronunciation exercises with optional question type filter and priority sorting.
+     * Priority: 1. Not done yet, 2. Done longest ago, 3. Sort by id for not done.
+     *
+     * @param request the list request containing pronunciation ID, pagination, and optional question type filter
+     * @return the list response with exercises sorted by priority
+     */
     @Override
     @Transactional(readOnly = true)
     public PronunciationExerciseListResponse listExercises(PronunciationExerciseListRequest request) {
+        Long userId = AuthUtil.getCurrentUserId();
+        
         // Convert 1-based page to 0-based for Spring Data JPA
         int zeroBasedPage = Math.max(0, request.getPage() - 1);
         Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
 
-        Page<PronunciationExercise> exercisePage =
-            pronunciationExerciseRepository.findByPronunciationId(request.getPronunciationId(), pageable);
+        Page<PronunciationExercise> exercisePage;
+        
+        // Apply question type filter if provided and not "all"
+        if (request.getQuestionType() != null 
+            && !request.getQuestionType().trim().isEmpty() 
+            && !request.getQuestionType().trim().equalsIgnoreCase("all")) {
+            try {
+                PronunciationExerciseType questionType = PronunciationExerciseType.valueOf(
+                    request.getQuestionType().trim().toUpperCase());
+                exercisePage = pronunciationExerciseRepository.findByPronunciationIdAndTypeWithPriority(
+                    request.getPronunciationId(), questionType, userId, pageable);
+            } catch (IllegalArgumentException e) {
+                // Invalid question type, fall back to all exercises with priority
+                exercisePage = pronunciationExerciseRepository.findByPronunciationIdWithPriority(
+                    request.getPronunciationId(), userId, pageable);
+            }
+        } else {
+            // No filter or "all" - get all exercises with priority sorting
+            exercisePage = pronunciationExerciseRepository.findByPronunciationIdWithPriority(
+                request.getPronunciationId(), userId, pageable);
+        }
 
         // Convert to response DTOs
         List<PronunciationExerciseListItemResponse> exerciseList = exercisePage.getContent().stream()

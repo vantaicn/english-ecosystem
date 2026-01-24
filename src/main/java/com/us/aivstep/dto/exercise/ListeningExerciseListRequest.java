@@ -13,6 +13,9 @@ public class ListeningExerciseListRequest {
     @Min(value = 1, message = "Topic ID must be at least 1")
     private Long topicId;
 
+    @JsonProperty("question_type")
+    private String questionType; // Optional: filter by question type, "all" or null to get all types
+
     @JsonProperty("page")
     @Min(value = 1, message = "Page must be at least 1")
     private Integer page = 1; // 1-based pagination
