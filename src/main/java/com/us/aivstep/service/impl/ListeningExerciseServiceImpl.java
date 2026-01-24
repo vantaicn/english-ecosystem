@@ -41,14 +41,17 @@ public class ListeningExerciseServiceImpl implements ListeningExerciseService {
     }
 
     /**
-     * Lists listening exercises with optional question type filter.
+     * Lists listening exercises with optional question type filter and priority sorting.
+     * Priority: 1. Not done yet, 2. Done longest ago, 3. Sort by id for not done.
      *
      * @param request the list request containing topic ID, pagination, and optional question type filter
-     * @return the list response with exercises
+     * @return the list response with exercises sorted by priority
      */
     @Override
     @Transactional(readOnly = true)
     public ListeningExerciseListResponse listExercises(ListeningExerciseListRequest request) {
+        Long userId = AuthUtil.getCurrentUserId();
+        
         // Convert 1-based page to 0-based for Spring Data JPA
         int zeroBasedPage = Math.max(0, request.getPage() - 1);
         Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
@@ -62,15 +65,17 @@ public class ListeningExerciseServiceImpl implements ListeningExerciseService {
             try {
                 ListeningExerciseType questionType = ListeningExerciseType.valueOf(
                     request.getQuestionType().trim().toUpperCase());
-                exercisePage = listeningExerciseRepository.findByTopicIdAndQuestionType(
-                    request.getTopicId(), questionType, pageable);
+                exercisePage = listeningExerciseRepository.findByTopicIdAndQuestionTypeWithPriority(
+                    request.getTopicId(), questionType, userId, pageable);
             } catch (IllegalArgumentException e) {
-                // Invalid question type, fall back to all exercises
-                exercisePage = listeningExerciseRepository.findByTopicId(request.getTopicId(), pageable);
+                // Invalid question type, fall back to all exercises with priority
+                exercisePage = listeningExerciseRepository.findByTopicIdWithPriority(
+                    request.getTopicId(), userId, pageable);
             }
         } else {
-            // No filter or "all" - get all exercises
-            exercisePage = listeningExerciseRepository.findByTopicId(request.getTopicId(), pageable);
+            // No filter or "all" - get all exercises with priority sorting
+            exercisePage = listeningExerciseRepository.findByTopicIdWithPriority(
+                request.getTopicId(), userId, pageable);
         }
 
         // Convert to response DTOs

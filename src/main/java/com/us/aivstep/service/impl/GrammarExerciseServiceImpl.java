@@ -42,14 +42,17 @@ public class GrammarExerciseServiceImpl implements GrammarExerciseService {
     }
 
     /**
-     * Lists grammar exercises with optional question type filter.
+     * Lists grammar exercises with optional question type filter and priority sorting.
+     * Priority: 1. Not done yet, 2. Done longest ago, 3. Sort by id for not done.
      *
      * @param request the list request containing grammar ID, pagination, and optional question type filter
-     * @return the list response with exercises
+     * @return the list response with exercises sorted by priority
      */
     @Override
     @Transactional(readOnly = true)
     public GrammarExerciseListResponse listExercises(GrammarExerciseListRequest request) {
+        Long userId = AuthUtil.getCurrentUserId();
+        
         // Convert 1-based page to 0-based for Spring Data JPA
         int zeroBasedPage = Math.max(0, request.getPage() - 1);
         Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
@@ -63,15 +66,17 @@ public class GrammarExerciseServiceImpl implements GrammarExerciseService {
             try {
                 GrammarExerciseType questionType = GrammarExerciseType.valueOf(
                     request.getQuestionType().trim().toUpperCase());
-                exercisePage = grammarExerciseRepository.findByGrammarIdAndQuestionType(
-                    request.getGrammarId(), questionType, pageable);
+                exercisePage = grammarExerciseRepository.findByGrammarIdAndQuestionTypeWithPriority(
+                    request.getGrammarId(), questionType, userId, pageable);
             } catch (IllegalArgumentException e) {
-                // Invalid question type, fall back to all exercises
-                exercisePage = grammarExerciseRepository.findByGrammarId(request.getGrammarId(), pageable);
+                // Invalid question type, fall back to all exercises with priority
+                exercisePage = grammarExerciseRepository.findByGrammarIdWithPriority(
+                    request.getGrammarId(), userId, pageable);
             }
         } else {
-            // No filter or "all" - get all exercises
-            exercisePage = grammarExerciseRepository.findByGrammarId(request.getGrammarId(), pageable);
+            // No filter or "all" - get all exercises with priority sorting
+            exercisePage = grammarExerciseRepository.findByGrammarIdWithPriority(
+                request.getGrammarId(), userId, pageable);
         }
 
         // Convert to response DTOs
