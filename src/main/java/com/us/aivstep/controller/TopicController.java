@@ -37,7 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/admin/topics")
-@Tag(name = "Topic Management", description = "APIs for topic management (Admin only)")
+@Tag(name = "19. Topic Management", description = "APIs for topic management (Admin only)")
 public class TopicController {
 
     private final TopicService topicService;

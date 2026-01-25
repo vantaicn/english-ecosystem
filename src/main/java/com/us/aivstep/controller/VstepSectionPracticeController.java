@@ -46,7 +46,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/v1/vstep-section-practice")
 @RequiredArgsConstructor
-@Tag(name = "VSTEP Section Practice", description = "APIs for practicing individual VSTEP sections")
+@Tag(name = "05. VSTEP Section Practice", description = "APIs for practicing individual VSTEP sections")
 @SecurityRequirement(name = "BearerAuth")
 public class VstepSectionPracticeController {
 

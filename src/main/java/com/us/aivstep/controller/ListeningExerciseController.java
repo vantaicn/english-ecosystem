@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/listening-exercises")
-@Tag(name = "Listening Exercise Management", description = "APIs for listening exercise management")
+@Tag(name = "17. Listening Exercise", description = "APIs for listening exercise management")
 public class ListeningExerciseController {
 
     private final ListeningExerciseService listeningExerciseService;

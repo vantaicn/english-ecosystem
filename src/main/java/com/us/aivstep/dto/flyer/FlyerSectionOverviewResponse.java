@@ -2,6 +2,8 @@ package com.us.aivstep.dto.flyer;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.us.aivstep.enums.flyer.EFlyerSkill;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -36,4 +38,14 @@ public class FlyerSectionOverviewResponse {
     
     @JsonProperty("is_standalone")
     private Boolean isStandalone;
+    
+    // User progress tracking fields
+    @JsonProperty("has_attempted")
+    private Boolean hasAttempted;
+    
+    @JsonProperty("highest_score")
+    private BigDecimal highestScore;
+    
+    @JsonProperty("last_completed_at")
+    private LocalDateTime lastCompletedAt;
 }

@@ -6,6 +6,7 @@ import static com.us.aivstep.constant.Message.TEST_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.TEST_LIST_SUCCESS;
 import static com.us.aivstep.constant.Message.TEST_UPDATE_SUCCESS;
 
+import com.us.aivstep.configs.AuthUtil;
 import com.us.aivstep.dto.flyer.CreateFlyerTestRequest;
 import com.us.aivstep.dto.flyer.CreateFlyerTestResponse;
 import com.us.aivstep.dto.flyer.FlyerTestDetailResponse;
@@ -42,7 +43,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/flyer-tests")
-@Tag(name = "Flyer Tests", description = "APIs for Flyer test management")
+@Tag(name = "07. Flyer Tests", description = "APIs for Flyer test management")
 public class FlyerTestController {
 
     private final FlyerTestService flyerTestService;
@@ -97,7 +98,11 @@ public class FlyerTestController {
 
         Map<String, Object> response = new HashMap<>();
         Pageable pageable = PageRequest.of(page - 1, size);
-        FlyerTestListResponse testList = flyerTestService.getAllFlyerTests(pageable);
+        
+        // Get userId from authenticated user
+        Long userId = AuthUtil.getCurrentUserId();
+        
+        FlyerTestListResponse testList = flyerTestService.getAllFlyerTests(pageable, userId);
         
         response.put("message", TEST_LIST_SUCCESS);
         response.put("data", testList);
@@ -122,35 +127,14 @@ public class FlyerTestController {
         @PathVariable Long id) {
 
         Map<String, Object> response = new HashMap<>();
-        FlyerTestDetailResponse testDetail = flyerTestService.getFlyerTestById(id);
+        
+        // Get userId from authenticated user
+        Long userId = AuthUtil.getCurrentUserId();
+        
+        FlyerTestDetailResponse testDetail = flyerTestService.getFlyerTestById(id, userId);
         
         response.put("message", TEST_DETAIL_SUCCESS);
         response.put("data", testDetail);
-        return ResponseEntity.ok(response);
-    }
-
-    /**
-     * Get Flyer test full details (with all questions).
-     */
-    @Operation(summary = "Get Flyer test full details",
-        description = "Retrieves complete Flyer test with all sections, parts, and questions")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Full test retrieved successfully",
-            content = @Content(mediaType = "application/json",
-                schema = @Schema(implementation = FlyerTestDetailResponse.class))),
-        @ApiResponse(responseCode = "404", description = "Test not found",
-            content = @Content)
-    })
-    @GetMapping("/{id}/details")
-    public ResponseEntity<?> getFlyerTestFull(
-        @Parameter(description = "Test ID", required = true)
-        @PathVariable Long id) {
-
-        Map<String, Object> response = new HashMap<>();
-        FlyerTestDetailResponse testFull = flyerTestService.getFlyerTestFull(id);
-        
-        response.put("message", TEST_DETAIL_SUCCESS);
-        response.put("data", testFull);
         return ResponseEntity.ok(response);
     }
 

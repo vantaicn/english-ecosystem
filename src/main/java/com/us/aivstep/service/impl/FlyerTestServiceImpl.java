@@ -106,7 +106,7 @@ public class FlyerTestServiceImpl implements FlyerTestService {
      */
     @Override
     @Transactional(readOnly = true)
-    public FlyerTestListResponse getAllFlyerTests(Pageable pageable) {
+    public FlyerTestListResponse getAllFlyerTests(Pageable pageable, Long userId) {
         Page<Test> testPage = testRepository.findByTestLabel(ETestLabel.FLYER, pageable);
         
         List<FlyerTestOverviewResponse> tests = testPage.getContent().stream()
@@ -136,7 +136,7 @@ public class FlyerTestServiceImpl implements FlyerTestService {
      */
     @Override
     @Transactional(readOnly = true)
-    public FlyerTestDetailResponse getFlyerTestById(Long testId) {
+    public FlyerTestDetailResponse getFlyerTestById(Long testId, Long userId) {
         Test test = testRepository.findById(testId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, TEST_NOT_FOUND));
         
@@ -232,7 +232,7 @@ public class FlyerTestServiceImpl implements FlyerTestService {
         testRepository.save(test);
         
         // Return updated test detail
-        return getFlyerTestById(testId);
+        return getFlyerTestById(testId, null);
     }
 
     /**

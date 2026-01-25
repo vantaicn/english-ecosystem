@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/pronunciations")
-@Tag(name = "Pronunciation Management", description = "APIs for pronunciation management")
+@Tag(name = "13. Pronunciation Management", description = "APIs for pronunciation management")
 public class PronunciationController {
 
     private final PronunciationService pronunciationService;

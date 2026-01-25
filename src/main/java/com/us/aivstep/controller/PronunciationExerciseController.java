@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/pronunciation-exercises")
-@Tag(name = "Pronunciation Exercise Management", description = "APIs for pronunciation exercise management")
+@Tag(name = "16. Pronunciation Exercise", description = "APIs for pronunciation exercise management")
 public class PronunciationExerciseController {
 
     private final PronunciationExerciseService pronunciationExerciseService;

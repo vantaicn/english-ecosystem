@@ -36,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/full-test-practice")
 @RequiredArgsConstructor
-@Tag(name = "VSTEP Full Test Practice", description = "APIs for full VSTEP test practice")
+@Tag(name = "06. VSTEP Full Test Practice", description = "APIs for full VSTEP test practice")
 public class VstepFullTestPracticeController {
     
     private final VstepFullTestPracticeService fullTestPracticeService;

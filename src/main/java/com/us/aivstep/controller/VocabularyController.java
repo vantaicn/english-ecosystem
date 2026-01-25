@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/vocabularies")
-@Tag(name = "Vocabulary Management", description = "APIs for vocabulary management")
+@Tag(name = "11. Vocabulary Management", description = "APIs for vocabulary management")
 public class VocabularyController {
 
     private final VocabularyService vocabularyService;

@@ -42,7 +42,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/flyer-section-practice")
 @RequiredArgsConstructor
-@Tag(name = "Flyer Section Practice", description = "APIs for Flyer section practice")
+@Tag(name = "09. Flyer Section Practice", description = "APIs for Flyer section practice")
 public class FlyerSectionPracticeController {
     
     private final FlyerSectionPracticeService sectionPracticeService;

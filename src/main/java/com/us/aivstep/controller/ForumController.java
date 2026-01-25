@@ -56,7 +56,7 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @RestController
 @RequestMapping("/api/v1/forum")
-@Tag(name = "Forum Management", description = "APIs for forum post management")
+@Tag(name = "18. Forum", description = "APIs for forum post management")
 public class ForumController {
 
     private final ForumService forumService;

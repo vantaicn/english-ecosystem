@@ -24,17 +24,19 @@ public interface FlyerTestService {
      * Get paginated list of Flyer tests.
      *
      * @param pageable pagination information
+     * @param userId the current user ID
      * @return FlyerTestListResponse with paginated tests
      */
-    FlyerTestListResponse getAllFlyerTests(Pageable pageable);
+    FlyerTestListResponse getAllFlyerTests(Pageable pageable, Long userId);
     
     /**
      * Get Flyer test detail by ID.
      *
      * @param testId the test ID
+     * @param userId the current user ID
      * @return FlyerTestDetailResponse with test details and sections
      */
-    FlyerTestDetailResponse getFlyerTestById(Long testId);
+    FlyerTestDetailResponse getFlyerTestById(Long testId, Long userId);
     
     /**
      * Get Flyer test full details (with all questions).

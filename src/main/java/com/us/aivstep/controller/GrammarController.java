@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/grammars")
-@Tag(name = "Grammar Management", description = "APIs for grammar management")
+@Tag(name = "12. Grammar Management", description = "APIs for grammar management")
 public class GrammarController {
 
     private final GrammarService grammarService;

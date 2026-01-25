@@ -35,7 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/flyer-full-test-practice")
 @RequiredArgsConstructor
-@Tag(name = "Flyer Full Test Practice", description = "APIs for full Flyer test practice")
+@Tag(name = "10. Flyer Full Test Practice", description = "APIs for full Flyer test practice")
 public class FlyerFullTestPracticeController {
     
     private final FlyerFullTestPracticeService fullTestPracticeService;

@@ -38,7 +38,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Authentication", description = "APIs for user registration, login and token refresh")
+@Tag(name = "01. Authentication", description = "APIs for user registration, login and token refresh")
 public class AuthController {
     private final AuthService authService;
     private final UserService userService;

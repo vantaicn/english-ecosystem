@@ -2,6 +2,8 @@ package com.us.aivstep.repository;
 
 import com.us.aivstep.entity.FlyerSectionHistory;
 import com.us.aivstep.enums.vstep.ETestStatus;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -51,4 +53,32 @@ public interface FlyerSectionHistoryRepository extends JpaRepository<FlyerSectio
     long countByFullTestHistoryIdAndStatus(
             @Param("fullTestHistoryId") Long fullTestHistoryId, 
             @Param("status") ETestStatus status);
+    
+    /**
+     * Check if user has attempted a section with specific status.
+     */
+    @Query("SELECT CASE WHEN COUNT(h) > 0 THEN true ELSE false END FROM FlyerSectionHistory h "
+        + "WHERE h.user.id = :userId AND h.section.id = :sectionId AND h.status = :status")
+    boolean existsByUserIdAndSectionIdAndStatus(
+            @Param("userId") Long userId, 
+            @Param("sectionId") Long sectionId, 
+            @Param("status") ETestStatus status);
+    
+    /**
+     * Find highest score for user's attempts on a section.
+     */
+    @Query("SELECT MAX(h.score) FROM FlyerSectionHistory h "
+        + "WHERE h.user.id = :userId AND h.section.id = :sectionId")
+    BigDecimal findTopScoreByUserIdAndSectionId(
+            @Param("userId") Long userId, 
+            @Param("sectionId") Long sectionId);
+    
+    /**
+     * Find last completed time for user's attempts on a section.
+     */
+    @Query("SELECT MAX(h.endTime) FROM FlyerSectionHistory h "
+        + "WHERE h.user.id = :userId AND h.section.id = :sectionId AND h.status = 'COMPLETED'")
+    LocalDateTime findLastCompletedTimeByUserIdAndSectionId(
+            @Param("userId") Long userId, 
+            @Param("sectionId") Long sectionId);
 }

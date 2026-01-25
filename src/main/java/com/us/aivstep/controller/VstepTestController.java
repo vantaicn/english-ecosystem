@@ -43,7 +43,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/vstep-tests")
-@Tag(name = "VSTEP Tests", description = "APIs for VSTEP test management")
+@Tag(name = "03. VSTEP Tests", description = "APIs for VSTEP test management")
 public class VstepTestController {
 
     private final VstepTestService vstepTestService;

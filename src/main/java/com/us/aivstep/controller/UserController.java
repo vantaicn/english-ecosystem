@@ -36,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/users")
-@Tag(name = "User Management", description = "APIs for user profile management")
+@Tag(name = "02. User Management", description = "APIs for user profile management")
 public class UserController {
 
     private final UserService userService;

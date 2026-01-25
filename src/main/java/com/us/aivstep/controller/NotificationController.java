@@ -42,7 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/notifications")
-@Tag(name = "Notification Management", description = "APIs for notification management")
+@Tag(name = "20. Notification", description = "APIs for notification management")
 public class NotificationController {
 
     private final NotificationService notificationService;

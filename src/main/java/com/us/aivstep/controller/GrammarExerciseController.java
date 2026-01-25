@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/grammar-exercises")
-@Tag(name = "Grammar Exercise Management", description = "APIs for grammar exercise management")
+@Tag(name = "15. Grammar Exercise", description = "APIs for grammar exercise management")
 public class GrammarExerciseController {
 
     private final GrammarExerciseService grammarExerciseService;

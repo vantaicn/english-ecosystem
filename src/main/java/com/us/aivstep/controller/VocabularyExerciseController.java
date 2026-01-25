@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/vocabulary-exercises")
-@Tag(name = "Vocabulary Exercise Management",
+@Tag(name = "14. Vocabulary Exercise",
     description = "APIs for vocabulary exercise management with 3 types: REWRITE_WORD, MATCH_COLUMNS, MULTIPLE_CHOICE")
 public class VocabularyExerciseController {
 
