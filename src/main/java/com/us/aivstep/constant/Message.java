@@ -99,6 +99,11 @@ public class Message {
     public static final String PRONUNCIATION_EXERCISE_SUBMIT_SUCCESS = "pronunciation.exercise.submit.success";
     public static final String PRONUNCIATION_EXERCISE_SUMMARY_SUCCESS = "pronunciation.exercise.summary.success";
     
+    // Vocabulary Exercise messages
+    public static final String VOCABULARY_EXERCISE_LIST_SUCCESS = "vocabulary.exercise.list.success";
+    public static final String VOCABULARY_EXERCISE_SUBMIT_SUCCESS = "vocabulary.exercise.submit.success";
+    public static final String VOCABULARY_EXERCISE_SUMMARY_SUCCESS = "vocabulary.exercise.summary.success";
+    
     // Vocabulary messages
     public static final String VOCABULARY_DETAIL_SUCCESS = "vocabulary.detail.success";
     public static final String VOCABULARY_NOT_FOUND = "vocabulary.not.found";
