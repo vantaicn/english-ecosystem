@@ -7,8 +7,14 @@ import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerReadingWritingPractice
 import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSectionPracticeRequest;
 import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSectionPracticeResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSpeakingPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerListeningPracticeRequest;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerListeningPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerReadingWritingPracticeRequest;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerReadingWritingPracticeResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeRequest;
 import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSpeakingPracticeRequest;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSpeakingPracticeResponse;
 
 /**
  * Service interface for Flyer section practice operations.
@@ -43,11 +49,38 @@ public interface FlyerSectionPracticeService {
             StartFlyerSectionPracticeRequest request, Long userId);
     
     /**
-     * Submit section practice answers.
+     * Submit section practice answers (generic - will be deprecated).
+     * @deprecated Use skill-specific methods instead: submitListeningPractice,
+     *             submitReadingWritingPractice, or submitSpeakingPractice
      */
+    @Deprecated
     SubmitFlyerSectionPracticeResponse submitPractice(
             Long historyId, 
             SubmitFlyerSectionPracticeRequest request, 
+            Long userId);
+    
+    /**
+     * Submit Listening practice answers.
+     */
+    SubmitFlyerListeningPracticeResponse submitListeningPractice(
+            Long historyId,
+            SubmitFlyerListeningPracticeRequest request,
+            Long userId);
+    
+    /**
+     * Submit Reading & Writing practice answers.
+     */
+    SubmitFlyerReadingWritingPracticeResponse submitReadingWritingPractice(
+            Long historyId,
+            SubmitFlyerReadingWritingPracticeRequest request,
+            Long userId);
+    
+    /**
+     * Submit Speaking practice answers.
+     */
+    SubmitFlyerSpeakingPracticeResponse submitSpeakingPractice(
+            Long historyId,
+            SubmitFlyerSpeakingPracticeRequest request,
             Long userId);
     
     /**
