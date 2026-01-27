@@ -3,8 +3,11 @@ package com.us.aivstep.controller;
 import com.us.aivstep.configs.JwtUtil;
 import com.us.aivstep.dto.flyer.sectionpractice.FlyerSectionPracticeHistoryResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.FlyerSectionPracticeResultResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerListeningPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerReadingWritingPracticeResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSectionPracticeRequest;
 import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSectionPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSpeakingPracticeResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeRequest;
 import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeResponse;
 import com.us.aivstep.entity.User;
@@ -51,10 +54,13 @@ public class FlyerSectionPracticeController {
     
     /**
      * Start a new Flyer section practice session.
+     * @deprecated Use skill-specific endpoints instead
      */
+    @Deprecated
     @PostMapping("/start")
-    @Operation(summary = "Start section practice", 
-               description = "Creates a section practice session and returns questions")
+    @Operation(summary = "Start section practice (deprecated)", 
+               description = "Creates a section practice session and returns questions. "
+                   + "DEPRECATED: Use /start-listening, /start-reading-writing, or /start-speaking instead")
     public ResponseEntity<StartFlyerSectionPracticeResponse> startPractice(
             @Valid @RequestBody StartFlyerSectionPracticeRequest request,
             HttpServletRequest httpRequest) {
@@ -62,6 +68,57 @@ public class FlyerSectionPracticeController {
         Long userId = getUserIdFromToken(httpRequest);
         StartFlyerSectionPracticeResponse response = 
             sectionPracticeService.startPractice(request, userId);
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+    
+    /**
+     * Start Flyer Listening practice session.
+     */
+    @PostMapping("/start-listening")
+    @Operation(summary = "Start Listening practice", 
+               description = "Creates a Listening practice session with optimized structure")
+    public ResponseEntity<StartFlyerListeningPracticeResponse> startListeningPractice(
+            @Valid @RequestBody StartFlyerSectionPracticeRequest request,
+            HttpServletRequest httpRequest) {
+        
+        Long userId = getUserIdFromToken(httpRequest);
+        StartFlyerListeningPracticeResponse response = 
+            sectionPracticeService.startListeningPractice(request, userId);
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+    
+    /**
+     * Start Flyer Reading & Writing practice session.
+     */
+    @PostMapping("/start-reading-writing")
+    @Operation(summary = "Start Reading & Writing practice", 
+               description = "Creates a Reading & Writing practice session with optimized structure")
+    public ResponseEntity<StartFlyerReadingWritingPracticeResponse> startReadingWritingPractice(
+            @Valid @RequestBody StartFlyerSectionPracticeRequest request,
+            HttpServletRequest httpRequest) {
+        
+        Long userId = getUserIdFromToken(httpRequest);
+        StartFlyerReadingWritingPracticeResponse response = 
+            sectionPracticeService.startReadingWritingPractice(request, userId);
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+    
+    /**
+     * Start Flyer Speaking practice session.
+     */
+    @PostMapping("/start-speaking")
+    @Operation(summary = "Start Speaking practice", 
+               description = "Creates a Speaking practice session with optimized structure")
+    public ResponseEntity<StartFlyerSpeakingPracticeResponse> startSpeakingPractice(
+            @Valid @RequestBody StartFlyerSectionPracticeRequest request,
+            HttpServletRequest httpRequest) {
+        
+        Long userId = getUserIdFromToken(httpRequest);
+        StartFlyerSpeakingPracticeResponse response = 
+            sectionPracticeService.startSpeakingPractice(request, userId);
         
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }

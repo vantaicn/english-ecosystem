@@ -2,8 +2,11 @@ package com.us.aivstep.service;
 
 import com.us.aivstep.dto.flyer.sectionpractice.FlyerSectionPracticeHistoryResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.FlyerSectionPracticeResultResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerListeningPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerReadingWritingPracticeResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSectionPracticeRequest;
 import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSectionPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSpeakingPracticeResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeRequest;
 import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeResponse;
 
@@ -13,9 +16,30 @@ import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeRespon
 public interface FlyerSectionPracticeService {
     
     /**
-     * Start a new section practice session.
+     * Start a new section practice session (generic - will be deprecated).
+     * @deprecated Use skill-specific methods instead: startListeningPractice, 
+     *             startReadingWritingPractice, or startSpeakingPractice
      */
+    @Deprecated
     StartFlyerSectionPracticeResponse startPractice(
+            StartFlyerSectionPracticeRequest request, Long userId);
+    
+    /**
+     * Start Listening practice session.
+     */
+    StartFlyerListeningPracticeResponse startListeningPractice(
+            StartFlyerSectionPracticeRequest request, Long userId);
+    
+    /**
+     * Start Reading & Writing practice session.
+     */
+    StartFlyerReadingWritingPracticeResponse startReadingWritingPractice(
+            StartFlyerSectionPracticeRequest request, Long userId);
+    
+    /**
+     * Start Speaking practice session.
+     */
+    StartFlyerSpeakingPracticeResponse startSpeakingPractice(
             StartFlyerSectionPracticeRequest request, Long userId);
     
     /**
