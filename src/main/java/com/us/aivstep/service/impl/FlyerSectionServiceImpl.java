@@ -3,18 +3,16 @@ package com.us.aivstep.service.impl;
 import com.us.aivstep.constant.Message;
 import com.us.aivstep.dto.flyer.CreateFlyerSectionRequest;
 import com.us.aivstep.dto.flyer.CreateFlyerSectionResponse;
-import com.us.aivstep.dto.flyer.FlyerQuestionDetailResponse;
 import com.us.aivstep.dto.flyer.FlyerSectionDetailResponse;
+import com.us.aivstep.dto.flyer.FlyerSectionHistorySummary;
 import com.us.aivstep.dto.flyer.FlyerSectionListResponse;
 import com.us.aivstep.dto.flyer.FlyerSectionOverviewResponse;
-import com.us.aivstep.dto.flyer.ListeningPartDetailResponse;
-import com.us.aivstep.dto.flyer.ReadingWritingPartDetailResponse;
-import com.us.aivstep.dto.flyer.SpeakingPartDetailResponse;
 import com.us.aivstep.dto.flyer.UpdateFlyerSectionRequest;
 import com.us.aivstep.entity.FlyerSection;
 import com.us.aivstep.entity.Test;
 import com.us.aivstep.enums.flyer.EFlyerSkill;
 import com.us.aivstep.repository.FlyerListeningPartRepository;
+import com.us.aivstep.repository.FlyerQuestionRepository;
 import com.us.aivstep.repository.FlyerReadingWritingPartRepository;
 import com.us.aivstep.repository.FlyerSectionHistoryRepository;
 import com.us.aivstep.repository.FlyerSectionRepository;
@@ -46,6 +44,7 @@ public class FlyerSectionServiceImpl implements FlyerSectionService {
     private final FlyerListeningPartRepository listeningPartRepository;
     private final FlyerReadingWritingPartRepository readingWritingPartRepository;
     private final FlyerSpeakingPartRepository speakingPartRepository;
+    private final FlyerQuestionRepository questionRepository;
     private final TestRepository testRepository;
     private final FlyerSectionHistoryRepository sectionHistoryRepository;
     
@@ -130,23 +129,54 @@ public class FlyerSectionServiceImpl implements FlyerSectionService {
     
     @Override
     @Transactional(readOnly = true)
-    public Object getFlyerSectionById(Long id, List<Integer> partNumbers, Boolean includeAnswers, Long userId) {
-        log.info("Getting Flyer section by ID: {}, partNumbers: {}, includeAnswers: {}", 
-                id, partNumbers, includeAnswers);
+    public FlyerSectionDetailResponse getFlyerSectionById(Long id, Long userId) {
+        log.info("Getting Flyer section by ID: {}", id);
         
         FlyerSection section = flyerSectionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
         
-        // Default includeAnswers to true if not provided
-        boolean shouldIncludeAnswers = includeAnswers == null || includeAnswers;
+        return mapToOverviewDetailResponse(section, userId);
+    }
+    
+    /**
+     * Map FlyerSection to detail response with basic info and user histories (no parts).
+     */
+    private FlyerSectionDetailResponse mapToOverviewDetailResponse(FlyerSection section, Long userId) {
+        // Get attempt count for this section
+        Integer attemptCount = sectionHistoryRepository.countBySectionIdAndStatus(
+                section.getId(), com.us.aivstep.enums.vstep.ETestStatus.COMPLETED);
         
-        if (partNumbers == null || partNumbers.isEmpty()) {
-            // Return overview without parts
-            return mapToOverviewResponse(section, userId);
-        } else {
-            // Return detail with filtered parts
-            return mapToDetailResponse(section, partNumbers, shouldIncludeAnswers);
+        // Get user histories if userId is provided (only COMPLETED)
+        List<FlyerSectionHistorySummary> userHistories = null;
+        if (userId != null) {
+            userHistories = sectionHistoryRepository.findBySectionIdAndUserIdAndStatus(
+                    section.getId(), userId, com.us.aivstep.enums.vstep.ETestStatus.COMPLETED)
+                    .stream()
+                    .map(history -> FlyerSectionHistorySummary.builder()
+                            .id(history.getId())
+                            .startTime(history.getStartTime())
+                            .endTime(history.getEndTime())
+                            .score(history.getScore())
+                            .status(history.getStatus())
+                            .build())
+                    .toList();
         }
+        
+        int totalParts = section.getPartCount();
+        
+        return FlyerSectionDetailResponse.builder()
+                .id(section.getId())
+                .skill(section.getSkill())
+                .durationMinutes(section.getDurationMinutes())
+                .name(section.getName())
+                .testId(section.getTest() != null ? section.getTest().getId() : null)
+                .testName(section.getTest() != null ? section.getTest().getName() : null)
+                .isStandalone(section.getTest() == null)
+                .totalParts(totalParts)
+                .totalQuestions(0) // Not available without loading parts
+                .attemptCount(attemptCount)
+                .userHistories(userHistories)
+                .build();
     }
     
     @Override
@@ -244,77 +274,14 @@ public class FlyerSectionServiceImpl implements FlyerSectionService {
      * Map FlyerSection entity to detail response without parts (for create/update).
      */
     private FlyerSectionDetailResponse mapToDetailResponseWithoutParts(FlyerSection section) {
-        return FlyerSectionDetailResponse.builder()
-                .id(section.getId())
-                .skill(section.getSkill())
-                .durationMinutes(section.getDurationMinutes())
-                .name(section.getName())
-                .testId(section.getTest() != null ? section.getTest().getId() : null)
-                .testName(section.getTest() != null ? section.getTest().getName() : null)
-                .isStandalone(section.getTest() == null)
-                .listeningParts(null)
-                .readingWritingParts(null)
-                .speakingParts(null)
-                .totalParts(0)
-                .totalQuestions(0)
-                .build();
-    }
-    
-    /**
-     * Map FlyerSection entity to detail response with part filtering.
-     *
-     * @param section the section entity
-     * @param partNumbers list of part numbers to include
-     * @param includeAnswers whether to include answers in questions
-     * @return detail response with filtered parts
-     */
-    private FlyerSectionDetailResponse mapToDetailResponse(
-            FlyerSection section, 
-            List<Integer> partNumbers, 
-            boolean includeAnswers) {
-        // Fetch all parts for this section
-        List<ListeningPartDetailResponse> listeningParts = listeningPartRepository
-                .findBySectionId(section.getId()).stream()
-                .filter(part -> partNumbers.contains(
-                        part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : -1))
-                .map(part -> {
-                    ListeningPartDetailResponse response = ListeningPartDetailResponse.fromEntity(part);
-                    if (!includeAnswers) {
-                        removeAnswersFromQuestions(response.getQuestions());
-                    }
-                    return response;
-                })
-                .toList();
+        // Count total parts
+        long listeningCount = listeningPartRepository.countBySectionId(section.getId());
+        long rwCount = readingWritingPartRepository.countBySectionId(section.getId());
+        long speakingCount = speakingPartRepository.countBySectionId(section.getId());
+        int totalParts = (int) (listeningCount + rwCount + speakingCount);
         
-        List<ReadingWritingPartDetailResponse> readingWritingParts = readingWritingPartRepository
-                .findBySectionId(section.getId()).stream()
-                .filter(part -> partNumbers.contains(
-                        part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : -1))
-                .map(part -> {
-                    ReadingWritingPartDetailResponse response = ReadingWritingPartDetailResponse.fromEntity(part);
-                    if (!includeAnswers) {
-                        removeAnswersFromQuestions(response.getQuestions());
-                    }
-                    return response;
-                })
-                .toList();
-        
-        List<SpeakingPartDetailResponse> speakingParts = speakingPartRepository
-                .findBySectionId(section.getId()).stream()
-                .filter(part -> partNumbers.contains(
-                        part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : -1))
-                .map(SpeakingPartDetailResponse::fromEntity)
-                .toList();
-        
-        // Calculate totals for filtered parts
-        int totalParts = listeningParts.size() + readingWritingParts.size() + speakingParts.size();
-        
-        int totalQuestions = listeningParts.stream()
-                .mapToInt(ListeningPartDetailResponse::getQuestionCount)
-                .sum()
-                + readingWritingParts.stream()
-                .mapToInt(ReadingWritingPartDetailResponse::getQuestionCount)
-                .sum();
+        // Count total questions
+        long totalQuestions = questionRepository.countBySectionId(section.getId());
         
         return FlyerSectionDetailResponse.builder()
                 .id(section.getId())
@@ -324,24 +291,9 @@ public class FlyerSectionServiceImpl implements FlyerSectionService {
                 .testId(section.getTest() != null ? section.getTest().getId() : null)
                 .testName(section.getTest() != null ? section.getTest().getName() : null)
                 .isStandalone(section.getTest() == null)
-                .listeningParts(listeningParts.isEmpty() ? null : listeningParts)
-                .readingWritingParts(readingWritingParts.isEmpty() ? null : readingWritingParts)
-                .speakingParts(speakingParts.isEmpty() ? null : speakingParts)
                 .totalParts(totalParts)
-                .totalQuestions(totalQuestions)
+                .totalQuestions((int) totalQuestions)
                 .build();
-    }
-    
-    /**
-     * Remove answers from questions (for practice mode).
-     */
-    private void removeAnswersFromQuestions(List<FlyerQuestionDetailResponse> questions) {
-        if (questions != null) {
-            questions.forEach(question -> {
-                if (question.getAnswers() != null) {
-                    question.getAnswers().forEach(answer -> answer.setIsCorrect(null));
-                }
-            });
-        }
     }
 }
+

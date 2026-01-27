@@ -6,7 +6,6 @@ import com.us.aivstep.dto.flyer.FlyerSectionDetailResponse;
 import com.us.aivstep.dto.flyer.FlyerSectionListResponse;
 import com.us.aivstep.dto.flyer.UpdateFlyerSectionRequest;
 import com.us.aivstep.enums.flyer.EFlyerSkill;
-import java.util.List;
 import org.springframework.data.domain.Pageable;
 
 /**
@@ -41,17 +40,14 @@ public interface FlyerSectionService {
     );
     
     /**
-     * Get a Flyer section by ID with optional part filtering.
+     * Get a Flyer section by ID.
+     * Returns basic section info with user attempt history.
      *
      * @param id section ID
-     * @param partNumbers optional list of part numbers to include. 
-     *                    If null or empty, returns section info without parts.
-     * @param includeAnswers whether to include answers in the response (default: true).
-     *                       Set to false for practice mode (students).
      * @param userId user ID for progress tracking (optional)
-     * @return section overview or detail response
+     * @return section overview response with user histories
      */
-    Object getFlyerSectionById(Long id, List<Integer> partNumbers, Boolean includeAnswers, Long userId);
+    FlyerSectionDetailResponse getFlyerSectionById(Long id, Long userId);
     
     /**
      * Update a Flyer section.

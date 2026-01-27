@@ -137,24 +137,14 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     
     @Override
     @Transactional(readOnly = true)
-    public Object getVstepSectionById(Long id, List<Integer> partNumbers, Boolean includeAnswers, Long userId) {
-        log.info("Getting VSTEP section by ID: {}, partNumbers: {}, includeAnswers: {}", 
-                id, partNumbers, includeAnswers);
+    public VstepSectionDetailResponse getVstepSectionById(Long id, Long userId) {
+        log.info("Getting VSTEP section by ID: {}", id);
         
         VstepSection section = vstepSectionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
         
-        // Default includeAnswers to true if not provided
-        boolean shouldIncludeAnswers = includeAnswers == null || includeAnswers;
-        
-        // If partNumbers is null or empty, get all parts (standardized with start practice API)
-        if (partNumbers == null || partNumbers.isEmpty()) {
-            // Get all part numbers for this section
-            partNumbers = getAllPartNumbers(section);
-        }
-        
-        // Return detail with filtered parts
-        return mapToDetailResponse(section, partNumbers, shouldIncludeAnswers, userId);
+        // Return basic section info with user histories (similar to VstepTest)
+        return mapToOverviewDetailResponse(section, userId);
     }
     
     @Override
@@ -272,6 +262,81 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .totalParts(0)
                 .totalQuestions(0)
                 .build();
+    }
+    
+    /**
+     * Map VstepSection entity to detail response with basic info and user histories.
+     * Similar to VstepTest getById - returns section overview + user attempt history.
+     *
+     * @param section the section entity
+     * @param userId user ID for fetching history
+     * @return detail response with user histories but without parts
+     */
+    private VstepSectionDetailResponse mapToOverviewDetailResponse(VstepSection section, Long userId) {
+        // Count total parts and questions for this section
+        int totalParts = 0;
+        long totalQuestions = 0;
+        
+        switch (section.getSkill()) {
+            case L -> {
+                var listeningParts = listeningPartRepository.findBySectionId(section.getId());
+                totalParts = listeningParts.size();
+                for (var part : listeningParts) {
+                    totalQuestions += part.getQuestions() != null ? part.getQuestions().size() : 0;
+                }
+            }
+            case R -> {
+                var readingParts = readingPartRepository.findBySectionId(section.getId());
+                totalParts = readingParts.size();
+                for (var part : readingParts) {
+                    totalQuestions += part.getQuestions() != null ? part.getQuestions().size() : 0;
+                }
+            }
+            case W -> {
+                var writingParts = writingPartRepository.findBySectionId(section.getId());
+                totalParts = writingParts.size();
+                totalQuestions = totalParts; // Each writing part counts as 1 question
+            }
+            case S -> {
+                var speakingParts = speakingPartRepository.findBySectionId(section.getId());
+                totalParts = speakingParts.size();
+                totalQuestions = totalParts; // Each speaking part counts as 1 question
+            }
+        }
+        
+        VstepSectionDetailResponse.VstepSectionDetailResponseBuilder builder = VstepSectionDetailResponse.builder()
+                .id(section.getId())
+                .skill(section.getSkill())
+                .durationMinutes(section.getDurationMinutes())
+                .name(section.getName())
+                .testId(section.getTest() != null ? section.getTest().getId() : null)
+                .testName(section.getTest() != null ? section.getTest().getName() : null)
+                .isStandalone(section.getTest() == null)
+                .parts(null)  // No parts in overview mode
+                .totalParts(totalParts)
+                .totalQuestions((int) totalQuestions)
+                .attemptCount(section.getAttemptCount());
+        
+        // Add user histories if userId is provided
+        if (userId != null) {
+            List<com.us.aivstep.entity.VstepSectionHistory> histories = sectionHistoryRepository
+                .findByUserIdAndSectionIdAndStatusOrderByEndTimeDesc(
+                    userId, section.getId(), com.us.aivstep.enums.vstep.ETestStatus.COMPLETED);
+            
+            List<com.us.aivstep.dto.vstep.SectionHistorySummary> historySummaries = histories.stream()
+                .map(history -> com.us.aivstep.dto.vstep.SectionHistorySummary.builder()
+                    .id(history.getId())
+                    .startTime(history.getStartTime())
+                    .endTime(history.getEndTime())
+                    .score(history.getScore())
+                    .status(history.getStatus())
+                    .build())
+                .collect(java.util.stream.Collectors.toList());
+            
+            builder.userHistories(historySummaries);
+        }
+        
+        return builder.build();
     }
     
     /**

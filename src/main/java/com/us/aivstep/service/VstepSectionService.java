@@ -41,17 +41,13 @@ public interface VstepSectionService {
     );
     
     /**
-     * Get a VSTEP section by ID with optional part filtering.
+     * Get a VSTEP section by ID with basic info and user histories.
      *
      * @param id section ID
-     * @param partNumbers optional list of part numbers to include. 
-     *                    If null or empty, returns section info without parts.
-     * @param includeAnswers whether to include answers in the response (default: true).
-     *                       Set to false for practice mode (students).
      * @param userId user ID for progress tracking (optional)
-     * @return section overview or detail response
+     * @return section detail response with user histories
      */
-    Object getVstepSectionById(Long id, List<Integer> partNumbers, Boolean includeAnswers, Long userId);
+    VstepSectionDetailResponse getVstepSectionById(Long id, Long userId);
     
     /**
      * Update a VSTEP section.

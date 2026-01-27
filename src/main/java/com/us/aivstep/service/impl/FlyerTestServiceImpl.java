@@ -4,15 +4,11 @@ import static com.us.aivstep.constant.Message.TEST_NOT_FOUND;
 
 import com.us.aivstep.dto.flyer.CreateFlyerTestRequest;
 import com.us.aivstep.dto.flyer.CreateFlyerTestResponse;
-import com.us.aivstep.dto.flyer.FlyerSectionDetailResponse;
 import com.us.aivstep.dto.flyer.FlyerSectionRequest;
 import com.us.aivstep.dto.flyer.FlyerSectionSummary;
 import com.us.aivstep.dto.flyer.FlyerTestDetailResponse;
 import com.us.aivstep.dto.flyer.FlyerTestListResponse;
 import com.us.aivstep.dto.flyer.FlyerTestOverviewResponse;
-import com.us.aivstep.dto.flyer.ListeningPartDetailResponse;
-import com.us.aivstep.dto.flyer.ReadingWritingPartDetailResponse;
-import com.us.aivstep.dto.flyer.SpeakingPartDetailResponse;
 import com.us.aivstep.dto.flyer.UpdateFlyerTestRequest;
 import com.us.aivstep.entity.FlyerSection;
 import com.us.aivstep.entity.Test;
@@ -179,35 +175,12 @@ public class FlyerTestServiceImpl implements FlyerTestService {
     }
 
     /**
-     * Get Flyer test full details (with all sections, parts and questions).
+     * Get Flyer test full details - same as getFlyerTestById (no parts detail).
      */
     @Override
     @Transactional(readOnly = true)
     public FlyerTestDetailResponse getFlyerTestFull(Long testId) {
-        Test test = testRepository.findById(testId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, TEST_NOT_FOUND));
-        
-        // Verify it's a Flyer test
-        if (test.getTestLabel() != ETestLabel.FLYER) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test is not a Flyer test");
-        }
-
-        List<FlyerSection> sections = flyerSectionRepository.findByTestId(testId);
-        
-        // Get full section details with all parts and questions  
-        List<FlyerSectionDetailResponse> sectionDetails = new ArrayList<>();
-        for (FlyerSection section : sections) {
-            FlyerSectionDetailResponse detail = mapSectionToFullDetail(section);
-            sectionDetails.add(detail);
-        }
-
-        return FlyerTestDetailResponse.builder()
-            .id(test.getId())
-            .name(test.getName())
-            .testLabel(test.getTestLabel())
-            .attemptCount(test.getAttemptCount())
-            .sectionsDetail(sectionDetails)
-            .build();
+        return getFlyerTestById(testId, null);
     }
 
     /**
@@ -254,49 +227,5 @@ public class FlyerTestServiceImpl implements FlyerTestService {
         // TODO: Change to soft delete when deleted_at field is added
         testRepository.delete(test);
     }
-    
-    /**
-     * Map FlyerSection to full detail response with all parts.
-     */
-    private FlyerSectionDetailResponse mapSectionToFullDetail(FlyerSection section) {
-        // Fetch all parts
-        List<ListeningPartDetailResponse> listeningParts = listeningPartRepository
-                .findBySectionId(section.getId()).stream()
-                .map(ListeningPartDetailResponse::fromEntity)
-                .collect(Collectors.toList());
-        
-        List<ReadingWritingPartDetailResponse> readingWritingParts = readingWritingPartRepository
-                .findBySectionId(section.getId()).stream()
-                .map(ReadingWritingPartDetailResponse::fromEntity)
-                .collect(Collectors.toList());
-        
-        List<SpeakingPartDetailResponse> speakingParts = speakingPartRepository
-                .findBySectionId(section.getId()).stream()
-                .map(SpeakingPartDetailResponse::fromEntity)
-                .collect(Collectors.toList());
-        
-        int totalParts = listeningParts.size() + readingWritingParts.size() + speakingParts.size();
-        
-        int totalQuestions = listeningParts.stream()
-                .mapToInt(ListeningPartDetailResponse::getQuestionCount)
-                .sum()
-                + readingWritingParts.stream()
-                .mapToInt(ReadingWritingPartDetailResponse::getQuestionCount)
-                .sum();
-        
-        return FlyerSectionDetailResponse.builder()
-                .id(section.getId())
-                .skill(section.getSkill())
-                .durationMinutes(section.getDurationMinutes())
-                .name(section.getName())
-                .testId(section.getTest() != null ? section.getTest().getId() : null)
-                .testName(section.getTest() != null ? section.getTest().getName() : null)
-                .isStandalone(section.getTest() == null)
-                .listeningParts(listeningParts)
-                .readingWritingParts(readingWritingParts)
-                .speakingParts(speakingParts)
-                .totalParts(totalParts)
-                .totalQuestions(totalQuestions)
-                .build();
-    }
 }
+

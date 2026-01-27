@@ -1,5 +1,7 @@
 package com.us.aivstep.dto.vstep.practice;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -13,13 +15,22 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Schema(description = "Part answers for practice submission")
 public class PartAnswerRequest {
     
-    private Long partId;  // NEW - to identify which part
+    @JsonProperty("part_id")
+    @Schema(description = "Part ID", example = "1")
+    private Long partId;
     
+    @JsonProperty("part_number")
+    @Schema(description = "Part number", example = "1")
     private Integer partNumber;
     
-    private Map<Integer, String> mcqAnswers;  // For multiple choice: questionNumber -> answer
+    @JsonProperty("mcq_answers")
+    @Schema(description = "Multiple choice answers: {questionNumber: answer}", example = "{\"1\": \"A\", \"2\": \"B\", \"3\": \"C\"}")
+    private Map<Integer, String> mcqAnswers;
     
-    private String freeTextAnswer;  // For writing/speaking: free text
+    @JsonProperty("free_text_answer")
+    @Schema(description = "Free text answer for writing/speaking", example = "This is my essay answer...")
+    private String freeTextAnswer;
 }

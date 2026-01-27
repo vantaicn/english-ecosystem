@@ -28,16 +28,8 @@ public class VstepTestDetailResponse {
     @JsonProperty("attempt_count")
     private Integer attemptCount;
     
-    @JsonProperty("last_completed_at")
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    private java.time.LocalDateTime lastCompletedAt;
-    
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<VstepSectionSummary> sections;
-    
-    @JsonProperty("sections_detail")
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    private List<VstepSectionDetailResponse> sectionsDetail;
     
     @JsonProperty("user_histories")
     @JsonInclude(JsonInclude.Include.NON_NULL)

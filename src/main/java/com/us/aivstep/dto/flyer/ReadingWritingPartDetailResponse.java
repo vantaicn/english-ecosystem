@@ -1,6 +1,8 @@
 package com.us.aivstep.dto.flyer;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.us.aivstep.entity.FlyerReadingWritingPart;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
@@ -15,15 +17,36 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Schema(description = "Flyer reading & writing part detail")
 public class ReadingWritingPartDetailResponse {
     
+    @Schema(description = "Part ID", example = "1")
     private Long id;
+    
+    @JsonProperty("part_number")
+    @Schema(description = "Part number", example = "1")
     private String partNumber;
+    
+    @Schema(description = "Part content/passage", example = "Read the story and choose the best words.")
     private String content;
+    
+    @JsonProperty("image_url")
+    @Schema(description = "Image URL", example = "https://example.com/images/reading-1.jpg")
     private String imageUrl;
+    
+    @JsonProperty("topic_id")
+    @Schema(description = "Topic ID", example = "1")
     private Long topicId;
+    
+    @JsonProperty("topic_name")
+    @Schema(description = "Topic name", example = "Daily Life")
     private String topicName;
+    
+    @JsonProperty("question_count")
+    @Schema(description = "Number of questions", example = "7")
     private Integer questionCount;
+    
+    @Schema(description = "Questions in this part")
     private List<FlyerQuestionDetailResponse> questions;
     
     /**
