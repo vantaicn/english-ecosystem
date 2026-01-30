@@ -158,3 +158,15 @@ CREATE INDEX IF NOT EXISTS idx_flyer_section_histories_full_test_history_id ON f
 -- Tối ưu hóa lấy câu trả lời chi tiết của một lượt làm 'section'
 CREATE INDEX IF NOT EXISTS idx_user_vstep_part_answers_part_history_id ON user_vstep_part_answers (part_history_id);
 CREATE INDEX IF NOT EXISTS idx_user_flyer_part_answers_part_history_id ON user_flyer_part_answers (part_history_id);
+
+CREATE OR REPLACE FUNCTION update_modified_column()
+    RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = now();
+    RETURN NEW;
+END;
+$$ language 'plpgsql';
+
+CREATE TRIGGER update_grammars_modtime BEFORE UPDATE ON grammars FOR EACH ROW EXECUTE PROCEDURE update_modified_column();
+CREATE TRIGGER update_pronunciations_modtime BEFORE UPDATE ON pronunciations FOR EACH ROW EXECUTE PROCEDURE update_modified_column();
+CREATE TRIGGER update_vocabularies_modtime BEFORE UPDATE ON vocabularies FOR EACH ROW EXECUTE PROCEDURE update_modified_column();
