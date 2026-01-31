@@ -2,7 +2,7 @@ DO
 $$
 DECLARE
     -- ID chính
-v_test_id                INTEGER;
+    v_test_id                INTEGER;
 
     -- IDs cho 3 kỹ năng
     v_section_listening_id   INTEGER;
@@ -271,7 +271,7 @@ R: That is the end of Part 3.
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
 VALUES ('Painting', 'Example', 'uploads/images/flyer_tests/listening/p31.png', 0, NULL, 'L', v_l_part3_id)
     RETURNING id INTO q_id;
-INSERT INTO flyer_part_answers (image_url, part_id, is_correct, content, type, question_id)
+INSERT INTO flyer_part_answers (image_url, content, part_id, is_correct, type, question_id)
 VALUES ('uploads/images/flyer_tests/listening/p3E.png', 'E', v_l_part3_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P3.1 (Drums -> B)

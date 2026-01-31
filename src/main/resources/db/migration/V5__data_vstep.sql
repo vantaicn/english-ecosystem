@@ -41,7 +41,7 @@ $$
 
         -- Insert the main test record
         INSERT INTO tests (name, test_label)
-        VALUES ('VSTEP Sample Test 01', 'VSTEP')
+        VALUES ('VSTEP Sample Test 01/07', 'VSTEP')
         RETURNING id INTO v_test_id;
 
         -- Insert topics for Writing and Speaking parts
@@ -109,8 +109,24 @@ To sum up, living in big cities has both good and bad things. If you need a plac
         --- SPEAKING PARTS ---
         INSERT INTO vstep_speaking_parts (part_number, name, description, transcript_sample, topic_id, section_id)
         VALUES ('1', 'Social Interaction',
-                'Let''s talk about: Games and Sports. Which indoor games do you play regularly? Which indoor games are common in your hometown? Do you take part in any outdoor sports regularly? (Which?). Now, let''s talk about: Keeping Fit. How often do you do any exercise? Do you prefer to exercise alone or in a class? Why? What do you think is the best type of exercise? Why?',
-                'Games and Sports: I often play table tennis, do yoga, and dance. People in my hometown often do Yoga and Gym. Yes. I play badminton with my husband in the park near my house every day. Keeping Fit: Every morning, it’s really good for our health. I like to exercise in a class. It would be fun if we do exercise with friends. It must be yoga as it not only improve our health but also prevent diseases.',
+                'Let''s talk about: Games and Sports.
+    - Which indoor games do you play regularly?
+    - Which indoor games are common in your hometown?
+    - Do you take part in any outdoor sports regularly? (Which?).
+
+Now, let''s talk about: Keeping Fit.
+    - How often do you do any exercise?
+    - Do you prefer to exercise alone or in a class? Why?
+    - What do you think is the best type of exercise? Why?',
+                'Games and Sports.
+    - I’m not a huge fan of video games, but I really enjoy playing board games, specifically Chess. It is incredibly mentally stimulating and requires a lot of strategic thinking. I usually play a match or two with my father on weekends. It’s a great way to bond with family while keeping my mind sharp.
+    - In my hometown, badminton is actually played indoors very often due to the unpredictable weather, and it is all the rage among people of all ages. Additionally, traditional card games are also a staple during family gatherings or festivals. They are simple to learn but very entertaining, serving as a great ice-breaker.
+    - Yes, absolutely. Given that I have a sedentary lifestyle due to my office job, I make a point of going jogging in the park every morning. Breathing in the fresh air helps me recharge my batteries before a long working day. It also works wonders for my cardiovascular health.
+
+Keeping Fit.
+    - I try to maintain a consistent fitness regimen by working out at least four times a week. Consistency is key, so even when I have a hectic schedule, I still try to squeeze in a quick 30-minute workout at home just to break a sweat and keep my metabolism going.
+    - Personally, I prefer exercising alone. It allows me to work out at my own pace without feeling pressured to keep up with others. I treat my gym time as a form of solitude where I can disconnect from the world and focus entirely on myself. However, I understand that classes can be great for motivation.
+    - It’s hard to pick just one, but I would argue that swimming is the optimal choice. It provides a full-body workout that improves both strength and endurance but is low-impact, meaning it doesn’t put too much stress on your joints. It’s suitable for people of all ages and is also very therapeutic.',
                 v_topic_s1_id, v_speaking_section_id),
                ('2', 'Solution Discussion',
                 'Should we learn English in a foreign English centre or in a Vietnamese center?',
