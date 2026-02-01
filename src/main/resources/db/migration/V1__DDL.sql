@@ -248,12 +248,13 @@ COMMENT ON COLUMN users.created_at IS 'Thời điểm tài khoản được tạ
 COMMENT ON COLUMN users.updated_at IS 'Thời điểm thông tin tài khoản được cập nhật lần cuối.';
 
 --Tạo bảng lưu lịch sử tin nhắn với chatbot
-CREATE TABLE chat_history (
+CREATE TABLE chat_histories (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     role VARCHAR(255),
     user_id INTEGER NOT NULL,
     created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     message TEXT,
+    image_url   VARCHAR(255),
     FOREIGN KEY (user_id) REFERENCES users (id)
 );
 
@@ -361,7 +362,10 @@ CREATE TABLE IF NOT EXISTS grammars
     name          VARCHAR(255) NOT NULL,
     content       TEXT         NOT NULL,
     example       TEXT,
-    label content_label_t
+    label content_label_t,
+    created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at    TIMESTAMP,
+    is_deleted    BOOLEAN DEFAULT FALSE
 );
 COMMENT ON TABLE grammars IS 'Lưu trữ các bài học về ngữ pháp.';
 COMMENT ON COLUMN grammars.id IS 'ID định danh duy nhất cho mỗi điểm ngữ pháp.';
@@ -369,6 +373,9 @@ COMMENT ON COLUMN grammars.name IS 'Tên của điểm ngữ pháp.';
 COMMENT ON COLUMN grammars.content IS 'Nội dung chi tiết giải thích điểm ngữ pháp.';
 COMMENT ON COLUMN grammars.example IS 'Ví dụ minh họa.';
 COMMENT ON COLUMN grammars.label IS 'Nhãn phân loại (FLYER, VSTEP).';
+COMMENT ON COLUMN grammars.created_at IS 'Thời gian tạo.';
+COMMENT ON COLUMN grammars.updated_at IS 'Thời gian cập nhật.';
+COMMENT ON COLUMN grammars.is_deleted IS 'Trạng thái xóa.';
 
 
 -- Bảng lưu trữ kiến thức phát âm
@@ -382,6 +389,9 @@ CREATE TABLE IF NOT EXISTS pronunciations
     confusing_ipa_id INTEGER,
     differentiation  TEXT,
     example          TEXT,
+    created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at    TIMESTAMP,
+    is_deleted    BOOLEAN DEFAULT FALSE,
     CONSTRAINT fk_pronunciations_self FOREIGN KEY (confusing_ipa_id) REFERENCES pronunciations (id)
 );
 COMMENT ON TABLE pronunciations IS 'Lưu trữ các bài học về phát âm.';
@@ -393,6 +403,9 @@ COMMENT ON COLUMN pronunciations.explanation IS 'Giải thích chi tiết về c
 COMMENT ON COLUMN pronunciations.confusing_ipa_id IS 'Tham chiếu đến một âm khác dễ gây nhầm lẫn (self-reference).';
 COMMENT ON COLUMN pronunciations.differentiation IS 'Giải thích sự khác biệt với âm dễ nhầm lẫn.';
 COMMENT ON COLUMN pronunciations.example IS 'Ví dụ từ hoặc câu sử dụng âm này.';
+COMMENT ON COLUMN pronunciations.created_at IS 'Thời gian tạo.';
+COMMENT ON COLUMN pronunciations.updated_at IS 'Thời gian cập nhật.';
+COMMENT ON COLUMN pronunciations.is_deleted IS 'Trạng thái xóa.';
 
 -- Bảng từ vựng
 CREATE TABLE IF NOT EXISTS vocabularies
@@ -407,6 +420,9 @@ CREATE TABLE IF NOT EXISTS vocabularies
     level          vocabulary_level_t,
     label          content_label_t,
     topic_id       INTEGER      NOT NULL,
+    created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at    TIMESTAMP,
+    is_deleted    BOOLEAN DEFAULT FALSE,
     CONSTRAINT fk_vocabularies_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
 );
 COMMENT ON TABLE vocabularies IS 'Lưu trữ kho từ vựng chung của hệ thống.';
@@ -420,6 +436,9 @@ COMMENT ON COLUMN vocabularies.example IS 'Câu ví dụ sử dụng từ vựng
 COMMENT ON COLUMN vocabularies.level IS 'Cấp độ từ vựng theo khung CEFR.';
 COMMENT ON COLUMN vocabularies.label IS 'Nhãn phân loại (FLYER, VSTEP).';
 COMMENT ON COLUMN vocabularies.topic_id IS 'Từ vựng này thuộc chủ đề nào.';
+COMMENT ON COLUMN vocabularies.created_at IS 'Thời gian tạo.';
+COMMENT ON COLUMN vocabularies.updated_at IS 'Thời gian cập nhật.';
+COMMENT ON COLUMN vocabularies.is_deleted IS 'Trạng thái xóa.';
 
 -- Bảng lưu trữ các bài thi (đề thi tổng quát)
 CREATE TABLE IF NOT EXISTS tests
@@ -436,21 +455,21 @@ COMMENT ON COLUMN tests.attempt_count IS 'Tổng số lượt làm bài thi này
 COMMENT ON COLUMN tests.test_label IS 'Nhãn để phân loại loại bài thi (FLYER, VSTEP).';
 
 
--- Bảng chính sách và điều khoản
-CREATE TABLE IF NOT EXISTS policies
-(
-    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    content     TEXT,
-    created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at  TIMESTAMP,
-    policy_type VARCHAR(255)
-);
-COMMENT ON TABLE policies IS 'Lưu trữ nội dung các chính sách, điều khoản sử dụng.';
-COMMENT ON COLUMN policies.id IS 'ID định danh duy nhất cho mỗi chính sách.';
-COMMENT ON COLUMN policies.content IS 'Nội dung chi tiết của chính sách.';
-COMMENT ON COLUMN policies.created_at IS 'Thời điểm tạo chính sách.';
-COMMENT ON COLUMN policies.updated_at IS 'Thời điểm cập nhật chính sách lần cuối.';
-COMMENT ON COLUMN policies.policy_type IS 'Loại chính sách (ví dụ: ''Điều khoản dịch vụ'', ''Chính sách bảo mật'').';
+-- -- Bảng chính sách và điều khoản
+-- CREATE TABLE IF NOT EXISTS policies
+-- (
+--     id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+--     content     TEXT,
+--     created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+--     updated_at  TIMESTAMP,
+--     policy_type VARCHAR(255)
+-- );
+-- COMMENT ON TABLE policies IS 'Lưu trữ nội dung các chính sách, điều khoản sử dụng.';
+-- COMMENT ON COLUMN policies.id IS 'ID định danh duy nhất cho mỗi chính sách.';
+-- COMMENT ON COLUMN policies.content IS 'Nội dung chi tiết của chính sách.';
+-- COMMENT ON COLUMN policies.created_at IS 'Thời điểm tạo chính sách.';
+-- COMMENT ON COLUMN policies.updated_at IS 'Thời điểm cập nhật chính sách lần cuối.';
+-- COMMENT ON COLUMN policies.policy_type IS 'Loại chính sách (ví dụ: ''Điều khoản dịch vụ'', ''Chính sách bảo mật'').';
 
 
 -- ================================================================================= --
@@ -993,9 +1012,9 @@ CREATE TABLE IF NOT EXISTS vstep_listening_parts
     audio_url   VARCHAR(255),
     transcript  TEXT,
     part_number VARCHAR(10),
-    topic1      VARCHAR(255),
-    topic2      VARCHAR(255),
-    topic3      VARCHAR(255),
+    paragraph1  INTEGER,
+    paragraph2  INTEGER,
+    paragraph3  INTEGER,
     section_id  INTEGER NOT NULL,
     CONSTRAINT fk_vstep_listening_parts_sections FOREIGN KEY (section_id) REFERENCES vstep_sections (id)
 );
@@ -1004,11 +1023,17 @@ COMMENT ON COLUMN vstep_listening_parts.id IS 'ID định danh duy nhất.';
 COMMENT ON COLUMN vstep_listening_parts.audio_url IS 'URL đến file âm thanh của bài nghe.';
 COMMENT ON COLUMN vstep_listening_parts.transcript IS 'Nội dung văn bản của bài nghe.';
 COMMENT ON COLUMN vstep_listening_parts.part_number IS 'Số thứ tự của phần (ví dụ: "Part 1").';
-COMMENT ON COLUMN vstep_listening_parts.topic1 IS 'Chủ đề của đoạn hội thoại/bài nói thứ nhất.';
-COMMENT ON COLUMN vstep_listening_parts.topic2 IS 'Chủ đề của đoạn hội thoại/bài nói thứ hai.';
-COMMENT ON COLUMN vstep_listening_parts.topic3 IS 'Chủ đề của đoạn hội thoại/bài nói thứ ba.';
+COMMENT ON COLUMN vstep_listening_parts.paragraph1 IS 'Chủ đề của đoạn hội thoại/bài nói thứ nhất.';
+COMMENT ON COLUMN vstep_listening_parts.paragraph2 IS 'Chủ đề của đoạn hội thoại/bài nói thứ hai.';
+COMMENT ON COLUMN vstep_listening_parts.paragraph3 IS 'Chủ đề của đoạn hội thoại/bài nói thứ ba.';
 COMMENT ON COLUMN vstep_listening_parts.section_id IS 'ID của section Nghe chứa phần này.';
 
+CREATE TABLE IF NOT EXISTS vstep_listening_part_transcript
+(
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    topic VARCHAR(255),
+    transcript TEXT
+);
 
 -- Bảng câu hỏi trắc nghiệm (Multiple Choice Questions) cho VSTEP
 CREATE TABLE IF NOT EXISTS multiple_choice_questions
@@ -1315,3 +1340,8 @@ COMMENT ON COLUMN user_flyer_part_answers.score IS 'Kết quả đạt được 
 COMMENT ON COLUMN user_flyer_part_answers.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
 COMMENT ON COLUMN user_flyer_part_answers.type IS 'Part này thuộc phần kỹ năng nào (S, L, RW).';
 COMMENT ON COLUMN user_flyer_part_answers.part_history_id IS 'ID của lượt làm bài mà câu trả lời này thuộc về.';
+
+CREATE TABLE IF NOT EXISTS sync_logs (
+    sync_key VARCHAR(50) PRIMARY KEY,
+    last_sync_at TIMESTAMP WITH TIME ZONE NOT NULL
+);

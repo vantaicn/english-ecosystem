@@ -26,6 +26,9 @@ $$
         v_listening_part1_id   INTEGER;
         v_listening_part2_id   INTEGER;
         v_listening_part3_id   INTEGER;
+        v_listening_tran1_id   INTEGER;
+        v_listening_tran2_id   INTEGER;
+        v_listening_tran3_id   INTEGER;
         v_reading_part1_id     INTEGER;
         v_reading_part2_id     INTEGER;
         v_reading_part3_id     INTEGER;
@@ -38,7 +41,7 @@ $$
 
         -- Insert the main test record
         INSERT INTO tests (name, test_label)
-        VALUES ('VSTEP Sample Test 01', 'VSTEP')
+        VALUES ('VSTEP Sample Test 01/07', 'VSTEP')
         RETURNING id INTO v_test_id;
 
         -- Insert topics for Writing and Speaking parts
@@ -106,8 +109,24 @@ To sum up, living in big cities has both good and bad things. If you need a plac
         --- SPEAKING PARTS ---
         INSERT INTO vstep_speaking_parts (part_number, name, description, transcript_sample, topic_id, section_id)
         VALUES ('1', 'Social Interaction',
-                'Let''s talk about: Games and Sports. Which indoor games do you play regularly? Which indoor games are common in your hometown? Do you take part in any outdoor sports regularly? (Which?). Now, let''s talk about: Keeping Fit. How often do you do any exercise? Do you prefer to exercise alone or in a class? Why? What do you think is the best type of exercise? Why?',
-                'Games and Sports: I often play table tennis, do yoga, and dance. People in my hometown often do Yoga and Gym. Yes. I play badminton with my husband in the park near my house every day. Keeping Fit: Every morning, it’s really good for our health. I like to exercise in a class. It would be fun if we do exercise with friends. It must be yoga as it not only improve our health but also prevent diseases.',
+                'Let''s talk about: Games and Sports.
+    - Which indoor games do you play regularly?
+    - Which indoor games are common in your hometown?
+    - Do you take part in any outdoor sports regularly? (Which?).
+
+Now, let''s talk about: Keeping Fit.
+    - How often do you do any exercise?
+    - Do you prefer to exercise alone or in a class? Why?
+    - What do you think is the best type of exercise? Why?',
+                'Games and Sports.
+    - I’m not a huge fan of video games, but I really enjoy playing board games, specifically Chess. It is incredibly mentally stimulating and requires a lot of strategic thinking. I usually play a match or two with my father on weekends. It’s a great way to bond with family while keeping my mind sharp.
+    - In my hometown, badminton is actually played indoors very often due to the unpredictable weather, and it is all the rage among people of all ages. Additionally, traditional card games are also a staple during family gatherings or festivals. They are simple to learn but very entertaining, serving as a great ice-breaker.
+    - Yes, absolutely. Given that I have a sedentary lifestyle due to my office job, I make a point of going jogging in the park every morning. Breathing in the fresh air helps me recharge my batteries before a long working day. It also works wonders for my cardiovascular health.
+
+Keeping Fit.
+    - I try to maintain a consistent fitness regimen by working out at least four times a week. Consistency is key, so even when I have a hectic schedule, I still try to squeeze in a quick 30-minute workout at home just to break a sweat and keep my metabolism going.
+    - Personally, I prefer exercising alone. It allows me to work out at my own pace without feeling pressured to keep up with others. I treat my gym time as a form of solitude where I can disconnect from the world and focus entirely on myself. However, I understand that classes can be great for motivation.
+    - It’s hard to pick just one, but I would argue that swimming is the optimal choice. It provides a full-body workout that improves both strength and endurance but is low-impact, meaning it doesn’t put too much stress on your joints. It’s suitable for people of all ages and is also very therapeutic.',
                 v_topic_s1_id, v_speaking_section_id),
                ('2', 'Solution Discussion',
                 'Should we learn English in a foreign English centre or in a Vietnamese center?',
@@ -118,20 +137,156 @@ To sum up, living in big cities has both good and bad things. If you need a plac
                 v_topic_s3_id, v_speaking_section_id);
 
         --- LISTENING PARTS (FIXED) ---
-        INSERT INTO vstep_listening_parts (audio_url, part_number, topic1, topic2, topic3, section_id)
-        VALUES ('url cua listening part 1', '1', 'General short conversations', NULL, NULL, v_listening_section_id)
+        INSERT INTO vstep_listening_part_transcript (topic, transcript)
+        VALUES ('', '1. When is the man’s appointment?
+A: Good morning. I’d like someone to cut my hair, please. Can I make an appointment?
+B: Certainly. Wednesday or Thursday morning or Friday afternoon?
+A: On Friday I’m going to go to France. What about Thursday afternoon? I’m afraid I have a meeting all day Wednesday.
+B: Well. It’s a little bit difficult but that’s the only afternoon you can some. So we’ll see you then.
+
+2. Which is the aunt’s postcard?
+A: Look, Sandra. I’ve got this really nice postcard for my aunt.
+B: Oh what a pretty village. And it’s right by a river. Isn’t it in the mountain?
+A: Yes. But you can’t see them in the picture.
+B: Perhaps, they’re behind those tall trees.
+
+3. What time will the plane to Milan leave?
+A: Excuse me. What time is the next plane to Milan?
+B: It should leave at 7:15 but an hour late today.
+A: Oh. That’s a problem. If it doesn’t leave until 8:15, I’ll be one hour late for my meeting.
+B: I’m sorry, Sir. There’s nothing I can do.
+
+4. Which present has the girl bought her mother?
+Hi. It’s me, Jane. I’ve got Mom’s birthday present. I think she’ll like it. …yes, that’s right, a gold colored one. She’s always writing letters so she’ll find it useful. I thought about a CD but I’m never really sure what music she likes and dad bought her a new pair of earings for her birthday anyway. I’m sure she’ll like what I’ve got her.
+
+5. What time will the pie be ready?
+A: What time is it Mom? Do you think the apple pie will be ready yet?
+B: It’s 4:35
+A: And the pie went into the oven at 4:15
+B: That’s right. You could check it at 5:00. And turn the heat down a bit but don’t take out until 20 past. That’s 45 minutes to go.
+A: OK. I’m hungry already.
+
+6. What time is the swimming lesson today?
+A: Hi Cindy. Do you want to play tennis after school? Say about 4:30
+B: That’s would be fun but I’ve got a swimming lesson. It’s usually 5:15 but it’s half an hour earlier this evening, at 4:45. It takes me ages to cycle to the swimming pool so I really don’t think I have time today. Let’s try it tomorrow
+A: OK
+
+7. Which subject does the boy like best?
+I really like the new IT teacher. Our project for this term is to design a new website. I’ve always wanted to know how to do that. The sports teacher is much more serious. But that’s still my favorite subject. Last year, I usually like geography but the teacher we have now gives us so much homework.
+
+8. Which T-shirt does the boy decide to buy?
+A: I’d like a buy a black T-shirt with short sleeves, please, large size.
+B: I’m afraid the black one has long sleeves. But we’ve got short sleeves in a lighter color. Do you want a round neck or a V-neck?
+A: It must be round neck. Let me think …OK, I’ll take one of the short sleeve ones. The color’s not so important, really.')
+        RETURNING  id INTO v_listening_tran1_id;
+
+        INSERT INTO vstep_listening_parts (audio_url, part_number, paragraph1, section_id)
+        VALUES ('uploads/audios/vstep_tests/test1/p1.mp3', '1', v_listening_tran1_id, v_listening_section_id)
         RETURNING id INTO v_listening_part1_id;
 
-        INSERT INTO vstep_listening_parts (audio_url, part_number, topic1, topic2, topic3, section_id)
-        VALUES ('url cua listening part 2', '2', 'A conversation about health problems',
-                'A conversation about going out vs staying home', 'A conversation about holidays',
+        INSERT INTO vstep_listening_part_transcript (topic, transcript)
+        VALUES ('You will hear a conversation between a girl, Kate, and a boy, Geogre.', 'Kate: I don’t remember much of that lecture. The doctor gave me this medicine for my cough, but I don’t like it; it seems to make me awfully sleepy and I can’t follow my lectures.
+George: Well, if you don’t take it, none of us will be able to follow our lectures; all we’ll hear is you coughing!
+Kate: Oh dear, do you think I’ll annoy everybody?
+George: Yes. You could study at home for a couple of days; you know, have some time off until it gets better.
+Kate: Oh, I couldn’t do that! I’d miss too much and I get really uncomfortable when I have a lot of catching up to do. Last year I missed a whole week when I fell off my bike and had that enormous bandage on my hand. It took me ages to do all the work when I came back.
+George: Oh, you worry too much. You can work at home. Just get Mr. Gray to tell you which parts of the course-book we’ll be covering and read it yourself at home. All he does is go through the book anyway; you might as well do it yourself.
+Kate: Oh, that’s a bit unfair! I think Mr. Gray’s really nice. He’s always willing to stay behind after class if you don’t understand something.
+George: Being ‘really nice’ and never in a hurry doesn’t make him a good lecturer. Anyway, I think you should look after your health first and ours! If we sit in that small, hot room with you for the next three days, we’ll all have your cough by the end of it.
+Kate: Mm, perhaps you’re right. I don’t care about myself, but I wouldn’t like other people to blame me for their illnesses. I have got a bit of a temperature now, too; so maybe I’ll go and see Mr. Gray after lunch and tell him I won’t be at this afternoon’s lecture.
+George: Or the next time … come on, you’ve got to get better.
+Kate: I suppose you’re right.
+George: Then we can all go out as we planned at the weekend.
+Kate: OK then, I don’t want to miss that … and I do feel ill…')
+        RETURNING id INTO  v_listening_tran1_id;
+
+        INSERT INTO vstep_listening_part_transcript (topic, transcript)
+        VALUES ('You will hear a conversation between a man and a woman at home.', 'Man: What shall we do tonight? Shall we go out somewhere?
+Woman: No, I’m tired. I’ve had a really hard day.
+Man: That’s a bit boring! Come on, let’s go to a cinema or see that new play at the theatre.
+Woman: Not tonight. Why don’t we rent a video and stay in?
+Man: Well, I’d rather go out … but if you’re tired … OK. So what shall we have? How about that new Italian film?
+Woman: No, far too serious for me. I’d fall asleep! Why can’t we get something funny, a film with RikMoranis or someone like that.
+Man: A comedy? No thanks. I’m not wasting my money.
+Woman: Well, I’ll pay, if you’re going to be difficult about it.
+Man: I’m not being difficult; I just don’t want to see a comedy.
+Woman: Fine. What else do you suggest then?
+Man: How about a Robert de Niro?
+Woman: We’ve seen them all.
+Man: Maybe, but they’re great films. Let’s watch one again.
+Woman: Now you’re suggesting something that’s a real waste of money! And I hate seeing films twice, you know that.
+Man: OK, OK. What, then?
+Woman: Oh, forget it. We’re obviously not going to agree anyway!
+Man: No, I tell you what, you go down to the video shop and choose a film. Whatever it is, I’ll watch it.
+Woman: Really? And you won’t be difficult or make me feel guilty?
+Man: No. Go on, off you go. I’ll make something to eat while you’re out.
+Woman: Great. See you in a few minutes then.
+Man: Bye.')
+        RETURNING id INTO  v_listening_tran2_id;
+
+        INSERT INTO vstep_listening_part_transcript (topic, transcript)
+        VALUES ('You will hear a conversation between a girl, Lisa, and a boy, Ben, about holidays.', 'Girl: Hi, Ben! Only one more week at college, and then the summer holidays begin. Great, isn’t it!
+Boy: I don’t know. It might get a bit boring. I don’t think I’ve got enough money to go anywhere nice for a holiday this year.
+Girl: It would be nice to have lots of money to spend, but a good holiday doesn’t have to be expensive!
+Boy: Oh yes it does! The best holiday I ever had was a few years ago when I went to Greece. I want to fly off somewhere hot, and lie on the beach and go swimming.
+Girl: Yes. Well, I can’t afford to do that, either.
+Boy: So, what are you doing this summer?
+Girl: I’m going on a walking holiday in Scotland with some friends. We went last year. We really enjoyed it. We walked all day and spent the nights in Youth Hostels. Why don’t you come with us? We’re going for two weeks. It won’t cost much, and you’ll come home feeling really relaxed and fit.
+Boy: I’m not sure. Walking all day sounds like hard work to me. And surely you’re not hoping for lots of sunshine in Scotland!
+Girl: It did rain a bit last year, but most of the time it was sunny. Anyway, it’s not good walking in the heat. You have to stop all the time to rest and have drinks.
+Boy: Well, I like the sun, and I like to stay in comfortable hotels, not Youth Hostels!
+Girl: But they are comfortable. They’re basic, and the food’s often not very good, but they’re very clean and cheap. In fact, I prefer them to hotels because the people are always so friendly.
+Boy: Maybe. Look Lisa, thanks a lot for asking me, but I think I’ll just stay home and get bored!')
+        RETURNING id INTO  v_listening_tran3_id;
+
+        INSERT INTO vstep_listening_parts (audio_url, part_number, paragraph1, paragraph2, paragraph3, section_id)
+        VALUES ('uploads/audios/vstep_tests/test1/p2.mp3', '2', v_listening_tran1_id, v_listening_tran2_id, v_listening_tran3_id,
                 v_listening_section_id)
         RETURNING id INTO v_listening_part2_id;
 
-        INSERT INTO vstep_listening_parts (audio_url, part_number, topic1, topic2, topic3, section_id)
-        VALUES ('url cua listening part 3', '3', 'A talk about life after leaving Vietnam',
-                'A talk about boys and girls in American schools',
-                'A talk about body language in American Culture', v_listening_section_id)
+        INSERT INTO vstep_listening_part_transcript (topic, transcript)
+        VALUES ('You will hear a girl talking about her life since she left Vietnam.', 'I was a small child when I left Vietnam and moved with my family to live in America. For me and my little brother, it didn’t take long before we felt American, but for my parents and two older sisters, it was a different story. The biggest problem for my mother was the language. We were living in New York and although there were quite a lot of Vietnamese families near us they didn’t work in the stores. This meant my mother had to take me with her when she went shopping and I was usually at school.
+
+For my father the most important thing when we arrived was to find a job. Luckily he had friends who knew us in Vietnam and they helped him get a job in a factory. It was hard for him to do that sort of work. In Saigon he had been a doctor.
+
+My two older sisters went to high school. They worked hard and did well and the school gave them extra English lessons. Even now, though, they speak with Vietnamese accents. My brother and I are lucky. We may look Vietnamese but we speak with American accents!
+
+My family found the way of life very different. In Vietnam my mother used to spend a lot of time visiting her sisters and brothers and looking after her mother and father. She feels quite lonely now. She says that in America you live inside your house but in Vietnam you take your house outside onto the street and share your life with everybody. I don’t remember that but I do find the winters are quite hard to put up with in New York. It’s very cold and snows a lot.
+
+My mother still wears traditional Vietnamese clothes at home and always cooks us rice and noodles. I must admit I prefer burgers and chips! Although my friends like to visit us I often feel a bit embarrassed by my parents’ way of life. They do not understand Americans and I think I am more American than Vietnamese now. I suppose it is sad for them to have such a strange daughter.')
+        RETURNING id INTO  v_listening_tran1_id;
+
+        INSERT INTO vstep_listening_part_transcript (topic, transcript)
+        VALUES ('Listen to a woman talking about boys and girls in American schools.', 'In American schools, almost every classroom is a mix of boys and girls. However, it was not always this way. In the past, schools did not teach girls subjects like science and math. In 1972, a law called Title IX was made in America. It gave girls an equal chance at education. Since then, boys and girls have been taught together.
+
+Recently, though, some schools are reconsidering separating classes. This is different than in the past, however. Girls still learn the same subjects as boys. They just study without boys in the classroom. Why? Well, scientists know that boys and girls learn differently.
+
+They also behave differently in the classroom. Boys are louder and more confident. They like to talk and show what they know. In general, girls are quieter. They prefer to listen and think carefully before they give their answers. When boys and girls are together, the boys can be too dominant. Also, boys and girls can bother each other. Instead of thinking about the lesson, they think about each other. In a separated classroom, they behave better and can focus on studying.
+
+Another reason for separated classes is that boys and girls often like different things. For instance, boys prefer stories with action and adventure. In an all-boys English class, the teacher can choose books that will be interesting to boys. This way, they will be more excited about the stories.
+
+Not all the classes are separated – just the main subjects like English, math, science, and social studies. Still, some teachers think that separate education is not good. They worry that boys and girls will not learn how to work well together. Right now, less than six hundred schools are trying separate classrooms. Time will show if it is a good idea or something that should be left in the past.')
+        RETURNING id INTO  v_listening_tran2_id;
+
+        INSERT INTO vstep_listening_part_transcript (topic, transcript)
+        VALUES ('Listen to a talk about body language in American Culture at a student orientation meeting.', 'Hi! I’d like to welcome all of you to the international student orientation at Norwalk College. I hope that your travels from your home country have been easy and that you all are settling in well. I believe I’ve met everyone, but just in case, I’m the director for international student affairs – the person you can come to if you are having problems with your classes, your housing, visas... You are always welcome to stop by my office.
+
+We’ll have several short workshops today and will be talking about some common issues that international students face. The first one that I want to deal with is about communication, and in particular, non-verbal communication.
+
+Now all of you have been studying English for some time. You have a good vocabulary, and you probably know all about verb tenses and modals, and can ask directions, and order from a menu. But communication is not only verbal. That is, talking is not the only language we use to communicate. Another way we communicate is through non-verbal communication, or body language.
+
+The term body language means the movements we use and the facial expressions we have (like smiling or frowning), the way we sit or stand, the way we touch or look at someone, the distance we stand from another person. Some psychologists say that more than 60% of our communication is actually done through body language. We do it without thinking, or without ever having been specifically taught what the gestures or expressions mean. The problem is that body language is a little bit different in each culture and this can often cause some problems with communication.
+
+Here’s an example. In many places it may be a little rude or disrespectful to look at another person directly in their eyes as you talk with them, so many international students will avoid this eye contact. But in America, we expect it. We think of eye contact as a sign of honesty and straightforwardness. American parents actually encourage their children to look people in the eye when speaking. Just imagine a conversation where an international student was trying to be respectful by not looking into the eyes of her American classmate. The American might wonder why her classmate wouldn’t look directly at her, and the international classmate would be wondering why she was being stared at. The end result is an awkward and frustrating interaction.
+
+Here’s another one. Americans shake hands firmly when they greet each other because to Americans, a firm handshake signifies strength and power. But a soft or limp handshake is considered a sign of weakness. In some cultures, handshakes are less common, or a gentle, soft handshake is acceptable. So students need to know that when shaking hands, it’s important to be firm.
+
+In America, a “thumbs up” sign – a thumb…')
+        RETURNING id INTO  v_listening_tran3_id;
+
+        INSERT INTO vstep_listening_parts (audio_url, part_number, paragraph1, paragraph2, paragraph3, section_id)
+        VALUES ('uploads/audios/vstep_tests/test1/p3.mp3', '3', v_listening_tran1_id, v_listening_tran2_id, v_listening_tran3_id,
+                v_listening_section_id)
         RETURNING id INTO v_listening_part3_id;
 
         --- READING PARTS (FIXED) ---
@@ -197,28 +352,57 @@ Additional research will focus on the processes by which cells repair the consta
 
         --- LISTENING QUESTIONS ---
         INSERT INTO multiple_choice_questions (question, option_a, option_b, option_c, option_d, correct_answer,
-                                               question_number, type, part_id)
+                                               question_number, type, explanation, part_id)
         VALUES
             -- Part 1
             ('When is the man''s appointment?', 'Wednesday', 'Thursday', 'Friday', 'Tuesday', 'B', 1, 'L',
-             v_listening_part1_id),
+             '1. When is the man’s appointment?
+A: Good morning. I’d like someone to cut my hair, please. Can I make an appointment?
+B: Certainly. Wednesday or Thursday morning or Friday afternoon?
+A: On Friday I’m going to go to France. What about Thursday afternoon? I’m afraid I have a meeting all day Wednesday.
+B: Well. It’s a little bit difficult but that’s the only afternoon you can some. So we’ll see you then.', v_listening_part1_id),
             ('Which is the aunt''s postcard?', 'a pretty village right by the sea', 'big trees',
              'a pretty village behind the tall trees', 'a pretty village on the hills', 'C', 2, 'L',
-             v_listening_part1_id),
+             '2. Which is the aunt’s postcard?
+A: Look, Sandra. I’ve got this really nice postcard for my aunt.
+B: Oh what a pretty village. And it’s right by a river. Isn’t it in the mountain?
+A: Yes. But you can’t see them in the picture.
+B: Perhaps, they’re behind those tall trees.', v_listening_part1_id),
             ('What time will the plane to Milan leave?', '01:00', '07:15', '08:15', '06:15', 'C', 3, 'L',
-             v_listening_part1_id),
+             '3. What time will the plane to Milan leave?
+A: Excuse me. What time is the next plane to Milan?
+B: It should leave at 7:15 but an hour late today.
+A: Oh. That’s a problem. If it doesn’t leave until 8:15, I’ll be one hour late for my meeting.
+B: I’m sorry, Sir. There’s nothing I can do.', v_listening_part1_id),
             ('Which present has the girl bought her mother?', 'earrings', 'music CD', 'pen', 'notebook', 'C', 4, 'L',
-             v_listening_part1_id),
+             '4. Which present has the girl bought her mother?
+Hi. It’s me, Jane. I’ve got Mom’s birthday present. I think she’ll like it. …yes, that’s right, a gold colored one. She’s always writing letters so she’ll find it useful. I thought about a CD but I’m never really sure what music she likes and dad bought her a new pair of earings for her birthday anyway. I’m sure she’ll like what I’ve got her.',v_listening_part1_id),
             ('What time will the pie be ready?', 'four fifteen', 'five o''clock', 'twenty past five', 'fifty past four',
-             'C', 5, 'L', v_listening_part1_id),
+             'C', 5, 'L', '5. What time will the pie be ready?
+A: What time is it Mom? Do you think the apple pie will be ready yet?
+B: It’s 4:35
+A: And the pie went into the oven at 4:15
+B: That’s right. You could check it at 5:00. And turn the heat down a bit but don’t take out until 20 past. That’s 45 minutes to go.
+A: OK. I’m hungry already.', v_listening_part1_id),
             ('What time is the swimming lesson today?', 'half past four', 'fifteen to five', 'fifteen past five',
-             'four thirty', 'B', 6, 'L', v_listening_part1_id),
+             'four thirty', 'B', 6, 'L', '6. What time is the swimming lesson today?
+A: Hi Cindy. Do you want to play tennis after school? Say about 4:30
+B: That’s would be fun but I’ve got a swimming lesson. It’s usually 5:15 but it’s half an hour earlier this evening, at 4:45. It takes me ages to cycle to the swimming pool so I really don’t think I have time today. Let’s try it tomorrow
+A: OK', v_listening_part1_id),
             ('Which subject does the boy like best?', 'information technology', 'geography', 'sports', 'design', 'C', 7,
-             'L', v_listening_part1_id),
+             'L', '7. Which subject does the boy like best?
+I really like the new IT teacher. Our project for this term is to design a new website. I’ve always wanted to know how to do that. The sports teacher is much more serious. But that’s still my favorite subject. Last year, I usually like geography but the teacher we have now gives us so much homework.',  v_listening_part1_id),
             ('Which T-shirt does the boy decide to buy?', 'a short-sleeved T-shirt with round neck',
              'a V-neck black T-shirt', 'a long-sleeved T-shirt', 'a sleeveless white T-shirt', 'A', 8, 'L',
-             v_listening_part1_id),
+             '8. Which T-shirt does the boy decide to buy?
+A: I’d like a buy a black T-shirt with short sleeves, please, large size.
+B: I’m afraid the black one has long sleeves. But we’ve got short sleeves in a lighter color. Do you want a round neck or a V-neck?
+A: It must be round neck. Let me think …OK, I’ll take one of the short sleeve ones. The color’s not so important, really.', v_listening_part1_id);
+
             -- Part 2
+        INSERT INTO multiple_choice_questions (question, option_a, option_b, option_c, option_d, correct_answer,
+                                               question_number, type, part_id)
+        VALUES
             ('What is Kate''s health problem?', 'She has coughs', 'She has headache', 'She has toothache',
              'She has stomach ache', 'A', 9, 'L', v_listening_part2_id),
             ('What does Kate''s problem affect her classmates?', 'It makes them funny.', 'It makes them annoyed.',

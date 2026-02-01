@@ -2,7 +2,7 @@ DO
 $$
 DECLARE
     -- ID chính
-v_test_id                INTEGER;
+    v_test_id                INTEGER;
 
     -- IDs cho 3 kỹ năng
     v_section_listening_id   INTEGER;
@@ -78,7 +78,7 @@ VALUES (15, 'Speaking', 0, 'S', v_test_id)
 --------------------------------------------------------------------
 */
 INSERT INTO flyer_listening_parts (part_number, audio_url, transcript, image_url, section_id)
-VALUES ('1', NULL, 'R: There is one example.
+VALUES ('1', 'uploads/audios/flyer_tests/test1/p1.MP3', 'R: There is one example.
 Fch: I took this photo by the lake last Saturday, Grandma.
 F: It looks lovely. Do you know any of these people?
 Fch: Yes, I do. The man who’s reading the newspaper is William.
@@ -112,47 +112,47 @@ Fch: Yes, he does. That’s Harry. The other boy’s taken his volleyball away!
 F: Oh dear.
 Fch: It’s OK. They’re brothers!
 R: That is the end of Part 1.
-', 'uploads/images/flyer_tests/listening/p1', v_section_listening_id)
+', 'uploads/images/flyer_tests/listening/p1.png', v_section_listening_id)
     RETURNING id INTO v_l_part1_id;
 
 -- Câu hỏi P1 (Example)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
-VALUES ('(1,3)', 'Example mapping', 'uploads/images/flyer_tests/listening/p1', 0, NULL, 'L', v_l_part1_id)
+VALUES ('(1,3)', 'Example mapping', 'uploads/images/flyer_tests/listening/p1.png', 0, NULL, 'L', v_l_part1_id)
     RETURNING id INTO q_id;
 INSERT INTO flyer_part_answers (image_url ,content, part_id, is_correct, type, question_id)
 VALUES (NULL, 'William', v_l_part1_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P1.1 (Richard)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
-VALUES ('(5,8)', 'Richard: striped sweater holding bottle', 'uploads/images/flyer_tests/listening/p1', 1, NULL, 'L', v_l_part1_id)
+VALUES ('(5,8)', 'Richard: striped sweater holding bottle', 'uploads/images/flyer_tests/listening/p1.png', 1, NULL, 'L', v_l_part1_id)
     RETURNING id INTO q_id;
 INSERT INTO flyer_part_answers (image_url ,content, part_id, is_correct, type, question_id)
 VALUES (NULL, 'Richard', v_l_part1_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P1.2 (Sally)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
-VALUES ('(17,5)', 'Sally laughing on bike', 'uploads/images/flyer_tests/listening/p1', 2, NULL, 'L', v_l_part1_id)
+VALUES ('(17,5)', 'Sally laughing on bike', 'uploads/images/flyer_tests/listening/p1.png', 2, NULL, 'L', v_l_part1_id)
     RETURNING id INTO q_id;
 INSERT INTO flyer_part_answers (image_url ,content, part_id, is_correct, type, question_id)
 VALUES (NULL, 'Sally', v_l_part1_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P1.3 (David)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
-VALUES ('(18,17)', 'David boy in red belt with toy helicopter', 'uploads/images/flyer_tests/listening/p1', 3, NULL, 'L', v_l_part1_id)
+VALUES ('(18,17)', 'David boy in red belt with toy helicopter', 'uploads/images/flyer_tests/listening/p1.png', 3, NULL, 'L', v_l_part1_id)
     RETURNING id INTO q_id;
 INSERT INTO flyer_part_answers (image_url ,content, part_id, is_correct, type, question_id)
 VALUES (NULL, 'David', v_l_part1_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P1.4 (Sarah)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
-VALUES ('(2,15)', 'Sarah with puppy behind woman feeding swans', 'uploads/images/flyer_tests/listening/p1', 4, NULL, 'L', v_l_part1_id)
+VALUES ('(2,15)', 'Sarah with puppy behind woman feeding swans', 'uploads/images/flyer_tests/listening/p1.png', 4, NULL, 'L', v_l_part1_id)
     RETURNING id INTO q_id;
 INSERT INTO flyer_part_answers (image_url ,content, part_id, is_correct, type, question_id)
 VALUES (NULL, 'Sarah', v_l_part1_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P1.5 (Harry)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
-VALUES ('(10,10)', 'Harry waving arms and looking angry', 'uploads/images/flyer_tests/listening/p1', 5, NULL, 'L', v_l_part1_id)
+VALUES ('(10,10)', 'Harry waving arms and looking angry', 'uploads/images/flyer_tests/listening/p1.png', 5, NULL, 'L', v_l_part1_id)
     RETURNING id INTO q_id;
 INSERT INTO flyer_part_answers (image_url ,content, part_id, is_correct, type, question_id)
 VALUES (NULL, 'Harry', v_l_part1_id, TRUE, 'L', q_id);
@@ -166,7 +166,7 @@ VALUES (NULL, 'Jane', v_l_part1_id, FALSE, 'L', NULL);
 3.2. Listening Part 2: Điền từ
 --------------------------------------------------------------------
 */
-INSERT INTO flyer_listening_parts (part_number, content, transcript, image_url, section_id)
+INSERT INTO flyer_listening_parts (part_number, content, transcript, image_url, audio_url, section_id)
 VALUES ('2',
         'The Space Club',
         'R: There is one example.
@@ -190,6 +190,7 @@ M: B-A-I-L-E-Y. He’s very famous! He’s written lots of books.
 R: That is the end of Part 2.
 ',
         'uploads/images/flyer_tests/listening/p2',
+        'uploads/audios/flyer_tests/test1/p2.MP3',
         v_section_listening_id)
     RETURNING id INTO v_l_part2_id;
 
@@ -240,7 +241,7 @@ VALUES (NULL, 'Bailey', v_l_part2_id, TRUE, 'L', q_id);
 */
 INSERT INTO flyer_listening_parts (part_number, audio_url, transcript, image_url, section_id)
 VALUES (3,
-        NULL,'R: There is one example.
+        'uploads/audios/flyer_tests/test1/p3.MP3','R: There is one example.
 R: Where did Uncle Robert get each of these things?
 Fch: You’ve got some lovely things in this room, Uncle Robert. Where did you get that painting?
 M: The one of the mountain? Well, in my job, I have to go to lots of different places. I found it in a market that I visited last year. It wasn’t expensive. I was quite surprised.
@@ -268,51 +269,51 @@ R: That is the end of Part 3.
 
 -- Câu hỏi P3 (Example)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
-VALUES ('Painting', 'Example', 'uploads/images/flyer_tests/listening/p31', 0, NULL, 'L', v_l_part3_id)
+VALUES ('Painting', 'Example', 'uploads/images/flyer_tests/listening/p31.png', 0, NULL, 'L', v_l_part3_id)
     RETURNING id INTO q_id;
-INSERT INTO flyer_part_answers (image_url, part_id, is_correct, type, question_id)
-VALUES ('uploads/images/flyer_tests/listening/p3E', v_l_part3_id, TRUE, 'L', q_id);
+INSERT INTO flyer_part_answers (image_url, content, part_id, is_correct, type, question_id)
+VALUES ('uploads/images/flyer_tests/listening/p3E.png', 'E', v_l_part3_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P3.1 (Drums -> B)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
-VALUES ('Drums', NULL, 'uploads/images/flyer_tests/listening/p32', 1, NULL, 'L', v_l_part3_id)
+VALUES ('Drums', NULL, 'uploads/images/flyer_tests/listening/p32.png', 1, NULL, 'L', v_l_part3_id)
     RETURNING id INTO q_id;
-INSERT INTO flyer_part_answers (image_url, part_id, is_correct, type, question_id)
-VALUES ('uploads/images/flyer_tests/listening/p3B', v_l_part3_id, TRUE, 'L', q_id);
+INSERT INTO flyer_part_answers (image_url, part_id, is_correct, content, type, question_id)
+VALUES ('uploads/images/flyer_tests/listening/p3B.png', v_l_part3_id, TRUE,'B',  'L', q_id);
 
 -- Câu hỏi P3.2 (Swan -> G)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
-VALUES ('Swan', NULL, 'uploads/images/flyer_tests/listening/p33', 2, NULL, 'L', v_l_part3_id)
+VALUES ('Swan', NULL, 'uploads/images/flyer_tests/listening/p33.png', 2, NULL, 'L', v_l_part3_id)
     RETURNING id INTO q_id;
-INSERT INTO flyer_part_answers (image_url, part_id, is_correct, type, question_id)
-VALUES ('uploads/images/flyer_tests/listening/p3G', v_l_part3_id, TRUE, 'L', q_id);
+INSERT INTO flyer_part_answers (image_url, content, part_id, is_correct, type, question_id)
+VALUES ('uploads/images/flyer_tests/listening/p3G.png', 'G', v_l_part3_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P3.3 (Fan -> H)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
-VALUES ('Fan', NULL, 'uploads/images/flyer_tests/listening/p34', 3, NULL, 'L', v_l_part3_id)
+VALUES ('Fan', NULL, 'uploads/images/flyer_tests/listening/p34.png', 3, NULL, 'L', v_l_part3_id)
     RETURNING id INTO q_id;
-INSERT INTO flyer_part_answers (image_url, part_id, is_correct, type, question_id)
-VALUES ('uploads/images/flyer_tests/listening/p3H', v_l_part3_id, TRUE, 'L', q_id);
+INSERT INTO flyer_part_answers (image_url, content, part_id, is_correct, type, question_id)
+VALUES ('uploads/images/flyer_tests/listening/p3H.png', 'H', v_l_part3_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P3.4 (Chocolates -> F)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
-VALUES ('Chocolates', NULL, 'uploads/images/flyer_tests/listening/p35', 4, NULL, 'L', v_l_part3_id)
+VALUES ('Chocolates', NULL, 'uploads/images/flyer_tests/listening/p35.png', 4, NULL, 'L', v_l_part3_id)
     RETURNING id INTO q_id;
-INSERT INTO flyer_part_answers (image_url, part_id, is_correct, type, question_id)
-VALUES ('uploads/images/flyer_tests/listening/p3F', v_l_part3_id, TRUE, 'L', q_id);
+INSERT INTO flyer_part_answers (image_url, content, part_id, is_correct, type, question_id)
+VALUES ('uploads/images/flyer_tests/listening/p3F.png', 'F', v_l_part3_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P3.5 (Gloves -> D)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
-VALUES ('Gloves', NULL, 'uploads/images/flyer_tests/listening/p36', 5, NULL, 'L', v_l_part3_id)
+VALUES ('Gloves', NULL, 'uploads/images/flyer_tests/listening/p36.png', 5, NULL, 'L', v_l_part3_id)
     RETURNING id INTO q_id;
-INSERT INTO flyer_part_answers (image_url, part_id, is_correct, type, question_id)
-VALUES ('uploads/images/flyer_tests/listening/p3D', v_l_part3_id, TRUE, 'L', q_id);
+INSERT INTO flyer_part_answers (image_url, content, part_id, is_correct, type, question_id)
+VALUES ('uploads/images/flyer_tests/listening/p3D.png', 'D', v_l_part3_id, TRUE, 'L', q_id);
 
 -- Đáp án nhiễu (distractors) cho Part 3 (A, C)
-INSERT INTO flyer_part_answers (image_url, part_id, is_correct, type, question_id)
+INSERT INTO flyer_part_answers (image_url, content, part_id, is_correct, type, question_id)
 VALUES
-    ('uploads/images/flyer_tests/listening/p3A', v_l_part3_id, FALSE, 'L', NULL),
-    ('uploads/images/flyer_tests/listening/p3C', v_l_part3_id, FALSE, 'L', NULL);
+    ('uploads/images/flyer_tests/listening/p3A.png', 'A', v_l_part3_id, FALSE, 'L', NULL),
+    ('uploads/images/flyer_tests/listening/p3C.png', 'C', v_l_part3_id, FALSE, 'L', NULL);
 
 /*
 --------------------------------------------------------------------
@@ -322,7 +323,7 @@ VALUES
 INSERT INTO flyer_listening_parts (part_number, content, audio_url, transcript, image_url, section_id)
 VALUES ('4',
         'Where did Uncle Robert get each of these things?',
-        NULL,'R: There is one example.
+        'uploads/audios/flyer_tests/test1/p4.MP3','R: There is one example.
 R: What was Grandma’s favourite job?
 Mch: You’ve had many different jobs, haven’t you, Grandma?
 F: Yes, Jack. I was a secretary for many years but I didn’t like it much.
@@ -376,59 +377,59 @@ VALUES ('What was Grandma’s favourite job?', 'Example stored separately', NULL
     RETURNING id INTO q_id;
 INSERT INTO flyer_part_answers (image_url, content, part_id, is_correct, type, question_id)
 VALUES
-    ('uploads/images/flyer_tests/listening/p4EA', 'A', v_l_part4_id, TRUE, 'L', q_id),
-    ('uploads/images/flyer_tests/listening/p4EB', 'B', v_l_part4_id, FALSE, 'L', q_id),
-    ('uploads/images/flyer_tests/listening/p4EC', 'C', v_l_part4_id, FALSE, 'L', q_id);
+    ('uploads/images/flyer_tests/listening/p4EA.png', 'A', v_l_part4_id, TRUE, 'L', q_id),
+    ('uploads/images/flyer_tests/listening/p4EB.png', 'B', v_l_part4_id, FALSE, 'L', q_id),
+    ('uploads/images/flyer_tests/listening/p4EC.png', 'C', v_l_part4_id, FALSE, 'L', q_id);
 
 -- Câu hỏi P4.1 (Answer C)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
 VALUES ('Which museum is Jack’s grandma going to work in?', NULL, NULL, 1, NULL, 'L', v_l_part4_id)
     RETURNING id INTO q_id;
-INSERT INTO flyer_part_answers (image_url, part_id, is_correct, type, question_id)
+INSERT INTO flyer_part_answers (image_url, content, part_id, is_correct, type, question_id)
 VALUES
-    ('uploads/images/flyer_tests/listening/p41A', v_l_part4_id, FALSE, 'L', q_id),
-    ('uploads/images/flyer_tests/listening/p41B', v_l_part4_id, FALSE, 'L', q_id),
-    ('uploads/images/flyer_tests/listening/p41C', v_l_part4_id, TRUE, 'L', q_id);
+    ('uploads/images/flyer_tests/listening/p41A.png', 'A', v_l_part4_id, FALSE, 'L', q_id),
+    ('uploads/images/flyer_tests/listening/p41B.png', 'B', v_l_part4_id, FALSE, 'L', q_id),
+    ('uploads/images/flyer_tests/listening/p41C.png', 'C', v_l_part4_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P4.2 (Answer B)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
 VALUES ('What does Jack enjoy doing most in museums?', NULL, NULL, 2, NULL, 'L', v_l_part4_id)
     RETURNING id INTO q_id;
-INSERT INTO flyer_part_answers (image_url, part_id, is_correct, type, question_id)
+INSERT INTO flyer_part_answers (image_url, content, part_id, is_correct, type, question_id)
 VALUES
-    ('uploads/images/flyer_tests/listening/p42A', v_l_part4_id, FALSE, 'L', q_id),
-    ('uploads/images/flyer_tests/listening/p42B', v_l_part4_id, TRUE, 'L', q_id),
-    ('uploads/images/flyer_tests/listening/p42C', v_l_part4_id, FALSE, 'L', q_id);
+    ('uploads/images/flyer_tests/listening/p42A.png', 'A', v_l_part4_id, FALSE, 'L', q_id),
+    ('uploads/images/flyer_tests/listening/p42B.png', 'B', v_l_part4_id, TRUE, 'L', q_id),
+    ('uploads/images/flyer_tests/listening/p42C.png', 'C', v_l_part4_id, FALSE, 'L', q_id);
 
 -- Câu hỏi P4.3 (Answer B)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
 VALUES ('What is the most interesting thing in the museum?', NULL, NULL, 3, NULL, 'L', v_l_part4_id)
     RETURNING id INTO q_id;
-INSERT INTO flyer_part_answers (image_url, part_id, is_correct, type, question_id)
+INSERT INTO flyer_part_answers (image_url, content, part_id, is_correct, type, question_id)
 VALUES
-    ('uploads/images/flyer_tests/listening/p43A', v_l_part4_id, FALSE, 'L', q_id),
-    ('uploads/images/flyer_tests/listening/p43B', v_l_part4_id, TRUE, 'L', q_id),
-    ('uploads/images/flyer_tests/listening/p43C', v_l_part4_id, FALSE, 'L', q_id);
+    ('uploads/images/flyer_tests/listening/p43A.png', 'A', v_l_part4_id, FALSE, 'L', q_id),
+    ('uploads/images/flyer_tests/listening/p43B.png', 'B', v_l_part4_id, TRUE, 'L', q_id),
+    ('uploads/images/flyer_tests/listening/p43C.png', 'C', v_l_part4_id, FALSE, 'L', q_id);
 
 -- Câu hỏi P4.4 (Answer A)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
 VALUES ('What is Jack’s grandma going to do in the museum?', NULL, NULL, 4, NULL, 'L', v_l_part4_id)
     RETURNING id INTO q_id;
-INSERT INTO flyer_part_answers (image_url, part_id, is_correct, type, question_id)
+INSERT INTO flyer_part_answers (image_url, content, part_id, is_correct, type, question_id)
 VALUES
-    ('uploads/images/flyer_tests/listening/p44A', v_l_part4_id, TRUE, 'L', q_id),
-    ('uploads/images/flyer_tests/listening/p44B', v_l_part4_id, FALSE, 'L', q_id),
-    ('uploads/images/flyer_tests/listening/p44C', v_l_part4_id, FALSE, 'L', q_id);
+    ('uploads/images/flyer_tests/listening/p44A.png', 'A', v_l_part4_id, TRUE, 'L', q_id),
+    ('uploads/images/flyer_tests/listening/p44B.png', 'B', v_l_part4_id, FALSE, 'L', q_id),
+    ('uploads/images/flyer_tests/listening/p44C.png', 'C', v_l_part4_id, FALSE, 'L', q_id);
 
 -- Câu hỏi P4.5 (Answer C)
 INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, topic_id, type, part_id)
 VALUES ('How will Jack’s grandma get to work?', NULL, NULL, 5, NULL, 'L', v_l_part4_id)
     RETURNING id INTO q_id;
-INSERT INTO flyer_part_answers (image_url, part_id, is_correct, type, question_id)
+INSERT INTO flyer_part_answers (image_url, content, part_id, is_correct, type, question_id)
 VALUES
-    ('uploads/images/flyer_tests/listening/p45A', v_l_part4_id, FALSE, 'L', q_id),
-    ('uploads/images/flyer_tests/listening/p45B', v_l_part4_id, FALSE, 'L', q_id),
-    ('uploads/images/flyer_tests/listening/p45C', v_l_part4_id, TRUE, 'L', q_id);
+    ('uploads/images/flyer_tests/listening/p45A.png', 'A', v_l_part4_id, FALSE, 'L', q_id),
+    ('uploads/images/flyer_tests/listening/p45B.png', 'B', v_l_part4_id, FALSE, 'L', q_id),
+    ('uploads/images/flyer_tests/listening/p45C.png', 'C', v_l_part4_id, TRUE, 'L', q_id);
 
 /*
 --------------------------------------------------------------------
@@ -437,7 +438,7 @@ VALUES
 */
 INSERT INTO flyer_listening_parts (part_number, audio_url, transcript, image_url, section_id)
 VALUES ('5',
-        NULL,'R: There is one example.
+        'uploads/audios/flyer_tests/test1/p5.MP3','R: There is one example.
 Fch: I went to a city like this on vacation last year. There were lots of high buildings next to the river there, too!
 M: Oh! Well, would you like to colour some of this picture?
 Fch: Sure! There’s a man on a seat. Can I colour his newspaper?
@@ -482,7 +483,7 @@ M: You’ve got a yellow pencil, I think. Use that one!
 Fch: OK. There! I’ve finished.
 M: Great!
 R: That is the end of the Flyers Listening test.
-','uploads/images/flyer_tests/listening/p5',
+','uploads/images/flyer_tests/listening/p5.png',
         v_section_listening_id)
     RETURNING id INTO v_l_part5_id;
 
@@ -509,7 +510,7 @@ VALUES (NULL, 'orange', v_l_part5_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P5.4 (Write 'STAR' on hotel)
 INSERT INTO flyer_questions (question_text, explanation, question_number, topic_id, type, part_id)
-VALUES ('(16,16)', 'Write ‘STAR’ on board above hotel', 4, NULL, 'L', v_l_part5_id) -- ĐÃ SỬA: question_number 1 -> 4
+VALUES ('(16,16)', 'Write ‘STAR’ on board above hotel', 4, NULL, 'L', v_l_part5_id)
     RETURNING id INTO q_id;
 INSERT INTO flyer_part_answers (image_url ,content, part_id, is_correct, type, question_id)
 VALUES (NULL, 'STAR', v_l_part5_id, TRUE, 'L', q_id);
@@ -695,7 +696,7 @@ VALUES
 --------------------------------------------------------------------
 */
 INSERT INTO flyer_reading_writing_parts (part_number, image_url, content, topic_id, section_id)
-VALUES (3,'uploads/images/flyer_tests/rw/p3' ,'Last weekend, Harry and his parents went to a small hotel on an (0) in a lake. On Saturday afternoon the hotel cook went by boat to the town to see a friend. But then suddenly a (1) came, with rain and strong winds, and he couldn’t sail back to the hotel. At six o’clock everyone in the hotel went to the (2) to have dinner, but it was closed. ‘What’s the matter?’ Harry’s mum asked the waiter. ‘The dinner isn’t (3),’ he said, ‘because there is no-one to cook.’
+VALUES (3,'uploads/images/flyer_tests/rw/p3.png' ,'Last weekend, Harry and his parents went to a small hotel on an (0) in a lake. On Saturday afternoon the hotel cook went by boat to the town to see a friend. But then suddenly a (1) came, with rain and strong winds, and he couldn’t sail back to the hotel. At six o’clock everyone in the hotel went to the (2) to have dinner, but it was closed. ‘What’s the matter?’ Harry’s mum asked the waiter. ‘The dinner isn’t (3),’ he said, ‘because there is no-one to cook.’
         So Harry’s parents decided to do something. They went into the kitchen where they looked in the (4) and in the cupboards. They found some flour, tomatoes, cheese and vegetables. Dad made pizzas and Mum (5) the vegetables into small pieces for a salad. ‘That smells good,’ said the waiter. Harry ate a piece of pizza. ‘And it tastes very good!’ he said. Everyone loved the dinner and thanked Harry’s parents.', NULL, v_section_rw_id)
     RETURNING id INTO v_rw_part3_id;
 
@@ -767,7 +768,7 @@ VALUES
 --------------------------------------------------------------------
 */
 INSERT INTO flyer_reading_writing_parts (part_number, image_url, content, topic_id, section_id)
-VALUES (4, 'uploads/images/flyer_tests/rw/p4',
+VALUES (4, 'uploads/images/flyer_tests/rw/p4.png',
         'The Seasons
 In (0) countries there are four seasons in the year. These are called spring, summer, autumn and winter. (1) season is about three months long and then a new season comes.
 In the north of our planet summer usually (2) in June. It is the warmest time of the year and it sometimes does not get dark (3) 10 o’clock at night. In September it gets colder and the trees (4) their leaves. This season is called autumn. Winter comes in December (5) it is usually very cold and a lot of countries have snow. On some winter days, it gets dark at about 4 o’clock (6) the afternoon so the days are very (7) and the nights are long.
@@ -892,7 +893,7 @@ VALUES
 --------------------------------------------------------------------
 */
 INSERT INTO flyer_reading_writing_parts (part_number, image_url, content, topic_id, section_id)
-VALUES (5, 'uploads/images/flyer_tests/rw/p5',
+VALUES (5, 'uploads/images/flyer_tests/rw/p5.png',
         'Mr Park’s class visit a castle
 Paul’s class at school are studying castles in history. So last week their history teacher, Mr Park, took them to visit an old castle on a hill next to the sea. They went by bus and stopped at the bottom of the hill.
 Mr Park pointed to the castle at the top of the hill and said, ‘There is no road up there so we have to walk.’
@@ -966,7 +967,7 @@ VALUES (NULL, 'big brown horse', v_rw_part5_id, TRUE, 'RW', q_id);
 --------------------------------------------------------------------
 */
 INSERT INTO flyer_reading_writing_parts (part_number, image_url, content, topic_id, section_id)
-VALUES (6,  'uploads/images/flyer_tests/rw/p6',
+VALUES (6,  'uploads/images/flyer_tests/rw/p6.png',
         'We are (0) a great time on this holiday. Today we’ve been (1) visit the pyramids. My teacher told me about them in our Geography (2) and she showed us some pictures of them, but in the pictures they looked much smaller (3) they are. We went inside one and I (4) lots of photos with my camera. We are going to go and see some camels tomorrow. I am very excited (5) I have always wanted to ride one. Mum doesn’t want to go near them. She says camels are usually not very friendly.'
            ,NULL, v_section_rw_id)
     RETURNING id INTO v_rw_part6_id;
@@ -1020,10 +1021,10 @@ VALUES (NULL, 'because', v_rw_part6_id, TRUE, 'RW', q_id);
 */
 INSERT INTO flyer_reading_writing_parts (part_number, image_url, topic_id, section_id)
 VALUES ('7', '[
-  "uploads/images/flyer_tests/rw/p71",
-  "uploads/images/flyer_tests/rw/p72",
-  "uploads/images/flyer_tests/rw/p73"
-]', NULL, v_section_rw_id) -- ĐÃ SỬA: 'Part 7' -> '7'
+  "uploads/images/flyer_tests/rw/p71.png",
+  "uploads/images/flyer_tests/rw/p72.png",
+  "uploads/images/flyer_tests/rw/p73.png"
+]', NULL, v_section_rw_id)
     RETURNING id INTO v_rw_part7_id;
 
 -- Câu trả lời mẫu (Sample Answer)
@@ -1070,8 +1071,8 @@ VALUES ('I’m ten years old.', v_sp_part1_id, TRUE, 'S', q_id);
 */
 INSERT INTO flyer_speaking_parts (part_number, audio_url, transcript, image_url, section_id)
 VALUES ('2', NULL, NULL, '[
-  "uploads/images/flyer_tests/speaking/p21",
-  "uploads/images/flyer_tests/speaking/p22"
+  "uploads/images/flyer_tests/speaking/p21.png",
+  "uploads/images/flyer_tests/speaking/p22.png"
 ]', v_section_speaking_id)
     RETURNING id INTO v_sp_part2_id;
 
@@ -1129,7 +1130,7 @@ VALUES ('In my picture, the weatherman is holding a red and white striped shirt'
 --------------------------------------------------------------------
 */
 INSERT INTO flyer_speaking_parts (part_number, audio_url, transcript, image_url, section_id)
-VALUES (3, NULL, NULL, 'uploads/images/flyer_tests/speaking/p3', v_section_speaking_id)
+VALUES (3, NULL, NULL, 'uploads/images/flyer_tests/speaking/p3.png', v_section_speaking_id)
     RETURNING id INTO v_sp_part3_id;
 
 -- Câu hỏi S3.1
@@ -1174,11 +1175,11 @@ VALUES ('It’s expensive.', v_sp_part3_id, TRUE, 'S', q_id);
 */
 INSERT INTO flyer_speaking_parts (part_number, image_url, transcript, section_id)
 VALUES (4, '[
-  "uploads/images/flyer_tests/speaking/p41",
-  "uploads/images/flyer_tests/speaking/p42",
-  "uploads/images/flyer_tests/speaking/p43",
-  "uploads/images/flyer_tests/speaking/p44",
-  "uploads/images/flyer_tests/speaking/p45"
+  "uploads/images/flyer_tests/speaking/p41.png",
+  "uploads/images/flyer_tests/speaking/p42.png",
+  "uploads/images/flyer_tests/speaking/p43.png",
+  "uploads/images/flyer_tests/speaking/p44.png",
+  "uploads/images/flyer_tests/speaking/p45.png"
 ]', 'Alright, look at these pictures. They tell a story called ’The Brave Teacher’.
 Just look at the first picture. The teacher is in the classroom with her students. A boy, Nick, is playing the guitar, and the teacher is holding a book. A girl, Anna, is sitting at her desk, but she’s looking out of the window at something.
 Now, you tell the story.
