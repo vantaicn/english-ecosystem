@@ -4,6 +4,8 @@ import com.us.aivstep.entity.FlyerPartAnswer;
 import com.us.aivstep.enums.flyer.EFlyerQuestionType;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -13,9 +15,10 @@ import org.springframework.stereotype.Repository;
 public interface FlyerPartAnswerRepository extends JpaRepository<FlyerPartAnswer, Long> {
     
     /**
-     * Find all answers for a specific question.
+     * Find all answers for a specific question by question_id column.
      */
-    List<FlyerPartAnswer> findByQuestionId(Long questionId);
+    @Query(value = "SELECT * FROM flyer_part_answers WHERE question_id = :questionId", nativeQuery = true)
+    List<FlyerPartAnswer> findByQuestionId(@Param("questionId") Long questionId);
     
     /**
      * Find all answers for a specific part.

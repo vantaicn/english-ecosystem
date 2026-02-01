@@ -28,6 +28,11 @@ public class AiServiceProperties {
     private String speakingAssessmentEndpoint;
     
     /**
+     * Endpoint path for Flyer writing assessment (Part 7 - Creative Writing).
+     */
+    private String flyerWritingAssessmentEndpoint;
+    
+    /**
      * Default AI provider (e.g., "gemini@gemma-3-27b-it").
      */
     private String defaultProvider;

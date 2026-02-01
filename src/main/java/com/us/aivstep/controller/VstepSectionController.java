@@ -6,6 +6,7 @@ import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
 import com.us.aivstep.dto.vstep.UpdateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
 import com.us.aivstep.dto.vstep.VstepSectionListResponse;
+import com.us.aivstep.dto.vstep.VstepSectionOverviewResponse;
 import com.us.aivstep.enums.vstep.EVstepSkill;
 import com.us.aivstep.service.VstepSectionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,7 +18,6 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -154,27 +154,20 @@ public class VstepSectionController {
     
     /**
      * Get a VSTEP section by ID.
-     * Supports optional filtering of parts by part numbers.
+     * Returns basic section info and user's attempt history.
      *
      * @param id section ID
-     * @param partNumbers optional list of part numbers to include (e.g., 1,2,3). 
-     *                    If not provided, returns section info without parts.
-     * @param includeAnswers whether to include answers (default: true).
-     *                       Set to false for practice mode.
-     * @return section detail response with requested parts
+     * @return section detail response with user histories
      */
     @GetMapping("/{id}")
     @Operation(
             summary = "Get a VSTEP section by ID",
-            description = "Retrieves a single VSTEP section by its ID. "
-                    + "Use part_numbers parameter to specify which parts to include (e.g., part_numbers=1,2,3). "
-                    + "Use include_answers=false for practice mode (hides correct answers). "
-                    + "If part_numbers not provided, returns section info without detailed parts.",
+            description = "Retrieves a single VSTEP section by its ID with basic info and user's attempt history.",
             responses = {
                 @ApiResponse(
                         responseCode = "200",
                         description = "Section retrieved successfully",
-                        content = @Content(schema = @Schema(implementation = VstepSectionDetailResponse.class))
+                        content = @Content(schema = @Schema(implementation = VstepSectionOverviewResponse.class))
                     ),
                 @ApiResponse(responseCode = "401", description = "Not authenticated"),
                 @ApiResponse(responseCode = "404", description = "Section not found")
@@ -182,20 +175,12 @@ public class VstepSectionController {
     )
     public ResponseEntity<Map<String, Object>> getVstepSectionById(
             @Parameter(description = "Section ID")
-            @PathVariable Long id,
-            
-            @Parameter(description = "Comma-separated list of part numbers to include (e.g., 1,2,3). "
-                    + "Omit to get section info without parts.")
-            @RequestParam(name = "part_numbers", required = false) List<Integer> partNumbers,
-            
-            @Parameter(description = "Include answers in response (default: true). "
-                    + "Set to false for practice mode to hide correct answers.")
-            @RequestParam(name = "include_answers", required = false, defaultValue = "true") Boolean includeAnswers
+            @PathVariable Long id
     ) {
         // Get userId from authenticated user
         Long userId = com.us.aivstep.configs.AuthUtil.getCurrentUserId();
         
-        Object response = vstepSectionService.getVstepSectionById(id, partNumbers, includeAnswers, userId);
+        VstepSectionDetailResponse response = vstepSectionService.getVstepSectionById(id, userId);
         
         Map<String, Object> body = new HashMap<>();
         body.put("message", Message.SECTION_DETAIL_SUCCESS);

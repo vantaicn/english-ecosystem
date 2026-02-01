@@ -38,6 +38,9 @@ public class UserFlyerPartAnswer {
     @Column(columnDefinition = "TEXT")
     private String answer;
     
+    @Column(name = "part_id")
+    private Long partId;
+    
     @Column(precision = 5, scale = 2)
     private BigDecimal score;
     
@@ -50,6 +53,6 @@ public class UserFlyerPartAnswer {
     private EFlyerSkill type;
     
     @ManyToOne
-    @JoinColumn(name = "part_history_id", nullable = false)
+    @JoinColumn(name = "section_history_id", nullable = false)
     private FlyerSectionHistory sectionHistory;
 }

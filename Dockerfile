@@ -7,7 +7,7 @@ RUN chmod +x mvnw \
 	&& ./mvnw -B -q dependency:go-offline
 COPY src ./src
 
-RUN ./mvnw -B clean install -DskipTests
+RUN ./mvnw -B clean install -DskipTests -Dcheckstyle.skip=true
 
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app

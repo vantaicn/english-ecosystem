@@ -5,7 +5,6 @@ import com.us.aivstep.dto.vstep.CreateVstepTestRequest;
 import com.us.aivstep.dto.vstep.CreateVstepTestResponse;
 import com.us.aivstep.dto.vstep.TestHistorySummary;
 import com.us.aivstep.dto.vstep.UpdateVstepTestRequest;
-import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
 import com.us.aivstep.dto.vstep.VstepSectionRequest;
 import com.us.aivstep.dto.vstep.VstepSectionSummary;
 import com.us.aivstep.dto.vstep.VstepTestDetailResponse;
@@ -229,57 +228,24 @@ public class VstepTestServiceImpl implements VstepTestService {
                     .build();
             })
             .collect(Collectors.toList());
-        
-        // Get last completion time
-        java.time.LocalDateTime lastCompletedAt = fullVstepTestHistoryRepository
-            .findLastCompletedTimeByUserIdAndTestId(userId, testId);
 
         return VstepTestDetailResponse.builder()
             .id(test.getId())
             .name(test.getName())
             .testLabel(test.getTestLabel())
             .attemptCount(test.getAttemptCount())
-            .lastCompletedAt(lastCompletedAt)
             .sections(sectionSummaries)
             .userHistories(historySummaries)
             .build();
     }
 
     /**
-     * Get VSTEP test full details (with all sections, parts and questions).
+     * Get VSTEP test full details - same as getVstepTestById without user history.
      */
     @Override
     @Transactional(readOnly = true)
     public VstepTestDetailResponse getVstepTestFull(Long testId) {
-        Test test = testRepository.findById(testId)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, 
-                "Test with ID " + testId + " not found"));
-        
-        // Verify it's a VSTEP test
-        if (test.getTestLabel() != ETestLabel.VSTEP) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, 
-                "Test with ID " + testId + " is not a VSTEP test (found: " + test.getTestLabel() + ")");
-        }
-
-        List<VstepSection> sections = vstepSectionRepository.findByTestId(testId);
-        
-        // Get full section details with all parts and questions  
-        // We need all parts for full test view, so we'll fetch them directly
-        List<VstepSectionDetailResponse> sectionDetails = new ArrayList<>();
-        for (VstepSection section : sections) {
-            VstepSectionDetailResponse detail = mapSectionToFullDetail(section);
-            sectionDetails.add(detail);
-        }
-
-        return VstepTestDetailResponse.builder()
-            .id(test.getId())
-            .name(test.getName())
-            .testLabel(test.getTestLabel())
-            .attemptCount(test.getAttemptCount())
-            .sectionsDetail(sectionDetails)
-            .build();
+        return getVstepTestById(testId, null);
     }
 
     /**
@@ -333,93 +299,5 @@ public class VstepTestServiceImpl implements VstepTestService {
         // For now, do hard delete
         // TODO: Change to soft delete when deleted_at field is added
         testRepository.delete(test);
-    }
-    
-    /**
-     * Map VstepSection to full detail response with all parts.
-     */
-    private VstepSectionDetailResponse mapSectionToFullDetail(VstepSection section) {
-        // Build unified parts list based on skill type
-        List<VstepSectionDetailResponse.PartDetail> parts = new ArrayList<>();
-        int totalQuestions = 0;
-        
-        switch (section.getSkill()) {
-            case L -> {
-                var listeningParts = listeningPartRepository.findBySectionId(section.getId());
-                for (var part : listeningParts) {
-                    int questionCount = questionRepository.countByListeningPartId(part.getId()).intValue();
-                    parts.add(VstepSectionDetailResponse.PartDetail.builder()
-                        .id(part.getId())
-                        .sectionId(section.getId())
-                        .sectionSkill(section.getSkill().name())
-                        .partNumber(Integer.parseInt(part.getPartNumber()))
-                        .audio(part.getAudioUrl())
-                        .transcript(part.getTranscript())
-                        .questionCount(questionCount)
-                        .build());
-                    totalQuestions += questionCount;
-                }
-            }
-            case R -> {
-                var readingParts = readingPartRepository.findBySectionId(section.getId());
-                for (var part : readingParts) {
-                    int questionCount = questionRepository.countByReadingPartId(part.getId()).intValue();
-                    parts.add(VstepSectionDetailResponse.PartDetail.builder()
-                        .id(part.getId())
-                        .sectionId(section.getId())
-                        .sectionSkill(section.getSkill().name())
-                        .partNumber(Integer.parseInt(part.getPartNumber()))
-                        .topic(part.getTopic())
-                        .passage(part.getPassage())
-                        .questionCount(questionCount)
-                        .build());
-                    totalQuestions += questionCount;
-                }
-            }
-            case W -> {
-                var writingParts = writingPartRepository.findBySectionId(section.getId());
-                for (var part : writingParts) {
-                    parts.add(VstepSectionDetailResponse.PartDetail.builder()
-                        .id(part.getId())
-                        .sectionId(section.getId())
-                        .sectionSkill(section.getSkill().name())
-                        .partNumber(Integer.parseInt(part.getPartNumber()))
-                        .description(part.getDescription())
-                        .sample(part.getSample())
-                        .questionCount(1)  // Writing tasks count as 1
-                        .build());
-                }
-            }
-            case S -> {
-                var speakingParts = speakingPartRepository.findBySectionId(section.getId());
-                for (var part : speakingParts) {
-                    parts.add(VstepSectionDetailResponse.PartDetail.builder()
-                        .id(part.getId())
-                        .sectionId(section.getId())
-                        .sectionSkill(section.getSkill().name())
-                        .partNumber(Integer.parseInt(part.getPartNumber()))
-                        .name(part.getName())
-                        .description(part.getDescription())
-                        .questionCount(1)  // Speaking tasks count as 1
-                        .build());
-                }
-            }
-            default -> {
-                throw new IllegalArgumentException("Unsupported skill type: " + section.getSkill());
-            }
-        }
-        
-        return VstepSectionDetailResponse.builder()
-                .id(section.getId())
-                .skill(section.getSkill())
-                .durationMinutes(section.getDurationMinutes())
-                .name(section.getName())
-                .testId(section.getTest() != null ? section.getTest().getId() : null)
-                .testName(section.getTest() != null ? section.getTest().getName() : null)
-                .isStandalone(section.getTest() == null)
-                .parts(parts)  // Unified parts list
-                .totalParts(parts.size())
-                .totalQuestions(totalQuestions)
-                .build();
     }
 }

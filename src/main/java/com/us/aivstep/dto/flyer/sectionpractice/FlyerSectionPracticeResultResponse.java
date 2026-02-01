@@ -38,6 +38,19 @@ public class FlyerSectionPracticeResultResponse {
     private List<PartResultDetail> partResults;
     
     /**
+     * Answer choice for display in result.
+     */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class AnswerChoice {
+        private Long answerId;
+        private String content;
+        private String imageUrl;
+    }
+    
+    /**
      * Detailed result for a single part.
      */
     @Data
@@ -56,6 +69,9 @@ public class FlyerSectionPracticeResultResponse {
         // For MCQ parts - question details with user answers
         private List<QuestionResultDetail> questionResults;
         
+        // Part-level answer choices (for matching type parts: Listening Part 1,3,5 / RW Part 1,2,3)
+        private List<AnswerChoice> partAnswerChoices;
+        
         // For writing/speaking parts
         private String userAnswer;
         private String aiReview;
@@ -73,6 +89,9 @@ public class FlyerSectionPracticeResultResponse {
         private Integer questionNumber;
         private String questionText;
         private String imageUrl;
+        
+        // Answer choices for this question (for MCQ type parts: Listening Part 4 / RW Part 4)
+        private List<AnswerChoice> answerChoices;
         
         // What user selected
         private Long userSelectedAnswerId;

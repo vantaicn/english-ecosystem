@@ -81,4 +81,34 @@ public interface FlyerSectionHistoryRepository extends JpaRepository<FlyerSectio
     LocalDateTime findLastCompletedTimeByUserIdAndSectionId(
             @Param("userId") Long userId, 
             @Param("sectionId") Long sectionId);
+    
+    /**
+     * Count completed attempts for a section by all users.
+     */
+    @Query("SELECT COUNT(h) FROM FlyerSectionHistory h "
+        + "WHERE h.section.id = :sectionId AND h.status = :status")
+    Integer countBySectionIdAndStatus(
+            @Param("sectionId") Long sectionId,
+            @Param("status") ETestStatus status);
+    
+    /**
+     * Find all section histories by section ID and user ID.
+     */
+    @Query("SELECT h FROM FlyerSectionHistory h "
+        + "WHERE h.section.id = :sectionId AND h.user.id = :userId "
+        + "ORDER BY h.startTime DESC")
+    List<FlyerSectionHistory> findBySectionIdAndUserId(
+            @Param("sectionId") Long sectionId,
+            @Param("userId") Long userId);
+    
+    /**
+     * Find COMPLETED section histories by section ID and user ID.
+     */
+    @Query("SELECT h FROM FlyerSectionHistory h "
+        + "WHERE h.section.id = :sectionId AND h.user.id = :userId AND h.status = :status "
+        + "ORDER BY h.endTime DESC")
+    List<FlyerSectionHistory> findBySectionIdAndUserIdAndStatus(
+            @Param("sectionId") Long sectionId,
+            @Param("userId") Long userId,
+            @Param("status") ETestStatus status);
 }

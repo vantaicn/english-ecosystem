@@ -2,13 +2,26 @@ package com.us.aivstep.service.impl;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.us.aivstep.client.AiServiceClient;
+import com.us.aivstep.config.AiServiceProperties;
+import com.us.aivstep.dto.ai.FlyerWritingAssessmentRequest;
+import com.us.aivstep.dto.ai.FlyerWritingAssessmentResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.FlyerSectionPracticeHistoryItem;
 import com.us.aivstep.dto.flyer.sectionpractice.FlyerSectionPracticeHistoryResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.FlyerSectionPracticeResultResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerListeningPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerReadingWritingPracticeResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSectionPracticeRequest;
 import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSectionPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.StartFlyerSpeakingPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerListeningPracticeRequest;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerListeningPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerReadingWritingPracticeRequest;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerReadingWritingPracticeResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeRequest;
 import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSpeakingPracticeRequest;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSpeakingPracticeResponse;
 import com.us.aivstep.entity.FlyerListeningPart;
 import com.us.aivstep.entity.FlyerPartAnswer;
 import com.us.aivstep.entity.FlyerQuestion;
@@ -37,6 +50,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -67,6 +81,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
     private final FlyerReadingWritingPartRepository readingWritingPartRepository;
     private final FlyerSpeakingPartRepository speakingPartRepository;
     private final ObjectMapper objectMapper;
+    private final AiServiceClient aiServiceClient;
+    private final AiServiceProperties aiServiceProperties;
 
     @Override
     @Transactional
@@ -130,6 +146,108 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .startTime(history.getStartTime())
             .durationMinutes(section.getDurationMinutes())
             .parts(parts)
+            .build();
+    }
+
+    @Override
+    @Transactional
+    public StartFlyerListeningPracticeResponse startListeningPractice(
+            StartFlyerSectionPracticeRequest request, Long userId) {
+        
+        log.info("Starting Flyer Listening practice: sectionId={}, userId={}", 
+            request.getSectionId(), userId);
+        
+        FlyerSectionHistory history = createSectionHistory(request, userId);
+        FlyerSection section = history.getSection();
+        
+        // Validate skill
+        if (section.getSkill() != EFlyerSkill.L) {
+            throw new IllegalArgumentException("Section is not a Listening section");
+        }
+        
+        // Build listening parts
+        List<FlyerListeningPart> parts = listeningPartRepository.findBySectionId(section.getId());
+        List<StartFlyerListeningPracticeResponse.ListeningPart> listeningParts = parts.stream()
+            .filter(part -> shouldIncludePart(part.getPartNumber(), request.getPartNumbers()))
+            .map(this::buildListeningPart)
+            .collect(Collectors.toList());
+        
+        return StartFlyerListeningPracticeResponse.builder()
+            .historyId(history.getId())
+            .sectionId(section.getId())
+            .sectionName(section.getName())
+            .skill(section.getSkill())
+            .startTime(history.getStartTime())
+            .durationMinutes(section.getDurationMinutes())
+            .parts(listeningParts)
+            .build();
+    }
+
+    @Override
+    @Transactional
+    public StartFlyerReadingWritingPracticeResponse startReadingWritingPractice(
+            StartFlyerSectionPracticeRequest request, Long userId) {
+        
+        log.info("Starting Flyer Reading & Writing practice: sectionId={}, userId={}", 
+            request.getSectionId(), userId);
+        
+        FlyerSectionHistory history = createSectionHistory(request, userId);
+        FlyerSection section = history.getSection();
+        
+        // Validate skill
+        if (section.getSkill() != EFlyerSkill.RW) {
+            throw new IllegalArgumentException("Section is not a Reading & Writing section");
+        }
+        
+        // Build reading & writing parts
+        List<FlyerReadingWritingPart> parts = readingWritingPartRepository.findBySectionId(section.getId());
+        List<StartFlyerReadingWritingPracticeResponse.ReadingWritingPart> rwParts = parts.stream()
+            .filter(part -> shouldIncludePart(part.getPartNumber(), request.getPartNumbers()))
+            .map(this::buildReadingWritingPart)
+            .collect(Collectors.toList());
+        
+        return StartFlyerReadingWritingPracticeResponse.builder()
+            .historyId(history.getId())
+            .sectionId(section.getId())
+            .sectionName(section.getName())
+            .skill(section.getSkill())
+            .startTime(history.getStartTime())
+            .durationMinutes(section.getDurationMinutes())
+            .parts(rwParts)
+            .build();
+    }
+
+    @Override
+    @Transactional
+    public StartFlyerSpeakingPracticeResponse startSpeakingPractice(
+            StartFlyerSectionPracticeRequest request, Long userId) {
+        
+        log.info("Starting Flyer Speaking practice: sectionId={}, userId={}", 
+            request.getSectionId(), userId);
+        
+        FlyerSectionHistory history = createSectionHistory(request, userId);
+        FlyerSection section = history.getSection();
+        
+        // Validate skill
+        if (section.getSkill() != EFlyerSkill.S) {
+            throw new IllegalArgumentException("Section is not a Speaking section");
+        }
+        
+        // Build speaking parts
+        List<FlyerSpeakingPart> parts = speakingPartRepository.findBySectionId(section.getId());
+        List<StartFlyerSpeakingPracticeResponse.SpeakingPart> speakingParts = parts.stream()
+            .filter(part -> shouldIncludePart(part.getPartNumber(), request.getPartNumbers()))
+            .map(this::buildSpeakingPart)
+            .collect(Collectors.toList());
+        
+        return StartFlyerSpeakingPracticeResponse.builder()
+            .historyId(history.getId())
+            .sectionId(section.getId())
+            .sectionName(section.getName())
+            .skill(section.getSkill())
+            .startTime(history.getStartTime())
+            .durationMinutes(section.getDurationMinutes())
+            .parts(speakingParts)
             .build();
     }
 
@@ -207,6 +325,170 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
     }
 
     @Override
+    @Transactional
+    public SubmitFlyerListeningPracticeResponse submitListeningPractice(
+            Long historyId,
+            SubmitFlyerListeningPracticeRequest request,
+            Long userId) {
+        
+        // Convert to old format for reuse
+        SubmitFlyerSectionPracticeRequest oldRequest = convertListeningRequest(request);
+        SubmitFlyerSectionPracticeResponse oldResponse = submitPractice(historyId, oldRequest, userId);
+        
+        // Map to new response
+        List<SubmitFlyerListeningPracticeResponse.ListeningPartResult> listeningPartResults = 
+            oldResponse.getPartResults().stream()
+                .map(pr -> SubmitFlyerListeningPracticeResponse.ListeningPartResult.builder()
+                    .partNumber(pr.getPartNumber())
+                    .partId(pr.getPartId())
+                    .correctCount(pr.getCorrectCount())
+                    .totalQuestions(pr.getTotalQuestions())
+                    .score(pr.getScore())
+                    .scored(pr.getScored())
+                    .build())
+                .collect(Collectors.toList());
+        
+        return SubmitFlyerListeningPracticeResponse.builder()
+            .historyId(oldResponse.getHistoryId())
+            .status(oldResponse.getStatus())
+            .submitTime(oldResponse.getSubmitTime())
+            .overallScore(oldResponse.getOverallScore())
+            .partResults(listeningPartResults)
+            .reviewAvailable(oldResponse.getReviewAvailable())
+            .fullTestCompleted(oldResponse.getFullTestCompleted())
+            .build();
+    }
+
+    @Override
+    @Transactional
+    public SubmitFlyerReadingWritingPracticeResponse submitReadingWritingPractice(
+            Long historyId,
+            SubmitFlyerReadingWritingPracticeRequest request,
+            Long userId) {
+        
+        // Convert to old format for reuse
+        SubmitFlyerSectionPracticeRequest oldRequest = convertReadingWritingRequest(request);
+        SubmitFlyerSectionPracticeResponse oldResponse = submitPractice(historyId, oldRequest, userId);
+        
+        // Map to new response
+        List<SubmitFlyerReadingWritingPracticeResponse.ReadingWritingPartResult> rwPartResults = 
+            oldResponse.getPartResults().stream()
+                .map(pr -> SubmitFlyerReadingWritingPracticeResponse.ReadingWritingPartResult.builder()
+                    .partNumber(pr.getPartNumber())
+                    .partId(pr.getPartId())
+                    .correctCount(pr.getCorrectCount())
+                    .totalQuestions(pr.getTotalQuestions())
+                    .score(pr.getScore())
+                    .scored(pr.getScored())
+                    .build())
+                .collect(Collectors.toList());
+        
+        // Map writing-specific fields if present
+        List<SubmitFlyerReadingWritingPracticeResponse.WritingTaskResult> writingTaskResults = null;
+        if (oldResponse.getWritingTaskResults() != null) {
+            writingTaskResults = oldResponse.getWritingTaskResults().stream()
+                .map(wtr -> SubmitFlyerReadingWritingPracticeResponse.WritingTaskResult.builder()
+                    .taskType(wtr.getTaskType())
+                    .wordCount(wtr.getWordCount())
+                    .detailedScores(wtr.getDetailedScores() != null ? 
+                        wtr.getDetailedScores().entrySet().stream()
+                            .collect(Collectors.toMap(
+                                Map.Entry::getKey,
+                                e -> SubmitFlyerReadingWritingPracticeResponse.ScoreDetail.builder()
+                                    .score(e.getValue().getScore())
+                                    .comment(e.getValue().getComment())
+                                    .build()
+                            )) : null)
+                    .finalScore(wtr.getFinalScore())
+                    .weightedScore(wtr.getWeightedScore())
+                    .weight(wtr.getWeight())
+                    .bandLevel(wtr.getBandLevel())
+                    .strengths(wtr.getStrengths())
+                    .improvements(wtr.getImprovements())
+                    .advice(wtr.getAdvice())
+                    .build())
+                .collect(Collectors.toList());
+        }
+        
+        return SubmitFlyerReadingWritingPracticeResponse.builder()
+            .historyId(oldResponse.getHistoryId())
+            .status(oldResponse.getStatus())
+            .submitTime(oldResponse.getSubmitTime())
+            .overallScore(oldResponse.getOverallScore())
+            .partResults(rwPartResults)
+            .reviewAvailable(oldResponse.getReviewAvailable())
+            .fullTestCompleted(oldResponse.getFullTestCompleted())
+            .writingTaskResults(writingTaskResults)
+            .writingBandLevel(oldResponse.getWritingBandLevel())
+            .writingOverallScore(oldResponse.getWritingOverallScore())
+            .build();
+    }
+
+    @Override
+    @Transactional
+    public SubmitFlyerSpeakingPracticeResponse submitSpeakingPractice(
+            Long historyId,
+            SubmitFlyerSpeakingPracticeRequest request,
+            Long userId) {
+        
+        // Convert to old format for reuse
+        SubmitFlyerSectionPracticeRequest oldRequest = convertSpeakingRequest(request);
+        SubmitFlyerSectionPracticeResponse oldResponse = submitPractice(historyId, oldRequest, userId);
+        
+        // Map to new response
+        List<SubmitFlyerSpeakingPracticeResponse.SpeakingPartResult> speakingPartResults = 
+            oldResponse.getPartResults().stream()
+                .map(pr -> SubmitFlyerSpeakingPracticeResponse.SpeakingPartResult.builder()
+                    .partNumber(pr.getPartNumber())
+                    .partId(pr.getPartId())
+                    .correctCount(pr.getCorrectCount())
+                    .totalQuestions(pr.getTotalQuestions())
+                    .score(pr.getScore())
+                    .scored(pr.getScored())
+                    .build())
+                .collect(Collectors.toList());
+        
+        // Map speaking-specific fields if present
+        Map<String, SubmitFlyerSpeakingPracticeResponse.SpeakingOverallScore> speakingOverallScores = null;
+        if (oldResponse.getSpeakingOverallScores() != null) {
+            speakingOverallScores = oldResponse.getSpeakingOverallScores().entrySet().stream()
+                .collect(Collectors.toMap(
+                    Map.Entry::getKey,
+                    e -> SubmitFlyerSpeakingPracticeResponse.SpeakingOverallScore.builder()
+                        .score(e.getValue().getScore())
+                        .comment(e.getValue().getComment())
+                        .build()
+                ));
+        }
+        
+        List<SubmitFlyerSpeakingPracticeResponse.SpeakingPartObservation> speakingPartObservations = null;
+        if (oldResponse.getSpeakingPartObservations() != null) {
+            speakingPartObservations = oldResponse.getSpeakingPartObservations().stream()
+                .map(spo -> SubmitFlyerSpeakingPracticeResponse.SpeakingPartObservation.builder()
+                    .part(spo.getPart())
+                    .keyObservations(spo.getKeyObservations())
+                    .build())
+                .collect(Collectors.toList());
+        }
+        
+        return SubmitFlyerSpeakingPracticeResponse.builder()
+            .historyId(oldResponse.getHistoryId())
+            .status(oldResponse.getStatus())
+            .submitTime(oldResponse.getSubmitTime())
+            .overallScore(oldResponse.getOverallScore())
+            .partResults(speakingPartResults)
+            .reviewAvailable(oldResponse.getReviewAvailable())
+            .fullTestCompleted(oldResponse.getFullTestCompleted())
+            .speakingOverallScores(speakingOverallScores)
+            .speakingPartObservations(speakingPartObservations)
+            .bandLevel(oldResponse.getBandLevel())
+            .strengths(oldResponse.getStrengths())
+            .speakingErrors(oldResponse.getSpeakingErrors())
+            .improvements(oldResponse.getImprovements())
+            .build();
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public FlyerSectionPracticeResultResponse getDetailedResults(Long historyId, Long userId) {
         FlyerSectionHistory history = sectionHistoryRepository.findById(historyId)
@@ -217,22 +499,26 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         }
         
         FlyerSection section = history.getSection();
+        EFlyerSkill skill = section.getSkill();
         
         // Get user answers
         List<UserFlyerPartAnswer> userAnswers = partAnswerRepository.findBySectionHistoryId(historyId);
         
-        // Build detailed results
+        // Build detailed results based on skill type
         List<FlyerSectionPracticeResultResponse.PartResultDetail> partResults = new ArrayList<>();
         
-        for (UserFlyerPartAnswer answer : userAnswers) {
-            FlyerSectionPracticeResultResponse.PartResultDetail detail = 
-                FlyerSectionPracticeResultResponse.PartResultDetail.builder()
-                    .score(answer.getScore() != null ? answer.getScore().doubleValue() : null)
-                    .review(answer.getReview())
-                    .userAnswer(answer.getAnswer())
-                    .build();
+        for (UserFlyerPartAnswer userAnswer : userAnswers) {
+            FlyerSectionPracticeResultResponse.PartResultDetail detail = null;
             
-            partResults.add(detail);
+            switch (skill) {
+                case L -> detail = buildListeningPartResult(userAnswer);
+                case RW -> detail = buildReadingWritingPartResult(userAnswer);
+                case S -> detail = buildSpeakingPartResult(userAnswer);
+            }
+            
+            if (detail != null) {
+                partResults.add(detail);
+            }
         }
         
         return FlyerSectionPracticeResultResponse.builder()
@@ -454,10 +740,12 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 .collect(Collectors.toList());
         }
         
-        // Only Part 4 (MCQ) needs answer choices at question level
+        // Part 4 (MCQ) needs answer choices at question level
+        // Part 3 has a special case: last question is MCQ (choose best name for story)
+        // For Part 3, check each question - if it has multiple answers, it's MCQ
         List<StartFlyerSectionPracticeResponse.QuestionDetail> questionDetails = 
             questions.stream()
-                .map(q -> buildQuestionDetail(q, isMcqType))
+                .map(q -> buildRwQuestionDetail(q, isMcqType, isPoolAnswerType))
                 .collect(Collectors.toList());
         
         return StartFlyerSectionPracticeResponse.PartSummary.builder()
@@ -550,6 +838,52 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
     }
     
     /**
+     * Build question detail for R&W parts with special handling for Part 3.
+     * Part 3's last question (choose best name for story) is MCQ type with multiple answers.
+     * Other Part 3 questions are fill-in-blank using part-level answer pool.
+     */
+    private StartFlyerSectionPracticeResponse.QuestionDetail buildRwQuestionDetail(
+            FlyerQuestion question, boolean isMcqType, boolean isPoolAnswerType) {
+        
+        List<StartFlyerSectionPracticeResponse.AnswerChoice> choices = null;
+        
+        if (isMcqType) {
+            // Part 4: all questions are MCQ
+            List<FlyerPartAnswer> answers = flyerAnswerRepository.findByQuestionId(question.getId());
+            choices = answers.stream()
+                .map(a -> StartFlyerSectionPracticeResponse.AnswerChoice.builder()
+                    .answerId(a.getId())
+                    .content(a.getContent())
+                    .imageUrl(a.getImageUrl())
+                    .build())
+                .collect(Collectors.toList());
+        } else if (isPoolAnswerType) {
+            // Part 1, 2, 3: check if this specific question has multiple answers (MCQ)
+            // Part 3's last question is MCQ (choose best name for story)
+            List<FlyerPartAnswer> questionAnswers = flyerAnswerRepository.findByQuestionId(question.getId());
+            if (questionAnswers.size() > 1) {
+                // This is an MCQ question within a pool-answer part (e.g., Part 3 last question)
+                choices = questionAnswers.stream()
+                    .map(a -> StartFlyerSectionPracticeResponse.AnswerChoice.builder()
+                        .answerId(a.getId())
+                        .content(a.getContent())
+                        .imageUrl(a.getImageUrl())
+                        .build())
+                    .collect(Collectors.toList());
+            }
+            // If only 1 answer or no answer, it's a fill-in-blank question - no answerChoices needed
+        }
+        
+        return StartFlyerSectionPracticeResponse.QuestionDetail.builder()
+            .questionId(question.getId())
+            .questionNumber(question.getQuestionNumber())
+            .questionText(question.getQuestionText())
+            .imageUrl(question.getImageUrl())
+            .answerChoices(choices)
+            .build();
+    }
+    
+    /**
      * Score a Listening part based on its type.
      * - Part 1, 3, 5: Matching type - user selects from part-level answer pool
      * - Part 2: Text fill type - user types text answers
@@ -563,13 +897,13 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         if (isMatchingTypePart(partNumber)) {
             // Part 1, 3, 5: Matching type
-            return scoreMatchingPart(history, partAnswer);
+            return scoreMatchingPart(history, partAnswer, EFlyerSkill.L);
         } else if (isMcqTypePart(partNumber)) {
             // Part 4: MCQ type
             return scoreMcqPart(history, partAnswer, EFlyerSkill.L);
         } else {
             // Part 2: Text fill type
-            return scoreTextFillPart(history, partAnswer);
+            return scoreTextFillPart(history, partAnswer, EFlyerSkill.L);
         }
     }
     
@@ -577,7 +911,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
      * Score a Reading & Writing part based on its type.
      * - Part 1, 2, 3: Pool answer type - user selects from part-level answer pool
      * - Part 4: MCQ type - user selects from per-question choices
-     * - Part 5, 6, 7: Text fill type - user types text answers
+     * - Part 5, 6: Text fill type - user types text answers
+     * - Part 7: Creative Writing - AI graded
      */
     private SubmitFlyerSectionPracticeResponse.PartResult scoreReadingWritingPart(
             FlyerSectionHistory history,
@@ -587,23 +922,43 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         if (isRwPoolAnswerTypePart(partNumber)) {
             // Part 1, 2, 3: Pool answer type (same as matching)
-            return scoreMatchingPart(history, partAnswer);
+            return scoreMatchingPart(history, partAnswer, EFlyerSkill.RW);
         } else if (isRwMcqTypePart(partNumber)) {
             // Part 4: MCQ type
             return scoreMcqPart(history, partAnswer, EFlyerSkill.RW);
+        } else if (isRwWritingPart(partNumber)) {
+            // Part 7: Creative Writing - AI graded
+            return scoreWritingPartWithAI(history, partAnswer);
         } else {
-            // Part 5, 6, 7: Text fill type
-            return scoreTextFillPart(history, partAnswer);
+            // Part 5, 6: Text fill type
+            return scoreTextFillPart(history, partAnswer, EFlyerSkill.RW);
         }
     }
     
     /**
-     * Score matching type parts (Part 1, 3, 5).
+     * Check if R&W part is the writing part (Part 7).
+     */
+    private boolean isRwWritingPart(String partNumber) {
+        if (partNumber == null) {
+            return false;
+        }
+        try {
+            int num = Integer.parseInt(partNumber);
+            return num == 7;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+    
+    /**
+     * Score matching type parts (Part 1, 3, 5 for Listening; Part 1, 2, 3 for R&W).
      * User selects answerId for each questionId from the part-level answer pool.
+     * Supports both numeric answer IDs and text content matching.
      */
     private SubmitFlyerSectionPracticeResponse.PartResult scoreMatchingPart(
             FlyerSectionHistory history,
-            SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer) {
+            SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer,
+            EFlyerSkill skill) {
         
         Map<String, String> matchingAnswers = partAnswer.getMatchingAnswers();
         if (matchingAnswers == null || matchingAnswers.isEmpty()) {
@@ -615,13 +970,30 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         for (Map.Entry<String, String> entry : matchingAnswers.entrySet()) {
             Long questionId = Long.parseLong(entry.getKey());
-            Long selectedAnswerId = Long.parseLong(entry.getValue());
+            String userAnswerValue = entry.getValue();
             
             // Get the correct answer for this question
             FlyerPartAnswer correctAnswer = flyerAnswerRepository.findByQuestionIdAndIsCorrectTrue(questionId);
             
-            if (correctAnswer != null && correctAnswer.getId().equals(selectedAnswerId)) {
-                correctCount++;
+            if (correctAnswer != null) {
+                boolean isCorrect = false;
+                
+                try {
+                    // Try to parse as answer ID (numeric)
+                    Long selectedAnswerId = Long.parseLong(userAnswerValue);
+                    isCorrect = correctAnswer.getId().equals(selectedAnswerId);
+                } catch (NumberFormatException e) {
+                    // If not numeric, treat as text content and match by content
+                    if (correctAnswer.getContent() != null && userAnswerValue != null) {
+                        String correctText = normalizeTextAnswer(correctAnswer.getContent());
+                        String userText = normalizeTextAnswer(userAnswerValue);
+                        isCorrect = correctText.equals(userText);
+                    }
+                }
+                
+                if (isCorrect) {
+                    correctCount++;
+                }
             }
         }
         
@@ -632,9 +1004,10 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             String answerJson = objectMapper.writeValueAsString(matchingAnswers);
             UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
                 .sectionHistory(history)
+                .partId(partAnswer.getPartId())
                 .answer(answerJson)
                 .score(BigDecimal.valueOf(score).setScale(2, RoundingMode.HALF_UP))
-                .type(EFlyerSkill.L)
+                .type(skill)
                 .build();
             partAnswerRepository.save(answerEntity);
         } catch (JsonProcessingException e) {
@@ -657,7 +1030,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
      */
     private SubmitFlyerSectionPracticeResponse.PartResult scoreTextFillPart(
             FlyerSectionHistory history,
-            SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer) {
+            SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer,
+            EFlyerSkill skill) {
         
         Map<String, String> textAnswers = partAnswer.getTextAnswers();
         if (textAnswers == null || textAnswers.isEmpty()) {
@@ -669,14 +1043,14 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         for (Map.Entry<String, String> entry : textAnswers.entrySet()) {
             Long questionId = Long.parseLong(entry.getKey());
-            String userAnswer = entry.getValue().trim().toLowerCase();
+            String userAnswer = normalizeTextAnswer(entry.getValue());
             
             // Get the correct answer for this question
             FlyerPartAnswer correctAnswer = flyerAnswerRepository.findByQuestionIdAndIsCorrectTrue(questionId);
             
             if (correctAnswer != null && correctAnswer.getContent() != null) {
-                String correctText = correctAnswer.getContent().trim().toLowerCase();
-                if (correctText.equals(userAnswer)) {
+                String correctText = normalizeTextAnswer(correctAnswer.getContent());
+                if (compareTextAnswers(userAnswer, correctText)) {
                     correctCount++;
                 }
             }
@@ -689,9 +1063,10 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             String answerJson = objectMapper.writeValueAsString(textAnswers);
             UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
                 .sectionHistory(history)
+                .partId(partAnswer.getPartId())
                 .answer(answerJson)
                 .score(BigDecimal.valueOf(score).setScale(2, RoundingMode.HALF_UP))
-                .type(EFlyerSkill.L)
+                .type(skill)
                 .build();
             partAnswerRepository.save(answerEntity);
         } catch (JsonProcessingException e) {
@@ -706,6 +1081,55 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .score(score)
             .scored(true)
             .build();
+    }
+    
+    /**
+     * Normalize text answer for comparison.
+     * - Trims whitespace
+     * - Converts to lowercase
+     * - Removes extra spaces
+     * - Removes common punctuation that shouldn't affect meaning
+     */
+    private String normalizeTextAnswer(String text) {
+        if (text == null) {
+            return "";
+        }
+        return text
+            .trim()
+            .toLowerCase()
+            // Remove multiple spaces
+            .replaceAll("\\s+", " ")
+            // Remove leading/trailing punctuation (but keep apostrophes for contractions)
+            .replaceAll("^[.,!?;:]+|[.,!?;:]+$", "")
+            .trim();
+    }
+    
+    /**
+     * Compare two text answers for equivalence.
+     * Supports exact match and some flexible matching for common variations.
+     */
+    private boolean compareTextAnswers(String userAnswer, String correctAnswer) {
+        if (userAnswer == null || correctAnswer == null) {
+            return false;
+        }
+        
+        // Direct equality check (already normalized)
+        if (userAnswer.equals(correctAnswer)) {
+            return true;
+        }
+        
+        // Check if the answer contains multiple acceptable answers separated by /
+        // e.g., "colour/color" means both are acceptable
+        if (correctAnswer.contains("/")) {
+            String[] alternatives = correctAnswer.split("/");
+            for (String alt : alternatives) {
+                if (normalizeTextAnswer(alt).equals(userAnswer)) {
+                    return true;
+                }
+            }
+        }
+        
+        return false;
     }
 
     private SubmitFlyerSectionPracticeResponse.PartResult scoreMcqPart(
@@ -723,14 +1147,20 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         // Grade each answer
         for (Map.Entry<String, String> entry : mcqAnswers.entrySet()) {
-            Long selectedAnswerId = Long.parseLong(entry.getValue());
-            
-            // Check if selected answer is correct
-            FlyerPartAnswer selectedAnswer = flyerAnswerRepository.findById(selectedAnswerId)
-                .orElse(null);
-            
-            if (selectedAnswer != null && Boolean.TRUE.equals(selectedAnswer.getIsCorrect())) {
-                correctCount++;
+            try {
+                Long selectedAnswerId = Long.parseLong(entry.getValue());
+                
+                // Check if selected answer is correct
+                FlyerPartAnswer selectedAnswer = flyerAnswerRepository.findById(selectedAnswerId)
+                    .orElse(null);
+                
+                if (selectedAnswer != null && Boolean.TRUE.equals(selectedAnswer.getIsCorrect())) {
+                    correctCount++;
+                }
+            } catch (NumberFormatException e) {
+                log.warn("Invalid MCQ answer format for question {}: {}. Expected numeric answer ID.", 
+                    entry.getKey(), entry.getValue());
+                // Skip this answer
             }
         }
         
@@ -742,6 +1172,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             String answerJson = objectMapper.writeValueAsString(mcqAnswers);
             UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
                 .sectionHistory(history)
+                .partId(partAnswer.getPartId())
                 .answer(answerJson)
                 .score(BigDecimal.valueOf(score).setScale(2, RoundingMode.HALF_UP))
                 .type(skill)
@@ -760,6 +1191,125 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .scored(true)
             .build();
     }
+    
+    /**
+     * Score R&W Part 7 (Creative Writing) using AI service.
+     * This part requires AI assessment as it's free-form writing.
+     */
+    private SubmitFlyerSectionPracticeResponse.PartResult scoreWritingPartWithAI(
+            FlyerSectionHistory history,
+            SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer) {
+        
+        String studentResponse = partAnswer.getFreeTextAnswer();
+        if (studentResponse == null || studentResponse.trim().isEmpty()) {
+            // Store empty answer without AI grading
+            UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
+                .sectionHistory(history)
+                .partId(partAnswer.getPartId())
+                .answer("")
+                .score(BigDecimal.ZERO)
+                .type(EFlyerSkill.RW)
+                .build();
+            partAnswerRepository.save(answerEntity);
+            
+            return SubmitFlyerSectionPracticeResponse.PartResult.builder()
+                .partNumber(partAnswer.getPartNumber())
+                .partId(partAnswer.getPartId())
+                .totalQuestions(1)
+                .score(0.0)
+                .scored(true)
+                .build();
+        }
+        
+        try {
+            // Get the part to retrieve image prompts
+            FlyerReadingWritingPart rwPart = readingWritingPartRepository.findById(partAnswer.getPartId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                    "Reading & Writing part not found: " + partAnswer.getPartId()));
+            
+            // Parse image URLs from the part (stored as JSON array string)
+            List<String> imagePrompts = new ArrayList<>();
+            if (rwPart.getImageUrl() != null && !rwPart.getImageUrl().isEmpty()) {
+                try {
+                    // Try parsing as JSON array
+                    imagePrompts = Arrays.asList(objectMapper.readValue(rwPart.getImageUrl(), String[].class));
+                } catch (JsonProcessingException e) {
+                    // If not JSON array, treat as single URL
+                    imagePrompts = List.of(rwPart.getImageUrl());
+                }
+            }
+            
+            // Build AI request
+            FlyerWritingAssessmentRequest aiRequest = FlyerWritingAssessmentRequest.builder()
+                .provider(aiServiceProperties.getDefaultProvider())
+                .temperature(aiServiceProperties.getDefaultTemperature())
+                .studentResponse(studentResponse)
+                .imagePrompts(imagePrompts)
+                .targetLevel("A2")
+                .minWordCount(20)
+                .build();
+            
+            log.info("Calling AI service for Flyer writing assessment: partId={}, wordCount={}", 
+                partAnswer.getPartId(), studentResponse.split("\\s+").length);
+            
+            // Call AI service
+            FlyerWritingAssessmentResponse aiResponse = aiServiceClient.assessFlyerWriting(aiRequest);
+            
+            // Convert AI response to JSON for review field
+            String reviewJson = objectMapper.writeValueAsString(aiResponse);
+            
+            // Map AI score (0-5 Flyer scale) to internal 0-10 scale
+            Double finalScore = aiResponse.getFinalScore() != null 
+                ? aiResponse.getFinalScore() * 2 // 5 shields = 10 points
+                : 0.0;
+            
+            // Save answer with AI score and review
+            UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
+                .sectionHistory(history)
+                .partId(partAnswer.getPartId())
+                .answer(studentResponse)
+                .score(BigDecimal.valueOf(finalScore).setScale(2, RoundingMode.HALF_UP))
+                .review(reviewJson)
+                .type(EFlyerSkill.RW)
+                .build();
+            partAnswerRepository.save(answerEntity);
+            
+            log.info("Flyer writing AI assessment completed: partId={}, score={}, bandLevel={}", 
+                partAnswer.getPartId(), finalScore, aiResponse.getBandLevel());
+            
+            return SubmitFlyerSectionPracticeResponse.PartResult.builder()
+                .partNumber(partAnswer.getPartNumber())
+                .partId(partAnswer.getPartId())
+                .totalQuestions(1)
+                .score(finalScore)
+                .scored(true)
+                .build();
+            
+        } catch (AiServiceClient.AiServiceException e) {
+            log.error("AI service error while grading Flyer writing Part 7: {}", e.getMessage(), e);
+            
+            // Store answer without AI grading (fallback)
+            UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
+                .sectionHistory(history)
+                .partId(partAnswer.getPartId())
+                .answer(studentResponse)
+                .type(EFlyerSkill.RW)
+                .review("{\"error\": \"AI grading temporarily unavailable\"}")
+                .build();
+            partAnswerRepository.save(answerEntity);
+            
+            return SubmitFlyerSectionPracticeResponse.PartResult.builder()
+                .partNumber(partAnswer.getPartNumber())
+                .partId(partAnswer.getPartId())
+                .totalQuestions(1)
+                .scored(false) // Mark as not scored due to AI error
+                .build();
+            
+        } catch (JsonProcessingException e) {
+            log.error("Error processing Flyer writing assessment JSON: {}", e.getMessage(), e);
+            throw new IllegalStateException("Error processing AI response", e);
+        }
+    }
 
     private SubmitFlyerSectionPracticeResponse.PartResult storeSpeakingPart(
             FlyerSectionHistory history,
@@ -768,6 +1318,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         // Store speaking answer (audio data or text) without grading
         UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
             .sectionHistory(history)
+            .partId(partAnswer.getPartId())
             .answer(partAnswer.getAudioBase64() != null ? partAnswer.getAudioBase64() : partAnswer.getFreeTextAnswer())
             .type(EFlyerSkill.S)
             .build();
@@ -840,5 +1391,678 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .fullTestHistoryId(history.getFullTestHistory() != null 
                 ? history.getFullTestHistory().getId() : null)
             .build();
+    }
+    
+    // =====================================
+    // Helper methods for skill-specific responses
+    // =====================================
+    
+    /**
+     * Create section history (common logic for all skills).
+     */
+    private FlyerSectionHistory createSectionHistory(
+            StartFlyerSectionPracticeRequest request, Long userId) {
+        
+        // Validate user
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        
+        // Validate section
+        FlyerSection section = sectionRepository.findById(request.getSectionId())
+            .orElseThrow(() -> new ResourceNotFoundException("Section not found"));
+        
+        // Validate full test history if provided
+        FullFlyerTestHistory fullTestHistory = null;
+        if (request.getFullTestHistoryId() != null) {
+            fullTestHistory = fullTestHistoryRepository.findById(request.getFullTestHistoryId())
+                .orElseThrow(() -> new ResourceNotFoundException("Full test history not found"));
+            
+            if (!fullTestHistory.getUser().getId().equals(userId)) {
+                throw new IllegalStateException("Full test history does not belong to this user");
+            }
+            
+            if (fullTestHistory.getStatus() != ETestStatus.IN_PROGRESS) {
+                throw new IllegalStateException("Full test is not in progress");
+            }
+            
+            if (section.getTest() == null
+                || !section.getTest().getId().equals(fullTestHistory.getTest().getId())) {
+                throw new IllegalStateException(
+                    "Section does not belong to the test of this full test history");
+            }
+        }
+        
+        // Create and save history
+        FlyerSectionHistory history = FlyerSectionHistory.builder()
+            .user(user)
+            .section(section)
+            .fullTestHistory(fullTestHistory)
+            .startTime(LocalDateTime.now())
+            .status(ETestStatus.IN_PROGRESS)
+            .build();
+        
+        return sectionHistoryRepository.save(history);
+    }
+    
+    /**
+     * Build Listening part response.
+     */
+    private StartFlyerListeningPracticeResponse.ListeningPart buildListeningPart(
+            FlyerListeningPart part) {
+        
+        List<FlyerQuestion> questions = questionRepository.findByPartIdAndType(
+            part.getId(), com.us.aivstep.enums.flyer.EFlyerQuestionType.L);
+        
+        String partNumber = part.getPartNumber();
+        boolean isMatchingType = isMatchingTypePart(partNumber);
+        boolean isMcqType = isMcqTypePart(partNumber);
+        
+        // Part-level answer choices for matching types (Part 1, 3, 5)
+        List<StartFlyerListeningPracticeResponse.AnswerChoice> partAnswerChoices = null;
+        if (isMatchingType) {
+            List<FlyerPartAnswer> partAnswers = flyerAnswerRepository.findByPartIdAndType(
+                part.getId(), com.us.aivstep.enums.flyer.EFlyerQuestionType.L);
+            partAnswerChoices = partAnswers.stream()
+                .map(a -> StartFlyerListeningPracticeResponse.AnswerChoice.builder()
+                    .answerId(a.getId())
+                    .content(a.getContent())
+                    .imageUrl(a.getImageUrl())
+                    .build())
+                .collect(Collectors.toList());
+        }
+        
+        // Build questions
+        List<StartFlyerListeningPracticeResponse.ListeningQuestion> listeningQuestions = 
+            questions.stream()
+                .map(q -> buildListeningQuestion(q, isMcqType))
+                .collect(Collectors.toList());
+        
+        return StartFlyerListeningPracticeResponse.ListeningPart.builder()
+            .partNumber(partNumber)
+            .partId(part.getId())
+            .questionCount(questions.size())
+            .audioUrl(part.getAudioUrl())
+            .content(part.getContent())
+            .imageUrl(part.getImageUrl())
+            .questions(listeningQuestions)
+            .partAnswerChoices(partAnswerChoices)
+            .build();
+    }
+    
+    /**
+     * Build Listening question.
+     */
+    private StartFlyerListeningPracticeResponse.ListeningQuestion buildListeningQuestion(
+            FlyerQuestion question, boolean includeMcqChoices) {
+        
+        List<StartFlyerListeningPracticeResponse.AnswerChoice> answerChoices = null;
+        if (includeMcqChoices) {
+            List<FlyerPartAnswer> answers = flyerAnswerRepository.findByQuestionId(question.getId());
+            answerChoices = answers.stream()
+                .map(a -> StartFlyerListeningPracticeResponse.AnswerChoice.builder()
+                    .answerId(a.getId())
+                    .content(a.getContent())
+                    .imageUrl(a.getImageUrl())
+                    .build())
+                .collect(Collectors.toList());
+        }
+        
+        return StartFlyerListeningPracticeResponse.ListeningQuestion.builder()
+            .questionId(question.getId())
+            .questionNumber(question.getQuestionNumber())
+            .questionText(question.getQuestionText())
+            .imageUrl(question.getImageUrl())
+            .answerChoices(answerChoices)
+            .build();
+    }
+    
+    /**
+     * Build Reading & Writing part response.
+     */
+    private StartFlyerReadingWritingPracticeResponse.ReadingWritingPart buildReadingWritingPart(
+            FlyerReadingWritingPart part) {
+        
+        List<FlyerQuestion> questions = questionRepository.findByPartIdAndType(
+            part.getId(), com.us.aivstep.enums.flyer.EFlyerQuestionType.RW);
+        
+        String partNumber = part.getPartNumber();
+        boolean isPoolAnswerType = isRwPoolAnswerTypePart(partNumber);
+        boolean isMcqType = isRwMcqTypePart(partNumber);
+        
+        // Part-level answer choices for pool answer types (Part 1, 2, 3)
+        // Exclude answers that belong to MCQ questions (questions with multiple answers)
+        List<StartFlyerReadingWritingPracticeResponse.AnswerChoice> partAnswerChoices = null;
+        if (isPoolAnswerType) {
+            List<FlyerPartAnswer> partAnswers = flyerAnswerRepository.findByPartIdAndType(
+                part.getId(), com.us.aivstep.enums.flyer.EFlyerQuestionType.RW);
+            
+            // Find question IDs that have multiple answers (MCQ questions like Part 3's last question)
+            Map<Long, Long> questionAnswerCounts = partAnswers.stream()
+                .filter(a -> a.getQuestion() != null)
+                .collect(Collectors.groupingBy(
+                    a -> a.getQuestion().getId(),
+                    Collectors.counting()
+                ));
+            
+            // Filter out answers that belong to MCQ questions (questions with > 1 answer)
+            partAnswerChoices = partAnswers.stream()
+                .filter(a -> {
+                    if (a.getQuestion() == null) {
+                        // Distractors (no question_id) - include in pool
+                        return true;
+                    }
+                    Long questionId = a.getQuestion().getId();
+                    Long count = questionAnswerCounts.getOrDefault(questionId, 0L);
+                    // Include only if question has exactly 1 answer (fill-in-blank correct answer)
+                    return count == 1;
+                })
+                .map(a -> StartFlyerReadingWritingPracticeResponse.AnswerChoice.builder()
+                    .answerId(a.getId())
+                    .content(a.getContent())
+                    .imageUrl(a.getImageUrl())
+                    .build())
+                .collect(Collectors.toList());
+        }
+        
+        // Build questions (empty for Part 7)
+        List<StartFlyerReadingWritingPracticeResponse.ReadingWritingQuestion> rwQuestions = 
+            questions.stream()
+                .map(q -> buildReadingWritingQuestion(q, isMcqType, isPoolAnswerType))
+                .collect(Collectors.toList());
+        
+        return StartFlyerReadingWritingPracticeResponse.ReadingWritingPart.builder()
+            .partNumber(partNumber)
+            .partId(part.getId())
+            .questionCount(questions.size())
+            .content(part.getContent())
+            .imageUrl(part.getImageUrl())
+            .questions(rwQuestions)
+            .partAnswerChoices(partAnswerChoices)
+            .build();
+    }
+    
+    /**
+     * Build Reading & Writing question.
+     * Part 4: all questions are MCQ type with answer choices.
+     * Part 3: last question (choose best name for story) is MCQ with multiple answers,
+     * other questions are fill-in-blank using part-level answer pool.
+     */
+    private StartFlyerReadingWritingPracticeResponse.ReadingWritingQuestion buildReadingWritingQuestion(
+            FlyerQuestion question, boolean isMcqType, boolean isPoolAnswerType) {
+        
+        List<StartFlyerReadingWritingPracticeResponse.AnswerChoice> answerChoices = null;
+        
+        if (isMcqType) {
+            // Part 4: all questions are MCQ
+            List<FlyerPartAnswer> answers = flyerAnswerRepository.findByQuestionId(question.getId());
+            answerChoices = answers.stream()
+                .map(a -> StartFlyerReadingWritingPracticeResponse.AnswerChoice.builder()
+                    .answerId(a.getId())
+                    .content(a.getContent())
+                    .imageUrl(a.getImageUrl())
+                    .build())
+                .collect(Collectors.toList());
+        } else if (isPoolAnswerType) {
+            // Part 1, 2, 3: check if this specific question has multiple answers (MCQ)
+            // Part 3's last question is MCQ (choose best name for story)
+            List<FlyerPartAnswer> questionAnswers = flyerAnswerRepository.findByQuestionId(question.getId());
+            if (questionAnswers.size() > 1) {
+                // This is an MCQ question within a pool-answer part (e.g., Part 3 last question)
+                answerChoices = questionAnswers.stream()
+                    .map(a -> StartFlyerReadingWritingPracticeResponse.AnswerChoice.builder()
+                        .answerId(a.getId())
+                        .content(a.getContent())
+                        .imageUrl(a.getImageUrl())
+                        .build())
+                    .collect(Collectors.toList());
+            }
+            // If only 1 answer or no answer, it's a fill-in-blank question - no answerChoices needed
+        }
+        
+        return StartFlyerReadingWritingPracticeResponse.ReadingWritingQuestion.builder()
+            .questionId(question.getId())
+            .questionNumber(question.getQuestionNumber())
+            .questionText(question.getQuestionText())
+            .imageUrl(question.getImageUrl())
+            .answerChoices(answerChoices)
+            .build();
+    }
+    
+    /**
+     * Build Speaking part response.
+     */
+    private StartFlyerSpeakingPracticeResponse.SpeakingPart buildSpeakingPart(
+            FlyerSpeakingPart part) {
+        
+        List<FlyerQuestion> questions = questionRepository.findByPartIdAndType(
+            part.getId(), com.us.aivstep.enums.flyer.EFlyerQuestionType.S);
+        
+        // Build questions (empty for Part 4, 5)
+        List<StartFlyerSpeakingPracticeResponse.SpeakingQuestion> speakingQuestions = 
+            questions.stream()
+                .map(this::buildSpeakingQuestion)
+                .collect(Collectors.toList());
+        
+        return StartFlyerSpeakingPracticeResponse.SpeakingPart.builder()
+            .partNumber(part.getPartNumber())
+            .partId(part.getId())
+            .questionCount(questions.size())
+            .imageUrl(part.getImageUrl())
+            .content(null)  // Speaking part doesn't have content field
+            .questions(speakingQuestions)
+            .build();
+    }
+    
+    /**
+     * Build Speaking question.
+     */
+    private StartFlyerSpeakingPracticeResponse.SpeakingQuestion buildSpeakingQuestion(
+            FlyerQuestion question) {
+        
+        // Get sample answers
+        List<FlyerPartAnswer> answers = flyerAnswerRepository.findByQuestionId(question.getId());
+        List<StartFlyerSpeakingPracticeResponse.SampleAnswer> sampleAnswers = answers.stream()
+            .map(a -> StartFlyerSpeakingPracticeResponse.SampleAnswer.builder()
+                .answerId(a.getId())
+                .content(a.getContent())
+                .imageUrl(a.getImageUrl())
+                .build())
+            .collect(Collectors.toList());
+        
+        return StartFlyerSpeakingPracticeResponse.SpeakingQuestion.builder()
+            .questionId(question.getId())
+            .questionNumber(question.getQuestionNumber())
+            .questionText(question.getQuestionText())
+            .imageUrl(question.getImageUrl())
+            .answerChoices(sampleAnswers)
+            .build();
+    }
+    
+    // =====================================
+    // Result detail builders
+    // =====================================
+    
+    /**
+     * Build detailed result for Listening part.
+     */
+    private FlyerSectionPracticeResultResponse.PartResultDetail buildListeningPartResult(
+            UserFlyerPartAnswer userAnswer) {
+        
+        try {
+            // Now we have partId directly from entity!
+            Long partId = userAnswer.getPartId();
+            if (partId == null) {
+                log.warn("partId is null for answer id={}", userAnswer.getId());
+                return null;
+            }
+            
+            FlyerListeningPart part = listeningPartRepository.findById(partId).orElse(null);
+            if (part == null) {
+                return null;
+            }
+            
+            String partNumber = part.getPartNumber();
+            boolean isMatchingType = isMatchingTypePart(partNumber);
+            boolean isMcqType = isMcqTypePart(partNumber);
+            
+            // Parse user answer JSON
+            ObjectMapper mapper = new ObjectMapper();
+            @SuppressWarnings("unchecked")
+            Map<String, String> answerMap = mapper.readValue(userAnswer.getAnswer(), Map.class);
+            
+            // Get all questions for this part
+            List<FlyerQuestion> allQuestions = questionRepository.findByPartId(partId);
+            
+            // Filter to only questions that user answered (present in answer JSON)
+            List<Long> answeredQuestionIds = answerMap.keySet().stream()
+                .map(Long::parseLong)
+                .collect(Collectors.toList());
+            List<FlyerQuestion> questions = allQuestions.stream()
+                .filter(q -> answeredQuestionIds.contains(q.getId()))
+                .collect(Collectors.toList());
+            
+            // Build part-level answer choices for matching type parts (Part 1, 3, 5)
+            List<FlyerSectionPracticeResultResponse.AnswerChoice> partAnswerChoices = null;
+            if (isMatchingType) {
+                List<FlyerPartAnswer> partAnswers = flyerAnswerRepository.findByPartIdAndType(
+                    part.getId(), com.us.aivstep.enums.flyer.EFlyerQuestionType.L);
+                partAnswerChoices = partAnswers.stream()
+                    .map(a -> FlyerSectionPracticeResultResponse.AnswerChoice.builder()
+                        .answerId(a.getId())
+                        .content(a.getContent())
+                        .imageUrl(a.getImageUrl())
+                        .build())
+                    .collect(Collectors.toList());
+            }
+            
+            // Build question results
+            List<FlyerSectionPracticeResultResponse.QuestionResultDetail> questionResults = new ArrayList<>();
+            
+            for (FlyerQuestion question : questions) {
+                String userAnswerValue = answerMap.get(String.valueOf(question.getId()));
+                
+                // Get correct answer
+                FlyerPartAnswer correctAnswer = flyerAnswerRepository
+                    .findByQuestionIdAndIsCorrectTrue(question.getId());
+                
+                // Determine if user answer is correct
+                Boolean isCorrect = false;
+                Long userSelectedAnswerId = null;
+                String userSelectedContent = null;
+                
+                if (userAnswerValue != null && correctAnswer != null) {
+                    try {
+                        userSelectedAnswerId = Long.parseLong(userAnswerValue);
+                        isCorrect = userSelectedAnswerId.equals(correctAnswer.getId());
+                        
+                        // Get user selected answer content
+                        if (userSelectedAnswerId != null) {
+                            FlyerPartAnswer userSelectedAnswer = flyerAnswerRepository
+                                .findById(userSelectedAnswerId).orElse(null);
+                            if (userSelectedAnswer != null) {
+                                userSelectedContent = userSelectedAnswer.getContent();
+                            }
+                        }
+                    } catch (NumberFormatException e) {
+                        // For text answers (Part 2), compare text directly
+                        isCorrect = userAnswerValue.trim().equalsIgnoreCase(
+                            correctAnswer.getContent() != null ? correctAnswer.getContent().trim() : "");
+                        userSelectedContent = userAnswerValue;
+                    }
+                }
+                
+                // Build question-level answer choices for MCQ type parts (Part 4)
+                List<FlyerSectionPracticeResultResponse.AnswerChoice> questionAnswerChoices = null;
+                if (isMcqType) {
+                    List<FlyerPartAnswer> questionAnswers = flyerAnswerRepository.findByQuestionId(question.getId());
+                    questionAnswerChoices = questionAnswers.stream()
+                        .map(a -> FlyerSectionPracticeResultResponse.AnswerChoice.builder()
+                            .answerId(a.getId())
+                            .content(a.getContent())
+                            .imageUrl(a.getImageUrl())
+                            .build())
+                        .collect(Collectors.toList());
+                }
+                
+                questionResults.add(FlyerSectionPracticeResultResponse.QuestionResultDetail.builder()
+                    .questionId(question.getId())
+                    .questionNumber(question.getQuestionNumber())
+                    .questionText(question.getQuestionText())
+                    .imageUrl(question.getImageUrl())
+                    .answerChoices(questionAnswerChoices)
+                    .userSelectedAnswerId(userSelectedAnswerId)
+                    .userSelectedContent(userSelectedContent)
+                    .correctAnswerId(correctAnswer != null ? correctAnswer.getId() : null)
+                    .correctAnswerContent(correctAnswer != null ? correctAnswer.getContent() : null)
+                    .isCorrect(isCorrect)
+                    .build());
+            }
+            
+            return FlyerSectionPracticeResultResponse.PartResultDetail.builder()
+                .partNumber(String.valueOf(part.getPartNumber()))
+                .partId(part.getId())
+                .content(part.getContent())
+                .audioUrl(part.getAudioUrl())
+                .imageUrl(part.getImageUrl())
+                .score(userAnswer.getScore() != null ? userAnswer.getScore().doubleValue() : null)
+                .review(userAnswer.getReview())
+                .questionResults(questionResults)
+                .partAnswerChoices(partAnswerChoices)
+                .build();
+                
+        } catch (Exception e) {
+            log.error("Error building listening part result: {}", e.getMessage());
+            return null;
+        }
+    }
+    
+    /**
+     * Build detailed result for Reading & Writing part.
+     */
+    private FlyerSectionPracticeResultResponse.PartResultDetail buildReadingWritingPartResult(
+            UserFlyerPartAnswer userAnswer) {
+        
+        try {
+            // Now we have partId directly from entity!
+            Long partId = userAnswer.getPartId();
+            if (partId == null) {
+                log.warn("partId is null for answer id={}", userAnswer.getId());
+                return null;
+            }
+            
+            FlyerReadingWritingPart part = readingWritingPartRepository.findById(partId).orElse(null);
+            if (part == null) {
+                return null;
+            }
+            
+            String partNumber = part.getPartNumber();
+            boolean isPoolAnswerType = isRwPoolAnswerTypePart(partNumber); // Part 1, 2, 3
+            boolean isMcqType = isRwMcqTypePart(partNumber);               // Part 4
+            
+            // Parse user answer JSON
+            ObjectMapper mapper = new ObjectMapper();
+            @SuppressWarnings("unchecked")
+            Map<String, String> answerMap = mapper.readValue(userAnswer.getAnswer(), Map.class);
+            
+            // Get all questions for this part
+            List<FlyerQuestion> allQuestions = questionRepository.findByPartId(partId);
+            
+            // Filter to only questions that user answered (present in answer JSON)
+            List<Long> answeredQuestionIds = answerMap.keySet().stream()
+                .map(Long::parseLong)
+                .collect(Collectors.toList());
+            List<FlyerQuestion> questions = allQuestions.stream()
+                .filter(q -> answeredQuestionIds.contains(q.getId()))
+                .collect(Collectors.toList());
+            
+            // Build part-level answer choices for pool answer type parts (Part 1, 2, 3)
+            List<FlyerSectionPracticeResultResponse.AnswerChoice> partAnswerChoices = null;
+            if (isPoolAnswerType) {
+                List<FlyerPartAnswer> partAnswers = flyerAnswerRepository.findByPartIdAndType(
+                    part.getId(), com.us.aivstep.enums.flyer.EFlyerQuestionType.RW);
+                partAnswerChoices = partAnswers.stream()
+                    .map(a -> FlyerSectionPracticeResultResponse.AnswerChoice.builder()
+                        .answerId(a.getId())
+                        .content(a.getContent())
+                        .imageUrl(a.getImageUrl())
+                        .build())
+                    .collect(Collectors.toList());
+            }
+            
+            // Build question results
+            List<FlyerSectionPracticeResultResponse.QuestionResultDetail> questionResults = new ArrayList<>();
+            
+            for (FlyerQuestion question : questions) {
+                String userAnswerValue = answerMap.get(String.valueOf(question.getId()));
+                
+                // Get correct answer
+                FlyerPartAnswer correctAnswer = flyerAnswerRepository
+                    .findByQuestionIdAndIsCorrectTrue(question.getId());
+                
+                // Determine if user answer is correct
+                Boolean isCorrect = false;
+                Long userSelectedAnswerId = null;
+                String userSelectedContent = null;
+                
+                if (userAnswerValue != null && correctAnswer != null) {
+                    try {
+                        userSelectedAnswerId = Long.parseLong(userAnswerValue);
+                        isCorrect = userSelectedAnswerId.equals(correctAnswer.getId());
+                        
+                        // Get user selected answer content
+                        if (userSelectedAnswerId != null) {
+                            FlyerPartAnswer userSelectedAnswer = flyerAnswerRepository
+                                .findById(userSelectedAnswerId).orElse(null);
+                            if (userSelectedAnswer != null) {
+                                userSelectedContent = userSelectedAnswer.getContent();
+                            }
+                        }
+                    } catch (NumberFormatException e) {
+                        // For text answers, compare text directly
+                        isCorrect = userAnswerValue.trim().equalsIgnoreCase(
+                            correctAnswer.getContent() != null ? correctAnswer.getContent().trim() : "");
+                        userSelectedContent = userAnswerValue;
+                    }
+                }
+                
+                // Build question-level answer choices for MCQ type parts (Part 4)
+                // Also for Part 3's last question (choose best name for story) which has multiple answers
+                List<FlyerSectionPracticeResultResponse.AnswerChoice> questionAnswerChoices = null;
+                List<FlyerPartAnswer> questionAnswers = flyerAnswerRepository.findByQuestionId(question.getId());
+                if (isMcqType || (isPoolAnswerType && questionAnswers.size() > 1)) {
+                    // Part 4 or Part 3's MCQ question (has multiple answers)
+                    questionAnswerChoices = questionAnswers.stream()
+                        .map(a -> FlyerSectionPracticeResultResponse.AnswerChoice.builder()
+                            .answerId(a.getId())
+                            .content(a.getContent())
+                            .imageUrl(a.getImageUrl())
+                            .build())
+                        .collect(Collectors.toList());
+                }
+                
+                questionResults.add(FlyerSectionPracticeResultResponse.QuestionResultDetail.builder()
+                    .questionId(question.getId())
+                    .questionNumber(question.getQuestionNumber())
+                    .questionText(question.getQuestionText())
+                    .imageUrl(question.getImageUrl())
+                    .answerChoices(questionAnswerChoices)
+                    .userSelectedAnswerId(userSelectedAnswerId)
+                    .userSelectedContent(userSelectedContent)
+                    .correctAnswerId(correctAnswer != null ? correctAnswer.getId() : null)
+                    .correctAnswerContent(correctAnswer != null ? correctAnswer.getContent() : null)
+                    .isCorrect(isCorrect)
+                    .build());
+            }
+            
+            return FlyerSectionPracticeResultResponse.PartResultDetail.builder()
+                .partNumber(String.valueOf(part.getPartNumber()))
+                .partId(part.getId())
+                .content(part.getContent())
+                .audioUrl(null)
+                .imageUrl(part.getImageUrl())
+                .score(userAnswer.getScore() != null ? userAnswer.getScore().doubleValue() : null)
+                .review(userAnswer.getReview())
+                .questionResults(questionResults)
+                .partAnswerChoices(partAnswerChoices)
+                .build();
+                
+        } catch (Exception e) {
+            log.error("Error building reading/writing part result: {}", e.getMessage());
+            return null;
+        }
+    }
+    
+    /**
+     * Build detailed result for Speaking part.
+     */
+    private FlyerSectionPracticeResultResponse.PartResultDetail buildSpeakingPartResult(
+            UserFlyerPartAnswer userAnswer) {
+        
+        try {
+            // Now we have partId directly from entity!
+            Long partId = userAnswer.getPartId();
+            FlyerSpeakingPart part = null;
+            
+            if (partId != null) {
+                part = speakingPartRepository.findById(partId).orElse(null);
+            }
+            
+            return FlyerSectionPracticeResultResponse.PartResultDetail.builder()
+                .partNumber(part != null ? String.valueOf(part.getPartNumber()) : null)
+                .partId(partId)
+                .content(null)
+                .audioUrl(null)
+                .imageUrl(part != null ? part.getImageUrl() : null)
+                .score(userAnswer.getScore() != null ? userAnswer.getScore().doubleValue() : null)
+                .review(userAnswer.getReview())
+                .questionResults(null)
+                .userAnswer(userAnswer.getAnswer())
+                .aiReview(userAnswer.getReview())
+                .build();
+                
+        } catch (Exception e) {
+            log.error("Error building speaking part result: {}", e.getMessage());
+            return null;
+        }
+    }
+    
+    // =====================================
+    // Request DTO converters
+    // =====================================
+    
+    /**
+     * Convert Listening request to generic request format.
+     */
+    private SubmitFlyerSectionPracticeRequest convertListeningRequest(
+            SubmitFlyerListeningPracticeRequest request) {
+        
+        List<SubmitFlyerSectionPracticeRequest.PartAnswerRequest> partAnswers = request.getPartAnswers().stream()
+            .map(pa -> {
+                SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer = 
+                    new SubmitFlyerSectionPracticeRequest.PartAnswerRequest();
+                partAnswer.setPartNumber(pa.getPartNumber());
+                partAnswer.setPartId(pa.getPartId());
+                partAnswer.setMcqAnswers(pa.getMcqAnswers());
+                partAnswer.setMatchingAnswers(pa.getMatchingAnswers());
+                partAnswer.setTextAnswers(pa.getTextAnswers());
+                return partAnswer;
+            })
+            .collect(Collectors.toList());
+        
+        SubmitFlyerSectionPracticeRequest oldRequest = new SubmitFlyerSectionPracticeRequest();
+        oldRequest.setPartAnswers(partAnswers);
+        oldRequest.setSubmitTime(request.getSubmitTime());
+        return oldRequest;
+    }
+    
+    /**
+     * Convert Reading & Writing request to generic request format.
+     */
+    private SubmitFlyerSectionPracticeRequest convertReadingWritingRequest(
+            SubmitFlyerReadingWritingPracticeRequest request) {
+        
+        List<SubmitFlyerSectionPracticeRequest.PartAnswerRequest> partAnswers = request.getPartAnswers().stream()
+            .map(pa -> {
+                SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer = 
+                    new SubmitFlyerSectionPracticeRequest.PartAnswerRequest();
+                partAnswer.setPartNumber(pa.getPartNumber());
+                partAnswer.setPartId(pa.getPartId());
+                partAnswer.setMcqAnswers(pa.getMcqAnswers());
+                partAnswer.setMatchingAnswers(pa.getMatchingAnswers());
+                partAnswer.setTextAnswers(pa.getTextAnswers());
+                partAnswer.setFreeTextAnswer(pa.getFreeTextAnswer());
+                return partAnswer;
+            })
+            .collect(Collectors.toList());
+        
+        SubmitFlyerSectionPracticeRequest oldRequest = new SubmitFlyerSectionPracticeRequest();
+        oldRequest.setPartAnswers(partAnswers);
+        oldRequest.setSubmitTime(request.getSubmitTime());
+        return oldRequest;
+    }
+    
+    /**
+     * Convert Speaking request to generic request format.
+     */
+    private SubmitFlyerSectionPracticeRequest convertSpeakingRequest(
+            SubmitFlyerSpeakingPracticeRequest request) {
+        
+        List<SubmitFlyerSectionPracticeRequest.PartAnswerRequest> partAnswers = request.getPartAnswers().stream()
+            .map(pa -> {
+                SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer = 
+                    new SubmitFlyerSectionPracticeRequest.PartAnswerRequest();
+                partAnswer.setPartNumber(pa.getPartNumber());
+                partAnswer.setPartId(pa.getPartId());
+                partAnswer.setFreeTextAnswer(pa.getFreeTextAnswer());
+                partAnswer.setAudioBase64(pa.getAudioBase64());
+                partAnswer.setAudioMimeType(pa.getAudioMimeType());
+                return partAnswer;
+            })
+            .collect(Collectors.toList());
+        
+        SubmitFlyerSectionPracticeRequest oldRequest = new SubmitFlyerSectionPracticeRequest();
+        oldRequest.setPartAnswers(partAnswers);
+        oldRequest.setSubmitTime(request.getSubmitTime());
+        return oldRequest;
     }
 }

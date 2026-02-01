@@ -1,6 +1,8 @@
 package com.us.aivstep.client;
 
 import com.us.aivstep.config.AiServiceProperties;
+import com.us.aivstep.dto.ai.FlyerWritingAssessmentRequest;
+import com.us.aivstep.dto.ai.FlyerWritingAssessmentResponse;
 import com.us.aivstep.dto.ai.SpeakingAssessmentRequest;
 import com.us.aivstep.dto.ai.SpeakingAssessmentResponse;
 import com.us.aivstep.dto.ai.WritingAssessmentRequest;
@@ -140,6 +142,69 @@ public class AiServiceClient {
             
         } catch (Exception e) {
             log.error("Unexpected error calling AI service", e);
+            throw new AiServiceException(
+                "Unexpected error during AI service call: " + e.getMessage(), e);
+        }
+    }
+    
+    /**
+     * Assess Flyer writing (Part 7 - Creative Writing) using AI service.
+     * Designed for young learners at A2 level.
+     */
+    public FlyerWritingAssessmentResponse assessFlyerWriting(FlyerWritingAssessmentRequest request) {
+        String url = aiServiceProperties.getBaseUrl() 
+            + aiServiceProperties.getFlyerWritingAssessmentEndpoint();
+        
+        log.info("Calling AI service for Flyer writing assessment: url={}, provider={}, wordCount={}", 
+            url, request.getProvider(), 
+            request.getStudentResponse() != null ? request.getStudentResponse().split("\\s+").length : 0);
+        
+        try {
+            // Set up headers
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            
+            HttpEntity<FlyerWritingAssessmentRequest> requestEntity = 
+                new HttpEntity<>(request, headers);
+            
+            // Make the API call
+            ResponseEntity<FlyerWritingAssessmentResponse> response = restTemplate.postForEntity(
+                url,
+                requestEntity,
+                FlyerWritingAssessmentResponse.class
+            );
+            
+            FlyerWritingAssessmentResponse responseBody = response.getBody();
+            
+            if (responseBody == null) {
+                log.error("AI service returned null response body for Flyer writing");
+                throw new AiServiceException("AI service returned empty response");
+            }
+            
+            log.info("Flyer writing AI assessment successful: final_score={}, band_level={}", 
+                responseBody.getFinalScore(), responseBody.getBandLevel());
+            
+            return responseBody;
+            
+        } catch (HttpClientErrorException e) {
+            log.error("AI service client error (4xx): status={}, body={}", 
+                e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException(
+                "AI service client error: " + e.getMessage(), e);
+            
+        } catch (HttpServerErrorException e) {
+            log.error("AI service server error (5xx): status={}, body={}", 
+                e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException(
+                "AI service server error: " + e.getMessage(), e);
+            
+        } catch (ResourceAccessException e) {
+            log.error("AI service connection failed: {}", e.getMessage(), e);
+            throw new AiServiceException(
+                "Unable to connect to AI service: " + e.getMessage(), e);
+            
+        } catch (Exception e) {
+            log.error("Unexpected error calling AI service for Flyer writing", e);
             throw new AiServiceException(
                 "Unexpected error during AI service call: " + e.getMessage(), e);
         }

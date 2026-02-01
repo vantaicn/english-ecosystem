@@ -6,6 +6,7 @@ import com.us.aivstep.dto.flyer.CreateFlyerSectionRequest;
 import com.us.aivstep.dto.flyer.CreateFlyerSectionResponse;
 import com.us.aivstep.dto.flyer.FlyerSectionDetailResponse;
 import com.us.aivstep.dto.flyer.FlyerSectionListResponse;
+import com.us.aivstep.dto.flyer.FlyerSectionOverviewResponse;
 import com.us.aivstep.dto.flyer.UpdateFlyerSectionRequest;
 import com.us.aivstep.enums.flyer.EFlyerSkill;
 import com.us.aivstep.service.FlyerSectionService;
@@ -18,7 +19,6 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -155,27 +155,20 @@ public class FlyerSectionController {
     
     /**
      * Get a Flyer section by ID.
-     * Supports optional filtering of parts by part numbers.
+     * Returns basic section info with user attempt history.
      *
      * @param id section ID
-     * @param partNumbers optional list of part numbers to include (e.g., 1,2,3). 
-     *                    If not provided, returns section info without parts.
-     * @param includeAnswers whether to include answers (default: true).
-     *                       Set to false for practice mode.
-     * @return section detail response with requested parts
+     * @return section detail response with user histories
      */
     @GetMapping("/{id}")
     @Operation(
             summary = "Get a Flyer section by ID",
-            description = "Retrieves a single Flyer section by its ID. "
-                    + "Use part_numbers parameter to specify which parts to include (e.g., part_numbers=1,2,3). "
-                    + "Use include_answers=false for practice mode (hides correct answers). "
-                    + "If part_numbers not provided, returns section info without detailed parts.",
+            description = "Retrieves a single Flyer section by its ID with basic info and user attempt history.",
             responses = {
                 @ApiResponse(
                         responseCode = "200",
                         description = "Section retrieved successfully",
-                        content = @Content(schema = @Schema(implementation = FlyerSectionDetailResponse.class))
+                        content = @Content(schema = @Schema(implementation = FlyerSectionOverviewResponse.class))
                     ),
                 @ApiResponse(responseCode = "401", description = "Not authenticated"),
                 @ApiResponse(responseCode = "404", description = "Section not found")
@@ -183,20 +176,12 @@ public class FlyerSectionController {
     )
     public ResponseEntity<Map<String, Object>> getFlyerSectionById(
             @Parameter(description = "Section ID")
-            @PathVariable Long id,
-            
-            @Parameter(description = "Comma-separated list of part numbers to include (e.g., 1,2,3). "
-                    + "Omit to get section info without parts.")
-            @RequestParam(name = "part_numbers", required = false) List<Integer> partNumbers,
-            
-            @Parameter(description = "Include answers in response (default: true). "
-                    + "Set to false for practice mode to hide correct answers.")
-            @RequestParam(name = "include_answers", required = false, defaultValue = "true") Boolean includeAnswers
+            @PathVariable Long id
     ) {
         // Get userId from authenticated user
         Long userId = AuthUtil.getCurrentUserId();
         
-        Object response = flyerSectionService.getFlyerSectionById(id, partNumbers, includeAnswers, userId);
+        FlyerSectionDetailResponse response = flyerSectionService.getFlyerSectionById(id, userId);
         
         Map<String, Object> body = new HashMap<>();
         body.put("message", Message.SECTION_DETAIL_SUCCESS);
