@@ -2,6 +2,10 @@ package com.us.aivstep.service.impl;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.us.aivstep.client.AiServiceClient;
+import com.us.aivstep.config.AiServiceProperties;
+import com.us.aivstep.dto.ai.FlyerWritingAssessmentRequest;
+import com.us.aivstep.dto.ai.FlyerWritingAssessmentResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.FlyerSectionPracticeHistoryItem;
 import com.us.aivstep.dto.flyer.sectionpractice.FlyerSectionPracticeHistoryResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.FlyerSectionPracticeResultResponse;
@@ -46,6 +50,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -76,6 +81,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
     private final FlyerReadingWritingPartRepository readingWritingPartRepository;
     private final FlyerSpeakingPartRepository speakingPartRepository;
     private final ObjectMapper objectMapper;
+    private final AiServiceClient aiServiceClient;
+    private final AiServiceProperties aiServiceProperties;
 
     @Override
     @Transactional
@@ -733,10 +740,12 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 .collect(Collectors.toList());
         }
         
-        // Only Part 4 (MCQ) needs answer choices at question level
+        // Part 4 (MCQ) needs answer choices at question level
+        // Part 3 has a special case: last question is MCQ (choose best name for story)
+        // For Part 3, check each question - if it has multiple answers, it's MCQ
         List<StartFlyerSectionPracticeResponse.QuestionDetail> questionDetails = 
             questions.stream()
-                .map(q -> buildQuestionDetail(q, isMcqType))
+                .map(q -> buildRwQuestionDetail(q, isMcqType, isPoolAnswerType))
                 .collect(Collectors.toList());
         
         return StartFlyerSectionPracticeResponse.PartSummary.builder()
@@ -829,6 +838,52 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
     }
     
     /**
+     * Build question detail for R&W parts with special handling for Part 3.
+     * Part 3's last question (choose best name for story) is MCQ type with multiple answers.
+     * Other Part 3 questions are fill-in-blank using part-level answer pool.
+     */
+    private StartFlyerSectionPracticeResponse.QuestionDetail buildRwQuestionDetail(
+            FlyerQuestion question, boolean isMcqType, boolean isPoolAnswerType) {
+        
+        List<StartFlyerSectionPracticeResponse.AnswerChoice> choices = null;
+        
+        if (isMcqType) {
+            // Part 4: all questions are MCQ
+            List<FlyerPartAnswer> answers = flyerAnswerRepository.findByQuestionId(question.getId());
+            choices = answers.stream()
+                .map(a -> StartFlyerSectionPracticeResponse.AnswerChoice.builder()
+                    .answerId(a.getId())
+                    .content(a.getContent())
+                    .imageUrl(a.getImageUrl())
+                    .build())
+                .collect(Collectors.toList());
+        } else if (isPoolAnswerType) {
+            // Part 1, 2, 3: check if this specific question has multiple answers (MCQ)
+            // Part 3's last question is MCQ (choose best name for story)
+            List<FlyerPartAnswer> questionAnswers = flyerAnswerRepository.findByQuestionId(question.getId());
+            if (questionAnswers.size() > 1) {
+                // This is an MCQ question within a pool-answer part (e.g., Part 3 last question)
+                choices = questionAnswers.stream()
+                    .map(a -> StartFlyerSectionPracticeResponse.AnswerChoice.builder()
+                        .answerId(a.getId())
+                        .content(a.getContent())
+                        .imageUrl(a.getImageUrl())
+                        .build())
+                    .collect(Collectors.toList());
+            }
+            // If only 1 answer or no answer, it's a fill-in-blank question - no answerChoices needed
+        }
+        
+        return StartFlyerSectionPracticeResponse.QuestionDetail.builder()
+            .questionId(question.getId())
+            .questionNumber(question.getQuestionNumber())
+            .questionText(question.getQuestionText())
+            .imageUrl(question.getImageUrl())
+            .answerChoices(choices)
+            .build();
+    }
+    
+    /**
      * Score a Listening part based on its type.
      * - Part 1, 3, 5: Matching type - user selects from part-level answer pool
      * - Part 2: Text fill type - user types text answers
@@ -842,13 +897,13 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         if (isMatchingTypePart(partNumber)) {
             // Part 1, 3, 5: Matching type
-            return scoreMatchingPart(history, partAnswer);
+            return scoreMatchingPart(history, partAnswer, EFlyerSkill.L);
         } else if (isMcqTypePart(partNumber)) {
             // Part 4: MCQ type
             return scoreMcqPart(history, partAnswer, EFlyerSkill.L);
         } else {
             // Part 2: Text fill type
-            return scoreTextFillPart(history, partAnswer);
+            return scoreTextFillPart(history, partAnswer, EFlyerSkill.L);
         }
     }
     
@@ -856,7 +911,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
      * Score a Reading & Writing part based on its type.
      * - Part 1, 2, 3: Pool answer type - user selects from part-level answer pool
      * - Part 4: MCQ type - user selects from per-question choices
-     * - Part 5, 6, 7: Text fill type - user types text answers
+     * - Part 5, 6: Text fill type - user types text answers
+     * - Part 7: Creative Writing - AI graded
      */
     private SubmitFlyerSectionPracticeResponse.PartResult scoreReadingWritingPart(
             FlyerSectionHistory history,
@@ -866,23 +922,43 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         if (isRwPoolAnswerTypePart(partNumber)) {
             // Part 1, 2, 3: Pool answer type (same as matching)
-            return scoreMatchingPart(history, partAnswer);
+            return scoreMatchingPart(history, partAnswer, EFlyerSkill.RW);
         } else if (isRwMcqTypePart(partNumber)) {
             // Part 4: MCQ type
             return scoreMcqPart(history, partAnswer, EFlyerSkill.RW);
+        } else if (isRwWritingPart(partNumber)) {
+            // Part 7: Creative Writing - AI graded
+            return scoreWritingPartWithAI(history, partAnswer);
         } else {
-            // Part 5, 6, 7: Text fill type
-            return scoreTextFillPart(history, partAnswer);
+            // Part 5, 6: Text fill type
+            return scoreTextFillPart(history, partAnswer, EFlyerSkill.RW);
         }
     }
     
     /**
-     * Score matching type parts (Part 1, 3, 5).
+     * Check if R&W part is the writing part (Part 7).
+     */
+    private boolean isRwWritingPart(String partNumber) {
+        if (partNumber == null) {
+            return false;
+        }
+        try {
+            int num = Integer.parseInt(partNumber);
+            return num == 7;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+    
+    /**
+     * Score matching type parts (Part 1, 3, 5 for Listening; Part 1, 2, 3 for R&W).
      * User selects answerId for each questionId from the part-level answer pool.
+     * Supports both numeric answer IDs and text content matching.
      */
     private SubmitFlyerSectionPracticeResponse.PartResult scoreMatchingPart(
             FlyerSectionHistory history,
-            SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer) {
+            SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer,
+            EFlyerSkill skill) {
         
         Map<String, String> matchingAnswers = partAnswer.getMatchingAnswers();
         if (matchingAnswers == null || matchingAnswers.isEmpty()) {
@@ -894,13 +970,30 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         for (Map.Entry<String, String> entry : matchingAnswers.entrySet()) {
             Long questionId = Long.parseLong(entry.getKey());
-            Long selectedAnswerId = Long.parseLong(entry.getValue());
+            String userAnswerValue = entry.getValue();
             
             // Get the correct answer for this question
             FlyerPartAnswer correctAnswer = flyerAnswerRepository.findByQuestionIdAndIsCorrectTrue(questionId);
             
-            if (correctAnswer != null && correctAnswer.getId().equals(selectedAnswerId)) {
-                correctCount++;
+            if (correctAnswer != null) {
+                boolean isCorrect = false;
+                
+                try {
+                    // Try to parse as answer ID (numeric)
+                    Long selectedAnswerId = Long.parseLong(userAnswerValue);
+                    isCorrect = correctAnswer.getId().equals(selectedAnswerId);
+                } catch (NumberFormatException e) {
+                    // If not numeric, treat as text content and match by content
+                    if (correctAnswer.getContent() != null && userAnswerValue != null) {
+                        String correctText = normalizeTextAnswer(correctAnswer.getContent());
+                        String userText = normalizeTextAnswer(userAnswerValue);
+                        isCorrect = correctText.equals(userText);
+                    }
+                }
+                
+                if (isCorrect) {
+                    correctCount++;
+                }
             }
         }
         
@@ -914,7 +1007,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 .partId(partAnswer.getPartId())
                 .answer(answerJson)
                 .score(BigDecimal.valueOf(score).setScale(2, RoundingMode.HALF_UP))
-                .type(EFlyerSkill.L)
+                .type(skill)
                 .build();
             partAnswerRepository.save(answerEntity);
         } catch (JsonProcessingException e) {
@@ -937,7 +1030,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
      */
     private SubmitFlyerSectionPracticeResponse.PartResult scoreTextFillPart(
             FlyerSectionHistory history,
-            SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer) {
+            SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer,
+            EFlyerSkill skill) {
         
         Map<String, String> textAnswers = partAnswer.getTextAnswers();
         if (textAnswers == null || textAnswers.isEmpty()) {
@@ -949,14 +1043,14 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         for (Map.Entry<String, String> entry : textAnswers.entrySet()) {
             Long questionId = Long.parseLong(entry.getKey());
-            String userAnswer = entry.getValue().trim().toLowerCase();
+            String userAnswer = normalizeTextAnswer(entry.getValue());
             
             // Get the correct answer for this question
             FlyerPartAnswer correctAnswer = flyerAnswerRepository.findByQuestionIdAndIsCorrectTrue(questionId);
             
             if (correctAnswer != null && correctAnswer.getContent() != null) {
-                String correctText = correctAnswer.getContent().trim().toLowerCase();
-                if (correctText.equals(userAnswer)) {
+                String correctText = normalizeTextAnswer(correctAnswer.getContent());
+                if (compareTextAnswers(userAnswer, correctText)) {
                     correctCount++;
                 }
             }
@@ -972,7 +1066,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 .partId(partAnswer.getPartId())
                 .answer(answerJson)
                 .score(BigDecimal.valueOf(score).setScale(2, RoundingMode.HALF_UP))
-                .type(EFlyerSkill.L)
+                .type(skill)
                 .build();
             partAnswerRepository.save(answerEntity);
         } catch (JsonProcessingException e) {
@@ -987,6 +1081,55 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .score(score)
             .scored(true)
             .build();
+    }
+    
+    /**
+     * Normalize text answer for comparison.
+     * - Trims whitespace
+     * - Converts to lowercase
+     * - Removes extra spaces
+     * - Removes common punctuation that shouldn't affect meaning
+     */
+    private String normalizeTextAnswer(String text) {
+        if (text == null) {
+            return "";
+        }
+        return text
+            .trim()
+            .toLowerCase()
+            // Remove multiple spaces
+            .replaceAll("\\s+", " ")
+            // Remove leading/trailing punctuation (but keep apostrophes for contractions)
+            .replaceAll("^[.,!?;:]+|[.,!?;:]+$", "")
+            .trim();
+    }
+    
+    /**
+     * Compare two text answers for equivalence.
+     * Supports exact match and some flexible matching for common variations.
+     */
+    private boolean compareTextAnswers(String userAnswer, String correctAnswer) {
+        if (userAnswer == null || correctAnswer == null) {
+            return false;
+        }
+        
+        // Direct equality check (already normalized)
+        if (userAnswer.equals(correctAnswer)) {
+            return true;
+        }
+        
+        // Check if the answer contains multiple acceptable answers separated by /
+        // e.g., "colour/color" means both are acceptable
+        if (correctAnswer.contains("/")) {
+            String[] alternatives = correctAnswer.split("/");
+            for (String alt : alternatives) {
+                if (normalizeTextAnswer(alt).equals(userAnswer)) {
+                    return true;
+                }
+            }
+        }
+        
+        return false;
     }
 
     private SubmitFlyerSectionPracticeResponse.PartResult scoreMcqPart(
@@ -1004,14 +1147,20 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         // Grade each answer
         for (Map.Entry<String, String> entry : mcqAnswers.entrySet()) {
-            Long selectedAnswerId = Long.parseLong(entry.getValue());
-            
-            // Check if selected answer is correct
-            FlyerPartAnswer selectedAnswer = flyerAnswerRepository.findById(selectedAnswerId)
-                .orElse(null);
-            
-            if (selectedAnswer != null && Boolean.TRUE.equals(selectedAnswer.getIsCorrect())) {
-                correctCount++;
+            try {
+                Long selectedAnswerId = Long.parseLong(entry.getValue());
+                
+                // Check if selected answer is correct
+                FlyerPartAnswer selectedAnswer = flyerAnswerRepository.findById(selectedAnswerId)
+                    .orElse(null);
+                
+                if (selectedAnswer != null && Boolean.TRUE.equals(selectedAnswer.getIsCorrect())) {
+                    correctCount++;
+                }
+            } catch (NumberFormatException e) {
+                log.warn("Invalid MCQ answer format for question {}: {}. Expected numeric answer ID.", 
+                    entry.getKey(), entry.getValue());
+                // Skip this answer
             }
         }
         
@@ -1041,6 +1190,125 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .score(score)
             .scored(true)
             .build();
+    }
+    
+    /**
+     * Score R&W Part 7 (Creative Writing) using AI service.
+     * This part requires AI assessment as it's free-form writing.
+     */
+    private SubmitFlyerSectionPracticeResponse.PartResult scoreWritingPartWithAI(
+            FlyerSectionHistory history,
+            SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer) {
+        
+        String studentResponse = partAnswer.getFreeTextAnswer();
+        if (studentResponse == null || studentResponse.trim().isEmpty()) {
+            // Store empty answer without AI grading
+            UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
+                .sectionHistory(history)
+                .partId(partAnswer.getPartId())
+                .answer("")
+                .score(BigDecimal.ZERO)
+                .type(EFlyerSkill.RW)
+                .build();
+            partAnswerRepository.save(answerEntity);
+            
+            return SubmitFlyerSectionPracticeResponse.PartResult.builder()
+                .partNumber(partAnswer.getPartNumber())
+                .partId(partAnswer.getPartId())
+                .totalQuestions(1)
+                .score(0.0)
+                .scored(true)
+                .build();
+        }
+        
+        try {
+            // Get the part to retrieve image prompts
+            FlyerReadingWritingPart rwPart = readingWritingPartRepository.findById(partAnswer.getPartId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                    "Reading & Writing part not found: " + partAnswer.getPartId()));
+            
+            // Parse image URLs from the part (stored as JSON array string)
+            List<String> imagePrompts = new ArrayList<>();
+            if (rwPart.getImageUrl() != null && !rwPart.getImageUrl().isEmpty()) {
+                try {
+                    // Try parsing as JSON array
+                    imagePrompts = Arrays.asList(objectMapper.readValue(rwPart.getImageUrl(), String[].class));
+                } catch (JsonProcessingException e) {
+                    // If not JSON array, treat as single URL
+                    imagePrompts = List.of(rwPart.getImageUrl());
+                }
+            }
+            
+            // Build AI request
+            FlyerWritingAssessmentRequest aiRequest = FlyerWritingAssessmentRequest.builder()
+                .provider(aiServiceProperties.getDefaultProvider())
+                .temperature(aiServiceProperties.getDefaultTemperature())
+                .studentResponse(studentResponse)
+                .imagePrompts(imagePrompts)
+                .targetLevel("A2")
+                .minWordCount(20)
+                .build();
+            
+            log.info("Calling AI service for Flyer writing assessment: partId={}, wordCount={}", 
+                partAnswer.getPartId(), studentResponse.split("\\s+").length);
+            
+            // Call AI service
+            FlyerWritingAssessmentResponse aiResponse = aiServiceClient.assessFlyerWriting(aiRequest);
+            
+            // Convert AI response to JSON for review field
+            String reviewJson = objectMapper.writeValueAsString(aiResponse);
+            
+            // Map AI score (0-5 Flyer scale) to internal 0-10 scale
+            Double finalScore = aiResponse.getFinalScore() != null 
+                ? aiResponse.getFinalScore() * 2 // 5 shields = 10 points
+                : 0.0;
+            
+            // Save answer with AI score and review
+            UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
+                .sectionHistory(history)
+                .partId(partAnswer.getPartId())
+                .answer(studentResponse)
+                .score(BigDecimal.valueOf(finalScore).setScale(2, RoundingMode.HALF_UP))
+                .review(reviewJson)
+                .type(EFlyerSkill.RW)
+                .build();
+            partAnswerRepository.save(answerEntity);
+            
+            log.info("Flyer writing AI assessment completed: partId={}, score={}, bandLevel={}", 
+                partAnswer.getPartId(), finalScore, aiResponse.getBandLevel());
+            
+            return SubmitFlyerSectionPracticeResponse.PartResult.builder()
+                .partNumber(partAnswer.getPartNumber())
+                .partId(partAnswer.getPartId())
+                .totalQuestions(1)
+                .score(finalScore)
+                .scored(true)
+                .build();
+            
+        } catch (AiServiceClient.AiServiceException e) {
+            log.error("AI service error while grading Flyer writing Part 7: {}", e.getMessage(), e);
+            
+            // Store answer without AI grading (fallback)
+            UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
+                .sectionHistory(history)
+                .partId(partAnswer.getPartId())
+                .answer(studentResponse)
+                .type(EFlyerSkill.RW)
+                .review("{\"error\": \"AI grading temporarily unavailable\"}")
+                .build();
+            partAnswerRepository.save(answerEntity);
+            
+            return SubmitFlyerSectionPracticeResponse.PartResult.builder()
+                .partNumber(partAnswer.getPartNumber())
+                .partId(partAnswer.getPartId())
+                .totalQuestions(1)
+                .scored(false) // Mark as not scored due to AI error
+                .build();
+            
+        } catch (JsonProcessingException e) {
+            log.error("Error processing Flyer writing assessment JSON: {}", e.getMessage(), e);
+            throw new IllegalStateException("Error processing AI response", e);
+        }
     }
 
     private SubmitFlyerSectionPracticeResponse.PartResult storeSpeakingPart(
@@ -1262,11 +1530,32 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         boolean isMcqType = isRwMcqTypePart(partNumber);
         
         // Part-level answer choices for pool answer types (Part 1, 2, 3)
+        // Exclude answers that belong to MCQ questions (questions with multiple answers)
         List<StartFlyerReadingWritingPracticeResponse.AnswerChoice> partAnswerChoices = null;
         if (isPoolAnswerType) {
             List<FlyerPartAnswer> partAnswers = flyerAnswerRepository.findByPartIdAndType(
                 part.getId(), com.us.aivstep.enums.flyer.EFlyerQuestionType.RW);
+            
+            // Find question IDs that have multiple answers (MCQ questions like Part 3's last question)
+            Map<Long, Long> questionAnswerCounts = partAnswers.stream()
+                .filter(a -> a.getQuestion() != null)
+                .collect(Collectors.groupingBy(
+                    a -> a.getQuestion().getId(),
+                    Collectors.counting()
+                ));
+            
+            // Filter out answers that belong to MCQ questions (questions with > 1 answer)
             partAnswerChoices = partAnswers.stream()
+                .filter(a -> {
+                    if (a.getQuestion() == null) {
+                        // Distractors (no question_id) - include in pool
+                        return true;
+                    }
+                    Long questionId = a.getQuestion().getId();
+                    Long count = questionAnswerCounts.getOrDefault(questionId, 0L);
+                    // Include only if question has exactly 1 answer (fill-in-blank correct answer)
+                    return count == 1;
+                })
                 .map(a -> StartFlyerReadingWritingPracticeResponse.AnswerChoice.builder()
                     .answerId(a.getId())
                     .content(a.getContent())
@@ -1278,7 +1567,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         // Build questions (empty for Part 7)
         List<StartFlyerReadingWritingPracticeResponse.ReadingWritingQuestion> rwQuestions = 
             questions.stream()
-                .map(q -> buildReadingWritingQuestion(q, isMcqType))
+                .map(q -> buildReadingWritingQuestion(q, isMcqType, isPoolAnswerType))
                 .collect(Collectors.toList());
         
         return StartFlyerReadingWritingPracticeResponse.ReadingWritingPart.builder()
@@ -1294,12 +1583,17 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
     
     /**
      * Build Reading & Writing question.
+     * Part 4: all questions are MCQ type with answer choices.
+     * Part 3: last question (choose best name for story) is MCQ with multiple answers,
+     * other questions are fill-in-blank using part-level answer pool.
      */
     private StartFlyerReadingWritingPracticeResponse.ReadingWritingQuestion buildReadingWritingQuestion(
-            FlyerQuestion question, boolean includeMcqChoices) {
+            FlyerQuestion question, boolean isMcqType, boolean isPoolAnswerType) {
         
         List<StartFlyerReadingWritingPracticeResponse.AnswerChoice> answerChoices = null;
-        if (includeMcqChoices) {
+        
+        if (isMcqType) {
+            // Part 4: all questions are MCQ
             List<FlyerPartAnswer> answers = flyerAnswerRepository.findByQuestionId(question.getId());
             answerChoices = answers.stream()
                 .map(a -> StartFlyerReadingWritingPracticeResponse.AnswerChoice.builder()
@@ -1308,6 +1602,21 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                     .imageUrl(a.getImageUrl())
                     .build())
                 .collect(Collectors.toList());
+        } else if (isPoolAnswerType) {
+            // Part 1, 2, 3: check if this specific question has multiple answers (MCQ)
+            // Part 3's last question is MCQ (choose best name for story)
+            List<FlyerPartAnswer> questionAnswers = flyerAnswerRepository.findByQuestionId(question.getId());
+            if (questionAnswers.size() > 1) {
+                // This is an MCQ question within a pool-answer part (e.g., Part 3 last question)
+                answerChoices = questionAnswers.stream()
+                    .map(a -> StartFlyerReadingWritingPracticeResponse.AnswerChoice.builder()
+                        .answerId(a.getId())
+                        .content(a.getContent())
+                        .imageUrl(a.getImageUrl())
+                        .build())
+                    .collect(Collectors.toList());
+            }
+            // If only 1 answer or no answer, it's a fill-in-blank question - no answerChoices needed
         }
         
         return StartFlyerReadingWritingPracticeResponse.ReadingWritingQuestion.builder()
@@ -1392,6 +1701,10 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 return null;
             }
             
+            String partNumber = part.getPartNumber();
+            boolean isMatchingType = isMatchingTypePart(partNumber);
+            boolean isMcqType = isMcqTypePart(partNumber);
+            
             // Parse user answer JSON
             ObjectMapper mapper = new ObjectMapper();
             @SuppressWarnings("unchecked")
@@ -1407,6 +1720,20 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             List<FlyerQuestion> questions = allQuestions.stream()
                 .filter(q -> answeredQuestionIds.contains(q.getId()))
                 .collect(Collectors.toList());
+            
+            // Build part-level answer choices for matching type parts (Part 1, 3, 5)
+            List<FlyerSectionPracticeResultResponse.AnswerChoice> partAnswerChoices = null;
+            if (isMatchingType) {
+                List<FlyerPartAnswer> partAnswers = flyerAnswerRepository.findByPartIdAndType(
+                    part.getId(), com.us.aivstep.enums.flyer.EFlyerQuestionType.L);
+                partAnswerChoices = partAnswers.stream()
+                    .map(a -> FlyerSectionPracticeResultResponse.AnswerChoice.builder()
+                        .answerId(a.getId())
+                        .content(a.getContent())
+                        .imageUrl(a.getImageUrl())
+                        .build())
+                    .collect(Collectors.toList());
+            }
             
             // Build question results
             List<FlyerSectionPracticeResultResponse.QuestionResultDetail> questionResults = new ArrayList<>();
@@ -1444,11 +1771,25 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                     }
                 }
                 
+                // Build question-level answer choices for MCQ type parts (Part 4)
+                List<FlyerSectionPracticeResultResponse.AnswerChoice> questionAnswerChoices = null;
+                if (isMcqType) {
+                    List<FlyerPartAnswer> questionAnswers = flyerAnswerRepository.findByQuestionId(question.getId());
+                    questionAnswerChoices = questionAnswers.stream()
+                        .map(a -> FlyerSectionPracticeResultResponse.AnswerChoice.builder()
+                            .answerId(a.getId())
+                            .content(a.getContent())
+                            .imageUrl(a.getImageUrl())
+                            .build())
+                        .collect(Collectors.toList());
+                }
+                
                 questionResults.add(FlyerSectionPracticeResultResponse.QuestionResultDetail.builder()
                     .questionId(question.getId())
                     .questionNumber(question.getQuestionNumber())
                     .questionText(question.getQuestionText())
                     .imageUrl(question.getImageUrl())
+                    .answerChoices(questionAnswerChoices)
                     .userSelectedAnswerId(userSelectedAnswerId)
                     .userSelectedContent(userSelectedContent)
                     .correctAnswerId(correctAnswer != null ? correctAnswer.getId() : null)
@@ -1466,6 +1807,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 .score(userAnswer.getScore() != null ? userAnswer.getScore().doubleValue() : null)
                 .review(userAnswer.getReview())
                 .questionResults(questionResults)
+                .partAnswerChoices(partAnswerChoices)
                 .build();
                 
         } catch (Exception e) {
@@ -1493,6 +1835,10 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 return null;
             }
             
+            String partNumber = part.getPartNumber();
+            boolean isPoolAnswerType = isRwPoolAnswerTypePart(partNumber); // Part 1, 2, 3
+            boolean isMcqType = isRwMcqTypePart(partNumber);               // Part 4
+            
             // Parse user answer JSON
             ObjectMapper mapper = new ObjectMapper();
             @SuppressWarnings("unchecked")
@@ -1508,6 +1854,20 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             List<FlyerQuestion> questions = allQuestions.stream()
                 .filter(q -> answeredQuestionIds.contains(q.getId()))
                 .collect(Collectors.toList());
+            
+            // Build part-level answer choices for pool answer type parts (Part 1, 2, 3)
+            List<FlyerSectionPracticeResultResponse.AnswerChoice> partAnswerChoices = null;
+            if (isPoolAnswerType) {
+                List<FlyerPartAnswer> partAnswers = flyerAnswerRepository.findByPartIdAndType(
+                    part.getId(), com.us.aivstep.enums.flyer.EFlyerQuestionType.RW);
+                partAnswerChoices = partAnswers.stream()
+                    .map(a -> FlyerSectionPracticeResultResponse.AnswerChoice.builder()
+                        .answerId(a.getId())
+                        .content(a.getContent())
+                        .imageUrl(a.getImageUrl())
+                        .build())
+                    .collect(Collectors.toList());
+            }
             
             // Build question results
             List<FlyerSectionPracticeResultResponse.QuestionResultDetail> questionResults = new ArrayList<>();
@@ -1545,11 +1905,27 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                     }
                 }
                 
+                // Build question-level answer choices for MCQ type parts (Part 4)
+                // Also for Part 3's last question (choose best name for story) which has multiple answers
+                List<FlyerSectionPracticeResultResponse.AnswerChoice> questionAnswerChoices = null;
+                List<FlyerPartAnswer> questionAnswers = flyerAnswerRepository.findByQuestionId(question.getId());
+                if (isMcqType || (isPoolAnswerType && questionAnswers.size() > 1)) {
+                    // Part 4 or Part 3's MCQ question (has multiple answers)
+                    questionAnswerChoices = questionAnswers.stream()
+                        .map(a -> FlyerSectionPracticeResultResponse.AnswerChoice.builder()
+                            .answerId(a.getId())
+                            .content(a.getContent())
+                            .imageUrl(a.getImageUrl())
+                            .build())
+                        .collect(Collectors.toList());
+                }
+                
                 questionResults.add(FlyerSectionPracticeResultResponse.QuestionResultDetail.builder()
                     .questionId(question.getId())
                     .questionNumber(question.getQuestionNumber())
                     .questionText(question.getQuestionText())
                     .imageUrl(question.getImageUrl())
+                    .answerChoices(questionAnswerChoices)
                     .userSelectedAnswerId(userSelectedAnswerId)
                     .userSelectedContent(userSelectedContent)
                     .correctAnswerId(correctAnswer != null ? correctAnswer.getId() : null)
@@ -1567,6 +1943,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 .score(userAnswer.getScore() != null ? userAnswer.getScore().doubleValue() : null)
                 .review(userAnswer.getReview())
                 .questionResults(questionResults)
+                .partAnswerChoices(partAnswerChoices)
                 .build();
                 
         } catch (Exception e) {
