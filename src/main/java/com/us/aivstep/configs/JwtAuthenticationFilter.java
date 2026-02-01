@@ -28,17 +28,28 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain chain)
         throws ServletException, IOException {
-        String header = request.getHeader("Authorization");
+        // Skip JWT for login/register/refresh: do not parse old token (avoid ExpiredJwtException when login again)
+        String path = request.getRequestURI();
+        if (path != null && path.startsWith("/api/v1/auth/")) {
+            chain.doFilter(request, response);
+            return;
+        }
 
+        String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
-            String username = jwtUtil.extractUsername(token);
-
-            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails user = userDetailsService.loadUserByUsername(username);
-                UsernamePasswordAuthenticationToken auth =
-                    new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
-                SecurityContextHolder.getContext().setAuthentication(auth);
+            try {
+                String username = jwtUtil.extractUsername(token);
+                if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                    UserDetails user = userDetailsService.loadUserByUsername(username);
+                    UsernamePasswordAuthenticationToken auth =
+                        new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                }
+            } catch (ExpiredJwtException e) {
+                // Token expired: do nothing
+            } catch (Exception e) {
+                // Token invalid: do nothing
             }
         }
         chain.doFilter(request, response);
