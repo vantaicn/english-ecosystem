@@ -38,6 +38,7 @@ ai-service:
   writing-assessment-endpoint: /v1/vstep-writing/assess
   speaking-assessment-endpoint: /v1/vstep-speaking/assess-full-test
   flyer-writing-assessment-endpoint: /v1/flyer-writing/assess
+  chat-ai-endpoint: /v1/chat
   default-provider: ${AI_PROVIDER:gemini@gemini-2.5-flash}
   default-temperature: ${AI_TEMPERATURE:0.3}
   timeout-seconds: ${AI_TIMEOUT:60}
