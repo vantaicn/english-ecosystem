@@ -8,6 +8,7 @@ import com.us.aivstep.entity.ChatHistory;
 import com.us.aivstep.enums.chatbot.ERole;
 import com.us.aivstep.repository.ChatHistoryRepository;
 import com.us.aivstep.service.ChatbotService;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -44,7 +45,7 @@ public class ChatbotServiceImpl implements ChatbotService {
             .collect(Collectors.toList());
     }
 
-    public SseEmitter handleChatRequest(Long userId, String message, MultipartFile image) {
+    public SseEmitter handleChatRequest(Long userId, String message, String provider, MultipartFile image) {
         SseEmitter emitter = new SseEmitter(180000L);
 
         ChatHistory userChat = ChatHistory.builder()
@@ -96,7 +97,7 @@ public class ChatbotServiceImpl implements ChatbotService {
         executorService.submit(() -> {
             try {
                 AiChatRequest request = AiChatRequest.builder()
-                    .provider(aiProperties.getDefaultProvider() != null ? aiProperties.getDefaultProvider() : "gemini@gemini-2.5-flash")
+                    .provider(Objects.isNull(provider) ? aiProperties.getDefaultProvider() : provider)
                     .temperature(0.3)
                     .maxTokens(1024)
                     .userId("user_" + userId)

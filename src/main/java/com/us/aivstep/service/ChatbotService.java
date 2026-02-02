@@ -20,5 +20,5 @@ public interface ChatbotService {
      */
     List<ChatResponse> getChatHistory(Long id, Integer limit);
 
-    SseEmitter handleChatRequest(Long userId, String message, MultipartFile image);
+    SseEmitter handleChatRequest(Long userId, String message, String provider, MultipartFile image);
 }

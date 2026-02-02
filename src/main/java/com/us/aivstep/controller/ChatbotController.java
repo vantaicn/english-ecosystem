@@ -65,9 +65,12 @@ public class ChatbotController {
         @Parameter(description = "The text prompt or question for the AI", required = true)
         @RequestParam("message") String message,
 
+        @Parameter(description = "Provider for the AI", required = true)
+        @RequestParam("provider") String provider,
+
         @Parameter(description = "Optional image file for visual context")
         @RequestPart(value = "image", required = false) MultipartFile image
     ) {
-        return chatbotService.handleChatRequest(userId, message, image);
+        return chatbotService.handleChatRequest(userId, message, provider, image);
     }
 }
