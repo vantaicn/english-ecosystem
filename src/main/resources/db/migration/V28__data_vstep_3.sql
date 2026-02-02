@@ -95,7 +95,17 @@ $$
         --- WRITING PARTS ---
         INSERT INTO vstep_writing_parts (part_number, description, sample, topic_id, section_id)
         VALUES ('1',
-                'You live in Ho Chi Minh City. You moved to Manchester to study English three months ago. You have just received an email from a friend of mine, Sara from London. Read part of her email below: "What''s Manchester like? I bet the weather''s not too good! Have you still got that part-time job in the fast-food restaurant? It must be a good way of speaking to new people and making friends. What about the family you''re staying with? Do you go out much in the evening? I hope the English classes are going well." Write a reply to Sara describing Manchester, your job, host family, evening activities, and English classes.',
+                'You should spend about 20 minutes on this task.
+You live in Ho Chi Minh City. You moved to Manchester to study English three months ago. You have just received an email from a friend of mine, Sara from London. Read part of her email below.
+
+What''s Manchester like? I bet the weather''s not too good!
+Have you still got that part-time job in the fast-food restaurant? It must be a good way of speaking to new people and making friends.
+What about the family you''re staying with? Do you go out much in the evening?
+I hope the English classes are going well.
+Sara
+Write a reply to Sara. In your email, you have to describe Manchester and the weather there, tell her about your part-time job, the family you are staying with, and your activities in the evening, and finally you have to write about your English classes there.
+
+You should write at least 120 words.',
                 'Dear Sara,
 Thanks a lot for your lovely email! It was wonderful to catch up with you. Manchester is a vibrant city, though the weather is certainly a challenge. It rains quite frequently, which is a huge contrast to the sunny days in Ho Chi Minh City.
 Regarding my job, I am still working at the fast-food restaurant. It is indeed a fantastic way to interact with locals and improve my communication skills. As for my accommodation, the host family I am staying with is incredibly welcoming. They have made me feel right at home since day one. In the evenings, I typically relax with them or occasionally head out to explore the local pubs with friends.
@@ -104,7 +114,15 @@ Warm regards,
 (Name)',
                 v_topic_w1_id, v_writing_section_id),
                ('2',
-                'In order to solve traffic problems, Vietnamese government should tax private car owners heavily and use the money to improve public transportation. What are the advantages and disadvantages of such a solution? Give reasons for your answer and include any relevant examples from your own experience or knowledge.',
+                'You should spend about 40 minutes on this task.
+Write about the following topic:
+
+In order to solve traffic problems, Vietnamese government should tax private car owners heavily and use the money to improve public transportation.
+What are the advantages and disadvantages of such a solution?
+Give reasons for your answer and include any relevant examples from your own experience or knowledge.
+
+You should write at least 250 words.
+',
                 'The issue of urban traffic congestion in Vietnam has prompted various proposals, one of which involves imposing heavy taxes on private car owners to finance public transport improvements. This approach presents a mix of significant benefits and potential drawbacks.
 One primary advantage is the potential reduction in traffic density. By increasing the costs of car ownership through taxation, the government can discourage the use of private vehicles, thereby alleviating congestion in major cities like Hanoi and Ho Chi Minh City. Furthermore, the revenue generated can be reinvested into developing a more efficient and reliable public transit network. This creates a cycle where better facilities encourage more people to abandon their cars.
 However, there are notable disadvantages to consider. Firstly, this policy might impose a financial burden on the middle class, for whom a car is often a significant investment for family safety and convenience. Secondly, if the current public transport infrastructure is still inadequate, high taxes may cause public frustration as citizens are left without viable alternatives. Without a synchronized development of buses and metros, taxing cars alone might not solve the core problem.
@@ -136,7 +154,15 @@ Your eating habits:
                 'Situation: You are choosing a birthday gift for your friend. There are three suggestions: a book, a music show ticket, and a shopping coupon. Which do you think is the best choice?',
                 'Among the three options provided, I believe a music show ticket would be the most suitable birthday present. The primary reason is that it offers a memorable experience rather than just a physical object. While a book is educational and a shopping coupon provides flexibility, they lack the "wow" factor. A music concert, on the other hand, allows my friend to relax and enjoy their favorite hobby, making the birthday truly special.',
                 v_topic_s2_id, v_speaking_section_id),
-               ('3', 'Topic Development', 'Topic: Cheap air travel should be promoted. (Offers a flexible travelling mode, Reduces travelling costs, Creates business opportunities). Follow-up questions: Do you think that governments should encourage cheap flights? Are there any problems with low-cost air travel?',
+               ('3', 'Topic Development', 'Topic: Cheap air travel should be promoted.
+    - Offers a flexible travelling mode.
+    - Reduces travelling costs.
+    - Creates business opportunities.
+    - [Your own idea]
+Follow-up questions:
+    - Do you think that governments should encourage cheap flights?
+    - Are there any problems with low-cost air travel?
+    - Cheap air tickets should be offered on domestic flights or international flights?',
                 'It is widely believed that low-cost air travel deserves promotion due to its significant advantages. Primarily, it provides a highly flexible mode of transport, enabling passengers to schedule trips more easily. Furthermore, the reduction in travel expenses makes flying accessible to a broader range of socio-economic groups. Economically, cheap flights foster business growth by facilitating face-to-face meetings and trade. Additionally, it significantly boosts the local tourism industry. In conclusion, the expansion of budget airlines is a positive trend for modern society.',
                 v_topic_s3_id, v_speaking_section_id);
 

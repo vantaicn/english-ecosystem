@@ -92,14 +92,22 @@ $$
         --- WRITING PARTS ---
         INSERT INTO vstep_writing_parts (part_number, description, sample, topic_id, section_id)
         VALUES ('1',
-                'You had arranged to meet a friend next week, but you have realized that you will not be able to go. Write a letter to your friend. In your letter: Cancel the meeting with your friend and apologize. Explain why you cannot be able to meet your friend. Suggest where and when you could see each other instead.',
+                'You should spend about 20 minutes on this task.
+You had arranged to meet a friend next week, but you have realized that you will not be able to go. Write a letter to your friend. In your letter:
+    - Cancel the meeting with your friend and apologize
+    - Explain why you cannot be able to meet your friend
+    - Suggest where and when you could see each other instead
+You should write at least 120 words.',
                 'Dear John,
 I am writing this email to tell you that I can’t meet you in Hanoi next Sunday as plan as I have an urgent meeting with the manager on that day to solve some problems in my company. Because a lot of work must be done so I think we can’t finish our work before 5pm. I am so sorry for that. It’s a long time I haven’t seen you. I really want to see you and your family. We have a lot of things to talk about.
 Next month I am having a holiday in Nha Trang with my company. I will stay there for five days, from 1st to 5th, July. It would be great if I can see you there in Nha Trang then. Can I see you on the fourth of July? Is it OK if I can see you in the evening and have dinner with you on Nha Trang beach? Please let me know as soon as possible.
 I am looking forward to hearing from you.
 Love', v_topic_w1_id, v_writing_section_id),
                ('2',
-                'There is a big number of people who wish to live in big cities. Write an essay to an educated reader to discuss the advantages and disadvantages of living in big cities. Include reasons and any relevant examples to support your answer.',
+                'You should spend about 40 minutes on this task.
+There is a big number of people who wish to live in big cities.
+Write an essay to an educated reader to discuss the advantages and disadvantages of living in big cities. Include reasons and any relevant examples to support your answer.
+You should write at least 250 words.',
                 'It is the fact that more and more people are becoming interested in living in big cities. However, there are both advantages and disadvantages of living there.
 On the one hand, living in a big city has some certain benefits. Firstly, people can get good jobs easily as there are a lot of big companies, factories, as well as services there. It is the reason why a lot of people rush to big cities to work. Secondly, there are many kinds of entertainment for people to enjoy and relax in free time. They can go to the cinemas, theatres, shopping centres, where they can buy everything. Life will be boring if we do not have those things. Finally, education and health care in cities are much better than in the countryside. Children have chance to learn at good schools.
 On the other hand, however, there are some disadvantages of living in a big city. Firstly, it is crowded. There is not enough space for people to live in. People have to live in small houses or rent a small flats. Secondly, it is dirty and noisy. Smoke and dirt from cars, motorbikes and factories is everywhere while there are almost no trees. This can badly affect people’s health.

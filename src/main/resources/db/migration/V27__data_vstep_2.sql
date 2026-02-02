@@ -95,7 +95,11 @@ $$
         --- WRITING PARTS ---
         INSERT INTO vstep_writing_parts (part_number, description, sample, topic_id, section_id)
         VALUES ('1',
-                'Your friend Jane has written you a letter. Part of it says: "What''s your favorite day of the week? I''d love to hear all about it." Write an email responding to your friend. You should write at least 120 words.',
+                'You should spend about 20 minutes on this task.
+Your friend Jane has written you a letter. Part of it says:
+"What''s your favorite day of the week? I''d love to hear all about it."
+Write an email responding to your friend.
+You should write at least 120 words.',
                 'Dear Jane,
 I was so happy to receive your letter and hear that you are doing well. It has been a while since we last caught up. Regarding your question about my favorite day of the week, I would have to say it is definitely Saturday.
 The main reason I love Saturday is that it marks the beginning of the weekend. After a long and stressful week of working hard, Saturday is the time when I can finally switch off my alarm clock and sleep in a little later than usual. It feels incredibly refreshing to wake up without any rush.
@@ -105,7 +109,11 @@ I look forward to hearing from you soon.
 Best regards,
 Minh',v_topic_w1_id, v_writing_section_id),
                ('2',
-                'Nowadays online shopping becomes more popular than in-store shopping. Is it a positive or a negative development? Give your reasons and examples. Write an essay to an educated reader to discuss the effect of online shopping. Include reasons and any relevant examples to support your answer. You should write at least 250 words.',
+                'You should spend about 40 minutes on this task.
+Nowadays online shopping becomes more popular than in-store shopping. Is it a positive or a negative development? Give your reasons and examples.
+Write an essay to an educated reader to discuss the effect of online shopping.
+Include reasons and any relevant examples to support your answer.
+You should write at least 250 words',
                 'In recent years, the rapid advancement of technology has revolutionized the way people purchase goods, leading to a significant shift from traditional in-store shopping to online shopping. In my opinion, this is a predominantly positive development due to the convenience it offers and the wider variety of choices available to consumers.
 First and foremost, the most significant benefit of online shopping is convenience. Unlike physical stores, which have fixed operating hours, online marketplaces are accessible 24/7. This flexibility allows busy individuals to shop whenever they have free time, whether it is late at night or early in the morning, without leaving the comfort of their homes. For example, a working mother can order groceries or clothes for her children during her lunch break simply by using a smartphone app. This saves a tremendous amount of time and effort compared to traveling to a shopping mall, finding parking, and waiting in long queues.
 Secondly, online platforms provide customers with better prices and a broader range of products. With just a few clicks, shoppers can compare prices across multiple vendors to find the best deal. Furthermore, e-commerce sites often offer exclusive discounts, vouchers, and global shipping, giving buyers access to products that might not be available locally. For instance, a student in Vietnam can easily purchase a rare book from Amazon in the US, which would be impossible with traditional shopping.
