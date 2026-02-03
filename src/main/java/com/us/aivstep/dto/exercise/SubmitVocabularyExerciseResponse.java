@@ -6,26 +6,19 @@ import lombok.Data;
 /**
  * Response DTO for vocabulary exercise submission.
  *
- * <p>The format of correctAnswer depends on question_type:
- *
- * <p>1. REWRITE_WORD:
- *    - correctAnswer: "happy" (the correct English word)
- *
- * <p>2. MULTIPLE_CHOICE:
- *    - correctAnswer: "A" (the correct choice letter)
- *
- * <p>3. MATCH_COLUMNS:
- *    - correctAnswer: JSON string with correct mappings
- *    Example: "{\"happy\": \"vui vẻ\", \"sad\": \"buồn\", \"angry\": \"tức giận\", \"excited\": \"hào hứng\"}"
+ * <p>correct_answer format by question_type:
+ * - REWRITE_WORD: English word (e.g. "happy").
+ * - MULTIPLE_CHOICE: English word (e.g. "happy").
+ * - MATCH_COLUMNS: JSON string of correct word->meaning mapping.
  */
 @Data
 public class SubmitVocabularyExerciseResponse {
-    
+
     @JsonProperty("is_correct")
     private Boolean isCorrect;
-    
+
     @JsonProperty("correct_answer")
-    private String correctAnswer; // Format depends on question_type (see class documentation)
-    
+    private String correctAnswer;
+
     private String explanation;
 }

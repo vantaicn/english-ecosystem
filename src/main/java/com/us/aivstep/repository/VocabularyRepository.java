@@ -78,4 +78,30 @@ public interface VocabularyRepository extends JpaRepository<Vocabulary, Long> {
         @Param("level") String level,
         @Param("filter") String filter,
         Pageable pageable);
+
+    /**
+     * Find vocabularies by topic with priority: not learned first, then learned longest ago, then by id.
+     */
+    @Query("SELECT v FROM Vocabulary v "
+        + "LEFT JOIN LearnVocabularyHistory h ON v.id = h.vocabularyId AND h.learnerId = :learnerId "
+        + "WHERE v.topicId = :topicId "
+        + "ORDER BY CASE WHEN h.learnedAt IS NULL THEN 0 ELSE 1 END ASC, "
+        + "h.learnedAt ASC, v.id ASC")
+    Page<Vocabulary> findByTopicIdWithPriority(
+        @Param("topicId") Long topicId,
+        @Param("learnerId") Long learnerId,
+        Pageable pageable);
+
+    /**
+     * Find random vocabularies by topic, excluding given ID (for MULTIPLE_CHOICE wrong options).
+     * Use Pageable to limit (e.g. PageRequest.of(0, 3) for 3 random words).
+     */
+    @Query(value = "SELECT * FROM vocabularies WHERE topic_id = :topicId AND id != :excludeId "
+        + "ORDER BY RANDOM()", nativeQuery = true)
+    Page<Vocabulary> findRandomByTopicIdExcludingId(
+        @Param("topicId") Long topicId,
+        @Param("excludeId") Long excludeId,
+        Pageable pageable);
+
+    long countByTopicId(Long topicId);
 }
