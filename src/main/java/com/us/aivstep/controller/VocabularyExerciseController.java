@@ -100,8 +100,8 @@ public class VocabularyExerciseController {
                             + "    \"exercises\": [\n"
                             + "      {\n"
                             + "        \"id\": 1,\n"
-                            + "        \"question\": \"Từ tiếng Anh của 'vui vẻ' là gì?\",\n"
-                            + "        \"options\": null,\n"
+                            + "        \"vocabulary_id\": 1,\n"
+                            + "        \"question\": \"vui vẻ\",\n"
                             + "        \"question_type\": \"REWRITE_WORD\",\n"
                             + "        \"level\": \"EASY\"\n"
                             + "      }\n"
@@ -121,8 +121,9 @@ public class VocabularyExerciseController {
                             + "    \"exercises\": [\n"
                             + "      {\n"
                             + "        \"id\": 12,\n"
-                            + "        \"question\": \"What is the meaning of 'happy' in Vietnamese?\",\n"
-                            + "        \"options\": [\"vui vẻ\", \"buồn\", \"tức giận\", \"sợ hãi\"],\n"
+                            + "        \"vocabulary_id\": 12,\n"
+                            + "        \"question\": \"vui vẻ\",\n"
+                            + "        \"choices\": [\"happy\", \"sad\", \"angry\", \"excited\"],\n"
                             + "        \"question_type\": \"MULTIPLE_CHOICE\",\n"
                             + "        \"level\": \"EASY\"\n"
                             + "      }\n"
@@ -141,9 +142,10 @@ public class VocabularyExerciseController {
                             + "  \"data\": {\n"
                             + "    \"exercises\": [\n"
                             + "      {\n"
-                            + "        \"id\": 9,\n"
-                            + "        \"question\": [\"happy\", \"sad\", \"angry\", \"excited\"],\n"
-                            + "        \"options\": [\"vui vẻ\", \"buồn\", \"tức giận\", \"hào hứng\", \"sợ hãi\"],\n"
+                            + "        \"vocabulary_ids\": [1, 2, 3, 4],\n"
+                            + "        \"left_column\": [\"happy\", \"sad\", \"angry\", \"excited\"],\n"
+                            + "        \"right_column\": [\"buồn\", \"vui vẻ\", \"hào hứng\", \"tức giận\"],\n"
+                            + "        \"right_column_vocabulary_ids\": [2, 1, 4, 3],\n"
                             + "        \"question_type\": \"MATCH_COLUMNS\",\n"
                             + "        \"level\": \"EASY\"\n"
                             + "      }\n"
@@ -174,28 +176,12 @@ public class VocabularyExerciseController {
 
     @Operation(
         summary = "Submit vocabulary exercise answer",
-        description = "Submits an answer for a vocabulary exercise and returns correctness. "
-            + "The format of user_answer depends on question_type:\n\n"
-            + "1. **REWRITE_WORD**: Simple English word (e.g., \"happy\")\n"
-            + "2. **MULTIPLE_CHOICE**: Single letter A, B, C, or D (e.g., \"A\")\n"
-            +
-            "3. **MATCH_COLUMNS**: JSON string with mappings "
-            +
-            "(e.g., \"{\\\"happy\\\": \\\"vui vẻ\\\", \\\"sad\\\": \\\"buồn\\\"}\")\n\n"
-            + "**IMPORTANT for MATCH_COLUMNS**:\n"
-            + "- user_answer must be a **JSON string** (escaped), not a JSON object\n"
-            + "- Format: Map each English word to its Vietnamese meaning\n"
-            + "- Example request body:\n"
-            + "```json\n"
-            + "{\n"
-            + "  \"vocabulary_exercise_id\": 9,\n"
-            +
-            "  \"user_answer\": \"{\\\"happy\\\": \\\"vui vẻ\\\", "
-            +
-            "\\\"sad\\\": \\\"buồn\\\", \\\"angry\\\": \\\"tức giận\\\", \\\"excited\\\": \\\"hào hứng\\\"}\"\n"
-            + "}\n"
-            + "```\n"
-            + "- Note: The entire mapping must be a string, with escaped quotes inside",
+        description = "Submits an answer using vocabulary_id (REWRITE_WORD, MULTIPLE_CHOICE) or "
+            + "vocabulary_ids + right_column_vocabulary_ids (MATCH_COLUMNS).\n\n"
+            + "1. **REWRITE_WORD**: vocabulary_id, question_type, user_answer = English word (e.g. \"happy\")\n"
+            + "2. **MULTIPLE_CHOICE**: vocabulary_id, question_type, user_answer = chosen English word (e.g. \"happy\")\n"
+            + "3. **MATCH_COLUMNS**: vocabulary_ids (4), right_column_vocabulary_ids (4), question_type, "
+            + "user_answer = JSON array of 4 right indices for left 0,1,2,3 (e.g. \"[1, 0, 3, 2]\")",
         requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
             description = "Exercise submission data",
             required = true,
@@ -206,7 +192,8 @@ public class VocabularyExerciseController {
                     @ExampleObject(
                         name = "REWRITE_WORD submission",
                         value = "{\n"
-                            + "  \"vocabulary_exercise_id\": 1,\n"
+                            + "  \"vocabulary_id\": 1,\n"
+                            + "  \"question_type\": \"REWRITE_WORD\",\n"
                             + "  \"user_answer\": \"happy\"\n"
                             + "}",
                         summary = "Submit REWRITE_WORD answer"
@@ -214,36 +201,22 @@ public class VocabularyExerciseController {
                     @ExampleObject(
                         name = "MULTIPLE_CHOICE submission",
                         value = "{\n"
-                            + "  \"vocabulary_exercise_id\": 12,\n"
-                            + "  \"user_answer\": \"A\"\n"
+                            + "  \"vocabulary_id\": 12,\n"
+                            + "  \"question_type\": \"MULTIPLE_CHOICE\",\n"
+                            + "  \"user_answer\": \"happy\"\n"
                             + "}",
-                        summary = "Submit MULTIPLE_CHOICE answer"
+                        summary = "Submit MULTIPLE_CHOICE answer (chosen English word)"
                     ),
                     @ExampleObject(
                         name = "MATCH_COLUMNS submission",
-                        description = "For MATCH_COLUMNS, user_answer is a JSON string (not object). "
-                            + "Map each English word from the question array to its Vietnamese meaning from options.",
+                        description = "user_answer = array of right indices for left 0,1,2,3.",
                         value = "{\n"
-                            + "  \"vocabulary_exercise_id\": 9,\n"
-                            +
-                            "  \"user_answer\": \"{\\\"happy\\\": \\\"vui vẻ\\\", \\\"sad\\\": \\\"buồn\\\", "
-                            +
-                            "\\\"angry\\\": \\\"tức giận\\\", \\\"excited\\\": \\\"hào hứng\\\"}\"\n"
+                            + "  \"vocabulary_ids\": [1, 2, 3, 4],\n"
+                            + "  \"right_column_vocabulary_ids\": [2, 1, 4, 3],\n"
+                            + "  \"question_type\": \"MATCH_COLUMNS\",\n"
+                            + "  \"user_answer\": \"[1, 0, 3, 2]\"\n"
                             + "}",
-                        summary = "Submit MATCH_COLUMNS answer (JSON string)"
-                    ),
-                    @ExampleObject(
-                        name = "MATCH_COLUMNS submission - Alternative format",
-                        description = "If using a JSON library, you can stringify the object first. "
-                            + "The final user_answer in the request must still be a string.",
-                        value = "{\n"
-                            + "  \"vocabulary_exercise_id\": 10,\n"
-                            +
-                            "  \"user_answer\": \"{\\\"school\\\": \\\"trường học\\\", \\\"teacher\\\": "
-                            +
-                            "\\\"giáo viên\\\", \\\"student\\\": \\\"học sinh\\\", \\\"book\\\": \\\"sách\\\"}\"\n"
-                            + "}",
-                        summary = "MATCH_COLUMNS with different words"
+                        summary = "Submit MATCH_COLUMNS answer"
                     )
                 }
             )
@@ -274,8 +247,8 @@ public class VocabularyExerciseController {
                             + "  \"message\": \"vocabulary.exercise.submit.success\",\n"
                             + "  \"data\": {\n"
                             + "    \"is_correct\": true,\n"
-                            + "    \"correct_answer\": \"A\",\n"
-                            + "    \"explanation\": \"Happy có nghĩa là vui vẻ trong tiếng Việt.\"\n"
+                            + "    \"correct_answer\": \"happy\",\n"
+                            + "    \"explanation\": \"Đáp án đúng là \\\"happy\\\".\"\n"
                             + "  }\n"
                             + "}"
                     ),
@@ -285,12 +258,8 @@ public class VocabularyExerciseController {
                             + "  \"message\": \"vocabulary.exercise.submit.success\",\n"
                             + "  \"data\": {\n"
                             + "    \"is_correct\": true,\n"
-                            +
-                            "    \"correct_answer\": \"{\\\"happy\\\": \\\"vui vẻ\\\", "
-                            +
-                            "\\\"sad\\\": \\\"buồn\\\", \\\"angry\\\": \\\"tức giận\\\", "
-                            +
-                            "\\\"excited\\\": \\\"hào hứng\\\"}\",\n"
+                            + "    \"correct_answer\": \"{\\\"happy\\\": \\\"vui vẻ\\\", "
+                            + "\\\"sad\\\": \\\"buồn\\\", ...}\",\n"
                             + "    \"explanation\": \"Nối các từ tiếng Anh với nghĩa tiếng Việt tương ứng.\"\n"
                             + "  }\n"
                             + "}"
@@ -299,7 +268,7 @@ public class VocabularyExerciseController {
             )
         ),
         @ApiResponse(responseCode = "400", description = "Invalid request data", content = @Content),
-        @ApiResponse(responseCode = "404", description = "Vocabulary exercise not found", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Vocabulary not found", content = @Content)
     })
     @PostMapping("/submit")
     public ResponseEntity<?> submitExercise(

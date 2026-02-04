@@ -19,4 +19,18 @@ public interface LearnVocabularyHistoryRepository extends JpaRepository<LearnVoc
     List<VocabularyRepository.TopicLearnedCount> countLearnedByTopic(Long learnerId);
 
     Optional<LearnVocabularyHistory> findByLearnerIdAndVocabularyId(Long learnerId, Long vocabularyId);
+
+    /**
+     * Count distinct vocabularies the learner has history for in the given topic.
+     *
+     * @param learnerId the learner ID
+     * @param topicId   the topic ID
+     * @return count of distinct vocabulary IDs
+     */
+    @Query("SELECT COUNT(DISTINCT h.vocabularyId) FROM LearnVocabularyHistory h "
+        + "JOIN Vocabulary v ON v.id = h.vocabularyId "
+        + "WHERE h.learnerId = :learnerId AND v.topicId = :topicId")
+    long countDistinctByLearnerIdAndTopicId(
+        @Param("learnerId") Long learnerId,
+        @Param("topicId") Long topicId);
 }

@@ -3,50 +3,37 @@ package com.us.aivstep.dto.exercise;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import java.util.List;
 import lombok.Data;
 
 /**
- * Request DTO for submitting vocabulary exercise answer.
+ * Request DTO for submitting vocabulary exercise answer. Uses vocabulary_id or vocabulary_ids.
  *
- * <p>The format of userAnswer depends on question_type:
+ * <p>1. REWRITE_WORD / MULTIPLE_CHOICE: set vocabulary_id, question_type, user_answer.
+ *    - user_answer: REWRITE_WORD = English word (e.g. "happy");
+ *      MULTIPLE_CHOICE = "A"/"B"/"C"/"D" or the English word.
  *
- * <p>1. REWRITE_WORD:
- *    - userAnswer: "happy" (just the English word)
- *    Example: {"vocabulary_exercise_id": 1, "user_answer": "happy"}
- *
- * <p>2. MULTIPLE_CHOICE:
- *    - userAnswer: "A", "B", "C", or "D" (single letter)
- *    Example: {"vocabulary_exercise_id": 12, "user_answer": "A"}
- *
- * <p>3. MATCH_COLUMNS:
- *    - userAnswer: JSON string with mappings (MUST be a string, not a JSON object)
- *    - Format: Map each English word from question array to its Vietnamese meaning
- *    Example request body:
- *    {
- *      "vocabulary_exercise_id": 9,
- *      "user_answer": "{\"happy\": \"vui vẻ\", \"sad\": \"buồn\", \"angry\": \"tức giận\", \"excited\": \"hào hứng\"}"
- *    }
- *
- * <p>Important:
- *    - The user_answer field contains a JSON STRING (with escaped quotes), not a JSON object
- *    - If using JavaScript: JSON.stringify({happy: "vui vẻ", sad: "buồn", ...})
- *    - If using Postman/curl: The entire mapping must be in quotes with escaped quotes inside
- *
- * <p>Example with actual request (what you send):
- *    {
- *      "vocabulary_exercise_id": 9,
- *      "user_answer": "{\"happy\": \"vui vẻ\", \"sad\": \"buồn\", \"angry\": \"tức giận\", \"excited\": \"hào hứng\"}"
- *    }
+ * <p>2. MATCH_COLUMNS: set vocabulary_ids, right_column_vocabulary_ids, question_type, user_answer.
+ *    - user_answer: JSON array of 4 integers = right indices for left 0,1,2,3.
+ *      E.g. "[1, 0, 3, 2]" means left0->right1, left1->right0, left2->right3, left3->right2.
  */
 @Data
 public class SubmitVocabularyExerciseRequest {
 
-    @JsonProperty("vocabulary_exercise_id")
-    @NotNull(message = "Vocabulary exercise ID is required")
-    @Min(value = 1, message = "Vocabulary exercise ID must be at least 1")
-    private Long vocabularyExerciseId;
+    @JsonProperty("vocabulary_id")
+    private Long vocabularyId;
+
+    @JsonProperty("vocabulary_ids")
+    private List<Long> vocabularyIds;
+
+    @JsonProperty("right_column_vocabulary_ids")
+    private List<Long> rightColumnVocabularyIds;
+
+    @JsonProperty("question_type")
+    @NotNull(message = "Question type is required")
+    private String questionType;
 
     @JsonProperty("user_answer")
     @NotNull(message = "User answer is required")
-    private String userAnswer; // Format depends on question_type (see class documentation)
+    private String userAnswer;
 }

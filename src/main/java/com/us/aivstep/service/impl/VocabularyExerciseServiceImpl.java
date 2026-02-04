@@ -9,18 +9,19 @@ import com.us.aivstep.dto.exercise.VocabularyExerciseListItemResponse;
 import com.us.aivstep.dto.exercise.VocabularyExerciseListRequest;
 import com.us.aivstep.dto.exercise.VocabularyExerciseListResponse;
 import com.us.aivstep.dto.exercise.VocabularyExerciseSummaryResponse;
-import com.us.aivstep.entity.VocabularyExercise;
-import com.us.aivstep.entity.VocabularyExerciseHistory;
+import com.us.aivstep.entity.LearnVocabularyHistory;
+import com.us.aivstep.entity.Vocabulary;
 import com.us.aivstep.enums.exercise.VocabularyExerciseType;
-import com.us.aivstep.repository.VocabularyExerciseHistoryRepository;
-import com.us.aivstep.repository.VocabularyExerciseRepository;
+import com.us.aivstep.repository.LearnVocabularyHistoryRepository;
+import com.us.aivstep.repository.VocabularyRepository;
 import com.us.aivstep.service.VocabularyExerciseService;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -32,239 +33,256 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class VocabularyExerciseServiceImpl implements VocabularyExerciseService {
 
-    private final VocabularyExerciseRepository vocabularyExerciseRepository;
-    private final VocabularyExerciseHistoryRepository vocabularyExerciseHistoryRepository;
-    private final ObjectMapper objectMapper;
+    private static final int MATCH_COLUMNS_GROUP_SIZE = 4;
+    private static final int MULTIPLE_CHOICE_CHOICES_SIZE = 4;
 
-    @Autowired
+    private final VocabularyRepository vocabularyRepository;
+    private final LearnVocabularyHistoryRepository learnVocabularyHistoryRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
     public VocabularyExerciseServiceImpl(
-        VocabularyExerciseRepository vocabularyExerciseRepository,
-        VocabularyExerciseHistoryRepository vocabularyExerciseHistoryRepository
+        VocabularyRepository vocabularyRepository,
+        LearnVocabularyHistoryRepository learnVocabularyHistoryRepository
     ) {
-        this.vocabularyExerciseRepository = vocabularyExerciseRepository;
-        this.vocabularyExerciseHistoryRepository = vocabularyExerciseHistoryRepository;
-        this.objectMapper = new ObjectMapper();
+        this.vocabularyRepository = vocabularyRepository;
+        this.learnVocabularyHistoryRepository = learnVocabularyHistoryRepository;
     }
 
-    /**
-     * Lists vocabulary exercises with optional question type filter and priority sorting.
-     * Priority: 1. Not done yet, 2. Done longest ago, 3. Sort by id for not done.
-     *
-     * @param request the list request containing topic ID, pagination, and optional question type filter
-     * @return the list response with exercises sorted by priority
-     */
     @Override
     @Transactional(readOnly = true)
     public VocabularyExerciseListResponse listExercises(VocabularyExerciseListRequest request) {
-        Long userId = AuthUtil.getCurrentUserId();
+        Long learnerId = AuthUtil.getCurrentUserId();
+        Long topicId = request.getTopicId();
+        int page = Math.max(1, request.getPage());
+        int size = Math.max(1, request.getSize());
+        int zeroBasedPage = page - 1;
 
-        // Convert 1-based page to 0-based for Spring Data JPA
-        int zeroBasedPage = Math.max(0, request.getPage() - 1);
-        Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
+        VocabularyExerciseType questionType = parseQuestionType(request.getQuestionType());
+        List<VocabularyExerciseListItemResponse> exercises = new ArrayList<>();
+        long totalExercises;
+        int totalPages;
 
-        Page<VocabularyExercise> exercisePage;
+        if (questionType == VocabularyExerciseType.MATCH_COLUMNS) {
+            long totalVocab = vocabularyRepository.countByTopicId(topicId);
+            totalExercises = (totalVocab + MATCH_COLUMNS_GROUP_SIZE - 1) / MATCH_COLUMNS_GROUP_SIZE;
+            totalPages = totalExercises == 0 ? 0 : (int) ((totalExercises + size - 1) / size);
 
-        // Apply question type filter if provided and not "all"
-        if (request.getQuestionType() != null
-            && !request.getQuestionType().trim().isEmpty()
-            && !request.getQuestionType().trim().equalsIgnoreCase("all")) {
-            try {
-                VocabularyExerciseType questionType = VocabularyExerciseType.valueOf(
-                    request.getQuestionType().trim().toUpperCase());
-                exercisePage = vocabularyExerciseRepository.findByTopicIdAndQuestionTypeWithPriority(
-                    request.getTopicId(), questionType, userId, pageable);
-            } catch (IllegalArgumentException e) {
-                // Invalid question type, fall back to all exercises with priority
-                exercisePage = vocabularyExerciseRepository.findByTopicIdWithPriority(
-                    request.getTopicId(), userId, pageable);
+            int vocabPageSize = size * MATCH_COLUMNS_GROUP_SIZE;
+            Page<Vocabulary> vocabPage = vocabularyRepository.findByTopicIdWithPriority(
+                topicId, learnerId, PageRequest.of(zeroBasedPage, vocabPageSize));
+
+            List<Vocabulary> vocabs = vocabPage.getContent();
+            for (int g = 0; g < vocabs.size() / MATCH_COLUMNS_GROUP_SIZE; g++) {
+                int from = g * MATCH_COLUMNS_GROUP_SIZE;
+                int to = from + MATCH_COLUMNS_GROUP_SIZE;
+                if (to > vocabs.size()) break;
+                List<Vocabulary> group = vocabs.subList(from, to);
+                exercises.add(buildMatchColumnsItem(group));
             }
         } else {
-            // No filter or "all" - get all exercises with priority sorting
-            exercisePage = vocabularyExerciseRepository.findByTopicIdWithPriority(
-                request.getTopicId(), userId, pageable);
-        }
+            Page<Vocabulary> vocabPage = vocabularyRepository.findByTopicIdWithPriority(
+                topicId, learnerId, PageRequest.of(zeroBasedPage, size));
+            List<Vocabulary> vocabs = vocabPage.getContent();
+            totalExercises = vocabPage.getTotalElements();
+            totalPages = vocabPage.getTotalPages();
 
-        // Convert to response DTOs
-        List<VocabularyExerciseListItemResponse> exerciseList = exercisePage.getContent().stream()
-            .map(this::convertToListItemResponse)
-            .collect(Collectors.toList());
+            boolean isMultipleChoice = (questionType == VocabularyExerciseType.MULTIPLE_CHOICE);
+            for (Vocabulary v : vocabs) {
+                if (isMultipleChoice) {
+                    exercises.add(buildMultipleChoiceItem(v, topicId));
+                } else {
+                    exercises.add(buildRewriteWordItem(v));
+                }
+            }
+        }
 
         VocabularyExerciseListResponse response = new VocabularyExerciseListResponse();
-        response.setExercises(exerciseList);
-        response.setTotalExercises((int) exercisePage.getTotalElements());
-        response.setTotalPages(exercisePage.getTotalPages());
-        response.setCurrentPage(exercisePage.getNumber() + 1); // Convert back to 1-based
-        response.setPageSize(exercisePage.getSize());
-
+        response.setExercises(exercises);
+        response.setTotalExercises((int) totalExercises);
+        response.setTotalPages(totalPages);
+        response.setCurrentPage(page);
+        response.setPageSize(size);
         return response;
     }
 
-    /**
-     * Submits a vocabulary exercise answer and checks correctness.
-     * Handles different answer formats based on question_type:
-     * - REWRITE_WORD: Simple string comparison (case-insensitive)
-     * - MULTIPLE_CHOICE: Compare A/B/C/D
-     * - MATCH_COLUMNS: Compare JSON objects (order-independent)
-     *
-     * @param request the submit request with exercise ID and user answer
-     * @return response with correctness, correct answer, and explanation
-     */
-    @Override
-    @Transactional
-    public SubmitVocabularyExerciseResponse submitExercise(SubmitVocabularyExerciseRequest request) {
-        Long userId = AuthUtil.getCurrentUserId();
-
-        // Find the exercise
-        VocabularyExercise exercise = vocabularyExerciseRepository.findById(request.getVocabularyExerciseId())
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Vocabulary exercise not found"));
-
-        SubmitVocabularyExerciseResponse response = new SubmitVocabularyExerciseResponse();
-        response.setCorrectAnswer(exercise.getAnswer());
-        response.setExplanation(exercise.getExplanation());
-
-        // Check if answer is correct based on question type
-        boolean isCorrect = checkAnswer(exercise, request.getUserAnswer());
-        response.setIsCorrect(isCorrect);
-
-        // Find existing history or create new
-        VocabularyExerciseHistory history = vocabularyExerciseHistoryRepository
-            .findByLearnerIdAndVocabularyExerciseId(userId, request.getVocabularyExerciseId())
-            .orElseGet(() -> VocabularyExerciseHistory.builder()
-                .learnerId(userId)
-                .vocabularyExerciseId(request.getVocabularyExerciseId())
-                .learnedAt(new Date())
-                .build());
-
-        // Update history (overwrite existing record)
-        history.setUserAnswer(request.getUserAnswer());
-        history.setLearnedAt(new Date());
-        vocabularyExerciseHistoryRepository.save(history);
-
-        return response;
-    }
-
-    /**
-     * Gets summary of vocabulary exercises for a specific topic.
-     *
-     * @param topicId the topic ID
-     * @return summary with total, correct, and incorrect counts
-     */
-    @Override
-    @Transactional(readOnly = true)
-    public VocabularyExerciseSummaryResponse getSummary(Long topicId) {
-        Long userId = AuthUtil.getCurrentUserId();
-
-        // Get all exercises for this topic
-        List<VocabularyExercise> allExercises =
-            vocabularyExerciseRepository.findByTopicId(topicId, Pageable.unpaged()).getContent();
-        int totalExercises = allExercises.size();
-
-        // Count correct answers
-        Long correctCount = vocabularyExerciseHistoryRepository
-            .countCorrectAnswersByLearnerIdAndTopicId(userId, topicId);
-
-        // Calculate incorrect count
-        List<VocabularyExerciseHistory> allHistories =
-            vocabularyExerciseHistoryRepository.findByLearnerIdAndTopicId(userId, topicId);
-        int incorrectCount = (int) (allHistories.size() - correctCount);
-
-        VocabularyExerciseSummaryResponse response = new VocabularyExerciseSummaryResponse();
-        response.setTopicId(topicId);
-        response.setTotalExercises(totalExercises);
-        response.setCorrectCount(correctCount.intValue());
-        response.setIncorrectCount(incorrectCount);
-
-        return response;
-    }
-
-    /**
-     * Converts VocabularyExercise entity to VocabularyExerciseListItemResponse DTO.
-     * Parses JSON strings for MATCH_COLUMNS and MULTIPLE_CHOICE.
-     *
-     * @param exercise the exercise entity
-     * @return the list item response DTO
-     */
-    private VocabularyExerciseListItemResponse convertToListItemResponse(VocabularyExercise exercise) {
+    private VocabularyExerciseListItemResponse buildRewriteWordItem(Vocabulary v) {
         VocabularyExerciseListItemResponse item = new VocabularyExerciseListItemResponse();
-        item.setId(exercise.getId());
-        item.setQuestionType(exercise.getQuestionType() != null ? exercise.getQuestionType().name() : null);
-        item.setLevel(exercise.getLevel() != null ? exercise.getLevel().name() : null);
-
-        // Parse question and options based on question type
-        if (exercise.getQuestionType() == VocabularyExerciseType.MATCH_COLUMNS) {
-            // For MATCH_COLUMNS, question is a JSON array of left column words
-            try {
-                List<String> questionList = objectMapper.readValue(
-                    exercise.getQuestion(), new TypeReference<List<String>>() {
-                    });
-                item.setQuestion(questionList);
-            } catch (Exception e) {
-                // Fallback to string if parsing fails
-                item.setQuestion(exercise.getQuestion());
-            }
-        } else {
-            // For REWRITE_WORD and MULTIPLE_CHOICE, question is a string
-            item.setQuestion(exercise.getQuestion());
-        }
-
-        // Parse options if exists
-        if (exercise.getOptions() != null && !exercise.getOptions().trim().isEmpty()) {
-            try {
-                List<String> optionsList = objectMapper.readValue(
-                    exercise.getOptions(), new TypeReference<List<String>>() {
-                    });
-                item.setOptions(optionsList);
-            } catch (Exception e) {
-                // If parsing fails, set null
-                item.setOptions(null);
-            }
-        } else {
-            item.setOptions(null);
-        }
-
+        item.setId(v.getId());
+        item.setVocabularyId(v.getId());
+        item.setQuestion(v.getMeaning());
+        item.setQuestionType(VocabularyExerciseType.REWRITE_WORD.name());
+        item.setLevel(v.getLevel() != null ? v.getLevel().name() : null);
         return item;
     }
 
-    /**
-     * Checks if user answer is correct based on question type.
-     *
-     * @param exercise   the exercise
-     * @param userAnswer the user's answer
-     * @return true if correct, false otherwise
-     */
-    private boolean checkAnswer(VocabularyExercise exercise, String userAnswer) {
-        if (userAnswer == null || userAnswer.trim().isEmpty()) {
-            return false;
+    private VocabularyExerciseListItemResponse buildMultipleChoiceItem(Vocabulary v, Long topicId) {
+        VocabularyExerciseListItemResponse item = new VocabularyExerciseListItemResponse();
+        item.setId(v.getId());
+        item.setVocabularyId(v.getId());
+        item.setQuestion(v.getMeaning());
+        item.setQuestionType(VocabularyExerciseType.MULTIPLE_CHOICE.name());
+        item.setLevel(v.getLevel() != null ? v.getLevel().name() : null);
+
+        Page<Vocabulary> others = vocabularyRepository.findRandomByTopicIdExcludingId(
+            topicId, v.getId(), PageRequest.of(0, MULTIPLE_CHOICE_CHOICES_SIZE - 1));
+        List<String> choices = new ArrayList<>();
+        choices.add(v.getWord());
+        others.getContent().forEach(o -> choices.add(o.getWord()));
+        Collections.shuffle(choices);
+        item.setChoices(choices);
+        return item;
+    }
+
+    private VocabularyExerciseListItemResponse buildMatchColumnsItem(List<Vocabulary> group) {
+        VocabularyExerciseListItemResponse item = new VocabularyExerciseListItemResponse();
+        item.setVocabularyIds(group.stream().map(Vocabulary::getId).collect(Collectors.toList()));
+        item.setLeftColumn(group.stream().map(Vocabulary::getWord).collect(Collectors.toList()));
+        List<String> meanings = group.stream().map(Vocabulary::getMeaning).collect(Collectors.toList());
+        List<Long> ids = group.stream().map(Vocabulary::getId).collect(Collectors.toList());
+        List<Integer> indices = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) indices.add(i);
+        Collections.shuffle(indices);
+        List<String> rightColumn = new ArrayList<>();
+        List<Long> rightIds = new ArrayList<>();
+        for (int i : indices) {
+            rightColumn.add(meanings.get(i));
+            rightIds.add(ids.get(i));
+        }
+        item.setRightColumn(rightColumn);
+        item.setRightColumnVocabularyIds(rightIds);
+        item.setQuestionType(VocabularyExerciseType.MATCH_COLUMNS.name());
+        item.setLevel(group.get(0).getLevel() != null ? group.get(0).getLevel().name() : null);
+        return item;
+    }
+
+    @Override
+    @Transactional
+    public SubmitVocabularyExerciseResponse submitExercise(SubmitVocabularyExerciseRequest request) {
+        String qt = request.getQuestionType();
+        if (qt == null || qt.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "question_type is required");
+        }
+        VocabularyExerciseType questionType;
+        try {
+            questionType = VocabularyExerciseType.valueOf(qt.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid question_type");
         }
 
-        VocabularyExerciseType questionType = exercise.getQuestionType();
-        String correctAnswer = exercise.getAnswer();
+        SubmitVocabularyExerciseResponse response = new SubmitVocabularyExerciseResponse();
 
-        if (questionType == VocabularyExerciseType.REWRITE_WORD) {
-            // Simple case-insensitive string comparison
-            return correctAnswer.trim().equalsIgnoreCase(userAnswer.trim());
-        } else if (questionType == VocabularyExerciseType.MULTIPLE_CHOICE) {
-            // Compare A/B/C/D (case-insensitive)
-            return correctAnswer.trim().equalsIgnoreCase(userAnswer.trim());
-        } else if (questionType == VocabularyExerciseType.MATCH_COLUMNS) {
-            // Compare JSON objects (order-independent)
-            try {
-                Map<String, String> correctMap = objectMapper.readValue(
-                    correctAnswer, new TypeReference<Map<String, String>>() {
-                    });
-                Map<String, String> userMap = objectMapper.readValue(
-                    userAnswer, new TypeReference<Map<String, String>>() {
-                    });
-
-                // Compare maps (order-independent)
-                return correctMap.equals(userMap);
-            } catch (Exception e) {
-                // If JSON parsing fails, fallback to string comparison
-                return correctAnswer.trim().equalsIgnoreCase(userAnswer.trim());
+        if (questionType == VocabularyExerciseType.MATCH_COLUMNS) {
+            List<Long> vocabularyIds = request.getVocabularyIds();
+            List<Long> rightColumnVocabularyIds = request.getRightColumnVocabularyIds();
+            if (vocabularyIds == null || vocabularyIds.size() != MATCH_COLUMNS_GROUP_SIZE
+                || rightColumnVocabularyIds == null || rightColumnVocabularyIds.size() != MATCH_COLUMNS_GROUP_SIZE) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "vocabulary_ids and right_column_vocabulary_ids must have 4 elements");
             }
+            List<Integer> userIndices;
+            try {
+                userIndices = objectMapper.readValue(request.getUserAnswer(),
+                    new TypeReference<List<Integer>>() {});
+            } catch (Exception e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "user_answer must be JSON array of 4 integers");
+            }
+            if (userIndices.size() != MATCH_COLUMNS_GROUP_SIZE) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "user_answer must have 4 indices");
+            }
+            boolean correct = true;
+            for (int i = 0; i < MATCH_COLUMNS_GROUP_SIZE; i++) {
+                int rightIdx = userIndices.get(i);
+                if (rightIdx < 0 || rightIdx >= MATCH_COLUMNS_GROUP_SIZE
+                    || !rightColumnVocabularyIds.get(rightIdx).equals(vocabularyIds.get(i))) {
+                    correct = false;
+                    break;
+                }
+            }
+            response.setIsCorrect(correct);
+            Map<String, String> correctMap = new HashMap<>();
+            for (int i = 0; i < vocabularyIds.size(); i++) {
+                Vocabulary v = vocabularyRepository.findById(vocabularyIds.get(i)).orElse(null);
+                if (v != null) correctMap.put(v.getWord(), v.getMeaning());
+            }
+            try {
+                response.setCorrectAnswer(objectMapper.writeValueAsString(correctMap));
+            } catch (Exception e) {
+                response.setCorrectAnswer(correctMap.toString());
+            }
+            response.setExplanation("Nối các từ tiếng Anh với nghĩa tiếng Việt tương ứng.");
+            if (correct) {
+                Long learnerId = AuthUtil.getCurrentUserId();
+                Date now = new Date();
+                for (Long vocabId : vocabularyIds) {
+                    upsertLearnHistory(learnerId, vocabId, now);
+                }
+            }
+            return response;
         }
 
-        return false;
+        Long vocabularyId = request.getVocabularyId();
+        if (vocabularyId == null || vocabularyId < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "vocabulary_id is required for this question_type");
+        }
+        Vocabulary vocabulary = vocabularyRepository.findById(vocabularyId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vocabulary not found"));
+
+        String userAnswer = request.getUserAnswer();
+        if (userAnswer == null) userAnswer = "";
+
+        boolean isCorrect;
+        if (questionType == VocabularyExerciseType.REWRITE_WORD) {
+            isCorrect = vocabulary.getWord().trim().equalsIgnoreCase(userAnswer.trim());
+            response.setCorrectAnswer(vocabulary.getWord());
+            response.setExplanation("Từ tiếng Anh của \"" + vocabulary.getMeaning() + "\" là \"" + vocabulary.getWord() + "\".");
+        } else {
+            isCorrect = vocabulary.getWord().trim().equalsIgnoreCase(userAnswer.trim());
+            response.setCorrectAnswer(vocabulary.getWord());
+            response.setExplanation("Đáp án đúng là \"" + vocabulary.getWord() + "\".");
+        }
+        response.setIsCorrect(isCorrect);
+
+        if (isCorrect) {
+            upsertLearnHistory(AuthUtil.getCurrentUserId(), vocabularyId, new Date());
+        }
+        return response;
+    }
+
+    private void upsertLearnHistory(Long learnerId, Long vocabularyId, Date learnedAt) {
+        LearnVocabularyHistory h = learnVocabularyHistoryRepository
+            .findByLearnerIdAndVocabularyId(learnerId, vocabularyId)
+            .orElseGet(() -> LearnVocabularyHistory.builder()
+                .learnerId(learnerId)
+                .vocabularyId(vocabularyId)
+                .learnedAt(learnedAt)
+                .build());
+        h.setLearnedAt(learnedAt);
+        learnVocabularyHistoryRepository.save(h);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public VocabularyExerciseSummaryResponse getSummary(Long topicId) {
+        Long learnerId = AuthUtil.getCurrentUserId();
+        long total = vocabularyRepository.countByTopicId(topicId);
+        long learnedCount = learnVocabularyHistoryRepository.countDistinctByLearnerIdAndTopicId(learnerId, topicId);
+
+        VocabularyExerciseSummaryResponse response = new VocabularyExerciseSummaryResponse();
+        response.setTopicId(topicId);
+        response.setTotalExercises((int) total);
+        response.setCorrectCount((int) learnedCount);
+        response.setIncorrectCount(0);
+        return response;
+    }
+
+    private VocabularyExerciseType parseQuestionType(String questionType) {
+        if (questionType == null || questionType.trim().isEmpty() || questionType.trim().equalsIgnoreCase("all")) {
+            return VocabularyExerciseType.REWRITE_WORD;
+        }
+        try {
+            return VocabularyExerciseType.valueOf(questionType.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return VocabularyExerciseType.REWRITE_WORD;
+        }
     }
 }

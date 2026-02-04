@@ -5,48 +5,53 @@ import java.util.List;
 import lombok.Data;
 
 /**
- * Response DTO for a single vocabulary exercise item in the list.
+ * Response DTO for a single vocabulary exercise item (generated from vocabularies).
  *
- * <p>Note: The structure of question, answer, and options varies by question_type:
+ * <p>1. REWRITE_WORD: question = nghĩa TV, học sinh viết từ TA.
+ *    - vocabulary_id, question (meaning), question_type, level. No options.
  *
- * <p>1. REWRITE_WORD:
- *    - question: "Từ tiếng Anh của 'vui vẻ' là gì?"
- *    - answer: "happy" (not shown in list, only in detail/submit)
- *    - options: null
+ * <p>2. MATCH_COLUMNS: 4 từ, một cột TA một cột TV (shuffled).
+ *    - vocabulary_ids, left_column (words), right_column (meanings shuffled),
+ *    right_column_vocabulary_ids (order of right column for submit).
  *
- * <p>2. MULTIPLE_CHOICE:
- *    - question: "What is the meaning of 'happy' in Vietnamese?"
- *    - answer: "A" (not shown in list, only in detail/submit)
- *    - options: ["vui vẻ", "buồn", "tức giận", "sợ hãi"] (parsed from JSON string)
- *
- * <p>3. MATCH_COLUMNS:
- *    - question: ["happy", "sad", "angry", "excited"] (parsed from JSON string)
- *    - answer: {"happy": "vui vẻ", "sad": "buồn", ...} (not shown in list, only in detail/submit)
- *    - options: ["vui vẻ", "buồn", "tức giận", "hào hứng", "sợ hãi"] (parsed from JSON string)
+ * <p>3. MULTIPLE_CHOICE: question = nghĩa TV, 4 choices = từ TA (1 đúng + 3 random).
+ *    - vocabulary_id, question (meaning), choices (4 English words), question_type, level.
  */
 @Data
 public class VocabularyExerciseListItemResponse {
+
+    /**
+     * Same as vocabulary_id for REWRITE_WORD and MULTIPLE_CHOICE. For MATCH_COLUMNS may be null.
+     */
     private Long id;
-    
+
+    @JsonProperty("vocabulary_id")
+    private Long vocabularyId;
+
+    @JsonProperty("vocabulary_ids")
+    private List<Long> vocabularyIds;
+
     /**
-     * Question content. Format depends on question_type:
-     * - REWRITE_WORD: {@code String} (Vietnamese question)
-     * - MULTIPLE_CHOICE: {@code String} (English question)
-     * - MATCH_COLUMNS: {@code List<String>} (left column words)
+     * Question text: nghĩa tiếng Việt (REWRITE_WORD, MULTIPLE_CHOICE). Null for MATCH_COLUMNS.
      */
-    private Object question; // Can be String or List&lt;String&gt;
-    
+    private String question;
+
+    @JsonProperty("left_column")
+    private List<String> leftColumn;
+
+    @JsonProperty("right_column")
+    private List<String> rightColumn;
+
+    @JsonProperty("right_column_vocabulary_ids")
+    private List<Long> rightColumnVocabularyIds;
+
     /**
-     * Options for MULTIPLE_CHOICE and MATCH_COLUMNS.
-     * - MULTIPLE_CHOICE: List of 4 answer choices
-     * - MATCH_COLUMNS: List of right column options
-     * - REWRITE_WORD: null
+     * Four English word choices (MULTIPLE_CHOICE only). Null for REWRITE_WORD and MATCH_COLUMNS.
      */
-    private List<String> options;
-    
+    private List<String> choices;
+
     @JsonProperty("question_type")
     private String questionType;
-    
-    @JsonProperty("level")
+
     private String level;
 }
