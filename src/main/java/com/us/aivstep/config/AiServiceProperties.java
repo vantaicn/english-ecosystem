@@ -41,6 +41,8 @@ public class AiServiceProperties {
      * Default temperature for AI model.
      */
     private Double defaultTemperature;
+
+    private String chatAiEndpoint;
     
     /**
      * Request timeout in seconds.

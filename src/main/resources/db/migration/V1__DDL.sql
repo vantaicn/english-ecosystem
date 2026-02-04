@@ -252,9 +252,12 @@ CREATE TABLE chat_histories (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     role VARCHAR(255),
     user_id INTEGER NOT NULL,
-    created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     message TEXT,
-    image_url   VARCHAR(255),
+    image_path   VARCHAR(255),
+    prompt_tokens INTEGER,
+    completion_tokens INTEGER,
+    total_tokens INTEGER,
     FOREIGN KEY (user_id) REFERENCES users (id)
 );
 
@@ -1343,5 +1346,5 @@ COMMENT ON COLUMN user_flyer_part_answers.part_history_id IS 'ID của lượt l
 
 CREATE TABLE IF NOT EXISTS sync_logs (
     sync_key VARCHAR(50) PRIMARY KEY,
-    last_sync_at TIMESTAMP WITH TIME ZONE NOT NULL
+    last_sync_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

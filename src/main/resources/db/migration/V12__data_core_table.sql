@@ -278,5 +278,5 @@ VALUES
 
 
 INSERT INTO sync_logs (sync_key, last_sync_at)
-VALUES ('main_ingestion', '2000-01-01 00:00:00+00')
+VALUES ('main_ingestion', CURRENT_TIMESTAMP)
 ON CONFLICT DO NOTHING;
