@@ -48,4 +48,9 @@ public class AiServiceProperties {
      * Request timeout in seconds.
      */
     private Integer timeoutSeconds;
+    
+    /**
+     * Base URL for storage/uploads (used to convert relative image paths to full URLs).
+     */
+    private String storageBaseUrl;
 }

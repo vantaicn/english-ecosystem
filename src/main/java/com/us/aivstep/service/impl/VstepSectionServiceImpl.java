@@ -21,14 +21,18 @@ import com.us.aivstep.entity.VstepWritingPart;
 import com.us.aivstep.enums.vstep.EVstepSkill;
 import com.us.aivstep.repository.TestRepository;
 import com.us.aivstep.repository.VstepListeningPartRepository;
+import com.us.aivstep.repository.VstepListeningPartTranscriptRepository;
 import com.us.aivstep.repository.VstepReadingPartRepository;
 import com.us.aivstep.repository.VstepSectionRepository;
 import com.us.aivstep.repository.VstepSpeakingPartRepository;
 import com.us.aivstep.repository.VstepWritingPartRepository;
+import com.us.aivstep.entity.VstepListeningPartTranscript;
 import com.us.aivstep.service.VstepSectionService;
 import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +55,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     private final VstepSectionRepository vstepSectionRepository;
     private final TestRepository testRepository;
     private final VstepListeningPartRepository listeningPartRepository;
+    private final VstepListeningPartTranscriptRepository transcriptRepository;
     private final VstepReadingPartRepository readingPartRepository;
     private final VstepWritingPartRepository writingPartRepository;
     private final VstepSpeakingPartRepository speakingPartRepository;
@@ -367,6 +372,22 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                                 part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : -1))
                         .toList();
                 
+                // Collect all paragraph IDs for batch fetching
+                List<Long> paragraphIds = new ArrayList<>();
+                for (VstepListeningPart part : listeningParts) {
+                    if (part.getParagraph1() != null) paragraphIds.add(part.getParagraph1());
+                    if (part.getParagraph2() != null) paragraphIds.add(part.getParagraph2());
+                    if (part.getParagraph3() != null) paragraphIds.add(part.getParagraph3());
+                }
+                
+                // Fetch all transcripts at once
+                Map<Long, String> transcriptMap = new HashMap<>();
+                if (!paragraphIds.isEmpty()) {
+                    transcriptRepository.findAllByIdIn(paragraphIds).forEach(
+                        transcript -> transcriptMap.put(transcript.getId(), transcript.getTopic())
+                    );
+                }
+                
                 for (VstepListeningPart part : listeningParts) {
                     List<MultipleChoiceQuestionDetailResponse> questionDtos = null;
                     if (part.getQuestions() != null && !part.getQuestions().isEmpty()) {
@@ -380,12 +401,20 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                         totalQuestions += questionDtos.size();
                     }
                     
-                    String topics = String.join(", ",
-                            part.getTopic1() != null ? part.getTopic1() : "",
-                            part.getTopic2() != null ? part.getTopic2() : "",
-                            part.getTopic3() != null ? part.getTopic3() : "")
-                            .replaceAll(", ,", ",")
-                            .replaceAll("^, |, $", "");
+                    // Build topics from transcript map
+                    StringBuilder topicsBuilder = new StringBuilder();
+                    if (part.getParagraph1() != null && transcriptMap.containsKey(part.getParagraph1())) {
+                        topicsBuilder.append(transcriptMap.get(part.getParagraph1()));
+                    }
+                    if (part.getParagraph2() != null && transcriptMap.containsKey(part.getParagraph2())) {
+                        if (topicsBuilder.length() > 0) topicsBuilder.append(", ");
+                        topicsBuilder.append(transcriptMap.get(part.getParagraph2()));
+                    }
+                    if (part.getParagraph3() != null && transcriptMap.containsKey(part.getParagraph3())) {
+                        if (topicsBuilder.length() > 0) topicsBuilder.append(", ");
+                        topicsBuilder.append(transcriptMap.get(part.getParagraph3()));
+                    }
+                    String topics = topicsBuilder.toString();
                     
                     parts.add(VstepSectionDetailResponse.PartDetail.builder()
                             .id(part.getId())

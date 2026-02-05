@@ -35,9 +35,10 @@ springdoc:
 # AI Service configuration
 ai-service:
   base-url: ${AI_SERVICE_URL:http://localhost:8000/api}
+  storage-base-url: ${STORAGE_BASE_URL:http://194.233.77.39:8080}
   writing-assessment-endpoint: /v1/vstep-writing/assess
   speaking-assessment-endpoint: /v1/vstep-speaking/assess-full-test
-  flyer-writing-assessment-endpoint: /v1/flyer-writing/assess
+  flyer-writing-assessment-endpoint: /v1/flyers-writing/assess
   chat-ai-endpoint: /v1/chat
   default-provider: ${AI_PROVIDER:gemini@gemini-2.5-flash}
   default-temperature: ${AI_TEMPERATURE:0.3}

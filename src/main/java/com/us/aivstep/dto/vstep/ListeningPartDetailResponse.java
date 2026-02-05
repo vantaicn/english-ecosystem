@@ -1,9 +1,11 @@
 package com.us.aivstep.dto.vstep;
 
 import com.us.aivstep.entity.VstepListeningPart;
+import com.us.aivstep.entity.VstepListeningPartTranscript;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -55,15 +57,26 @@ public class ListeningPartDetailResponse {
 
     /**
      * Convert entity to DTO.
+     * @param entity the VstepListeningPart entity
+     * @param transcriptMap map of transcript IDs to their topics (optional, for resolving paragraph topics)
      */
-    public static ListeningPartDetailResponse fromEntity(VstepListeningPart entity) {
-        // Combine topics
-        String topics = String.join(", ",
-                entity.getTopic1() != null ? entity.getTopic1() : "",
-                entity.getTopic2() != null ? entity.getTopic2() : "",
-                entity.getTopic3() != null ? entity.getTopic3() : "")
-                .replaceAll(", ,", ",")
-                .replaceAll("^, |, $", "");
+    public static ListeningPartDetailResponse fromEntity(VstepListeningPart entity, Map<Long, String> transcriptMap) {
+        // Combine topics from transcript references
+        StringBuilder topicsBuilder = new StringBuilder();
+        if (transcriptMap != null) {
+            if (entity.getParagraph1() != null && transcriptMap.containsKey(entity.getParagraph1())) {
+                topicsBuilder.append(transcriptMap.get(entity.getParagraph1()));
+            }
+            if (entity.getParagraph2() != null && transcriptMap.containsKey(entity.getParagraph2())) {
+                if (topicsBuilder.length() > 0) topicsBuilder.append(", ");
+                topicsBuilder.append(transcriptMap.get(entity.getParagraph2()));
+            }
+            if (entity.getParagraph3() != null && transcriptMap.containsKey(entity.getParagraph3())) {
+                if (topicsBuilder.length() > 0) topicsBuilder.append(", ");
+                topicsBuilder.append(transcriptMap.get(entity.getParagraph3()));
+            }
+        }
+        String topics = topicsBuilder.toString();
         
         // Convert questions to DTOs
         List<MultipleChoiceQuestionDetailResponse> questionDtos = null;
@@ -87,4 +100,12 @@ public class ListeningPartDetailResponse {
                 .updatedAt(null)
                 .build();
     }
+    
+    /**
+     * Convert entity to DTO without transcript map (backward compatibility).
+     */
+    public static ListeningPartDetailResponse fromEntity(VstepListeningPart entity) {
+        return fromEntity(entity, null);
+    }
 }
+

@@ -39,6 +39,15 @@ public class SubmitFlyerListeningPracticeResponse {
     @Schema(description = "Whether full test is completed (null if not part of full test)")
     private Boolean fullTestCompleted;
     
+    @Schema(description = "Section-level shields (1-5)", example = "3")
+    private Integer sectionShields;
+    
+    @Schema(description = "Total correct answers across all parts", example = "15")
+    private Integer sectionTotalCorrect;
+    
+    @Schema(description = "Total questions across all parts", example = "25")
+    private Integer sectionTotalQuestions;
+    
     @Data
     @Builder
     @NoArgsConstructor

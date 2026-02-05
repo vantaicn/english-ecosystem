@@ -43,14 +43,14 @@ public class VstepListeningPart {
     @Column(name = "part_number", length = 10)
     private String partNumber;
     
-    @Column(name = "topic1")
-    private String topic1;
+    @Column(name = "paragraph1")
+    private Long paragraph1;
     
-    @Column(name = "topic2")
-    private String topic2;
+    @Column(name = "paragraph2")
+    private Long paragraph2;
     
-    @Column(name = "topic3")
-    private String topic3;
+    @Column(name = "paragraph3")
+    private Long paragraph3;
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "section_id", nullable = false)

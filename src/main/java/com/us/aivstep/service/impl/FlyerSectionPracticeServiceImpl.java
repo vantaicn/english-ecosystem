@@ -272,42 +272,95 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         FlyerSection section = history.getSection();
         EFlyerSkill skill = section.getSkill();
         
-        // Process answers based on skill type
-        List<SubmitFlyerSectionPracticeResponse.PartResult> partResults = new ArrayList<>();
-        double totalScore = 0.0;
-        int scoredParts = 0;
+        // Create map from submitted answers for quick lookup
+        Map<Long, SubmitFlyerSectionPracticeRequest.PartAnswerRequest> submissionMap = 
+            request.getPartAnswers() != null 
+                ? request.getPartAnswers().stream()
+                    .collect(Collectors.toMap(
+                        SubmitFlyerSectionPracticeRequest.PartAnswerRequest::getPartId,
+                        java.util.function.Function.identity(),
+                        (existing, replacement) -> replacement))
+                : Map.of();
         
-        for (SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer : request.getPartAnswers()) {
-            SubmitFlyerSectionPracticeResponse.PartResult result;
-            
-            if (skill == EFlyerSkill.L) {
-                // Listening - different grading based on part type
-                result = scoreListeningPart(history, partAnswer);
-            } else if (skill == EFlyerSkill.RW) {
-                // Reading/Writing - different grading based on part type
-                result = scoreReadingWritingPart(history, partAnswer);
-            } else {
-                // Speaking - store audio without grading
-                result = storeSpeakingPart(history, partAnswer);
+        // Get ALL parts from section metadata (source of truth)
+        List<SubmitFlyerSectionPracticeResponse.PartResult> partResults = new ArrayList<>();
+        int sectionTotalCorrect = 0;
+        int sectionTotalQuestions = 0;
+        
+        if (skill == EFlyerSkill.L) {
+            // Process ALL Listening parts
+            List<FlyerListeningPart> allParts = listeningPartRepository.findBySectionId(section.getId());
+            for (FlyerListeningPart part : allParts) {
+                SubmitFlyerSectionPracticeRequest.PartAnswerRequest submission = 
+                    submissionMap.get(part.getId());
+                
+                SubmitFlyerSectionPracticeResponse.PartResult result;
+                if (submission != null) {
+                    result = scoreListeningPart(history, submission);
+                } else {
+                    // No submission for this part - create empty result
+                    result = createEmptyPartResult(history, part.getId(), part.getPartNumber(), 
+                        com.us.aivstep.enums.flyer.EFlyerQuestionType.L);
+                }
+                
+                partResults.add(result);
+                if (result.getCorrectCount() != null) {
+                    sectionTotalCorrect += result.getCorrectCount();
+                }
+                if (result.getTotalQuestions() != null) {
+                    sectionTotalQuestions += result.getTotalQuestions();
+                }
             }
-            
-            partResults.add(result);
-            
-            if (result.getScore() != null) {
-                totalScore += result.getScore();
-                scoredParts++;
+        } else if (skill == EFlyerSkill.RW) {
+            // Process ALL Reading & Writing parts
+            List<FlyerReadingWritingPart> allParts = readingWritingPartRepository.findBySectionId(section.getId());
+            for (FlyerReadingWritingPart part : allParts) {
+                SubmitFlyerSectionPracticeRequest.PartAnswerRequest submission = 
+                    submissionMap.get(part.getId());
+                
+                SubmitFlyerSectionPracticeResponse.PartResult result;
+                if (submission != null) {
+                    result = scoreReadingWritingPart(history, submission);
+                } else {
+                    // No submission for this part - create empty result
+                    result = createEmptyPartResult(history, part.getId(), part.getPartNumber(), 
+                        com.us.aivstep.enums.flyer.EFlyerQuestionType.RW);
+                }
+                
+                partResults.add(result);
+                if (result.getCorrectCount() != null) {
+                    sectionTotalCorrect += result.getCorrectCount();
+                }
+                if (result.getTotalQuestions() != null) {
+                    sectionTotalQuestions += result.getTotalQuestions();
+                }
+            }
+        } else {
+            // Speaking - process only submitted parts (no auto-scoring)
+            List<FlyerSpeakingPart> allParts = speakingPartRepository.findBySectionId(section.getId());
+            for (FlyerSpeakingPart part : allParts) {
+                SubmitFlyerSectionPracticeRequest.PartAnswerRequest submission = 
+                    submissionMap.get(part.getId());
+                
+                if (submission != null) {
+                    SubmitFlyerSectionPracticeResponse.PartResult result = 
+                        storeSpeakingPart(history, submission);
+                    partResults.add(result);
+                }
             }
         }
         
-        // Calculate overall score
-        Double overallScore = scoredParts > 0 ? totalScore / scoredParts : null;
+        // Calculate section-level shields and overall score
+        int sectionShields = calculateShields(sectionTotalCorrect, skill);
+        Double overallScore = sectionTotalQuestions > 0 
+            ? BigDecimal.valueOf((sectionTotalCorrect * 10.0) / sectionTotalQuestions)
+                .setScale(2, RoundingMode.HALF_UP).doubleValue()
+            : 0.0;
         
         // Update history
         history.setEndTime(request.getSubmitTime());
         history.setStatus(ETestStatus.COMPLETED);
-        if (overallScore != null) {
-            history.setScore(BigDecimal.valueOf(overallScore).setScale(2, RoundingMode.HALF_UP));
-        }
+        history.setScore(BigDecimal.valueOf(overallScore).setScale(2, RoundingMode.HALF_UP));
         sectionHistoryRepository.save(history);
         
         // Check if full test is completed
@@ -321,6 +374,51 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .partResults(partResults)
             .reviewAvailable(true)
             .fullTestCompleted(fullTestCompleted)
+            .sectionShields(sectionShields)
+            .sectionTotalCorrect(sectionTotalCorrect)
+            .sectionTotalQuestions(sectionTotalQuestions)
+            .build();
+    }
+    
+    /**
+     * Create empty part result for parts with no submission.
+     * Counts all questions as skipped (0 correct).
+     */
+    private SubmitFlyerSectionPracticeResponse.PartResult createEmptyPartResult(
+            FlyerSectionHistory history,
+            Long partId,
+            String partNumber,
+            com.us.aivstep.enums.flyer.EFlyerQuestionType questionType) {
+        
+        // Get total questions from metadata
+        List<FlyerQuestion> allQuestions = questionRepository.findByPartIdAndType(partId, questionType);
+        int totalQuestions = allQuestions.size();
+        
+        // Save empty answer record
+        try {
+            String answerJson = objectMapper.writeValueAsString(Map.of());
+            EFlyerSkill skill = questionType == com.us.aivstep.enums.flyer.EFlyerQuestionType.L 
+                ? EFlyerSkill.L : EFlyerSkill.RW;
+            UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
+                .sectionHistory(history)
+                .partId(partId)
+                .answer(answerJson)
+                .score(BigDecimal.ZERO)
+                .type(skill)
+                .build();
+            partAnswerRepository.save(answerEntity);
+        } catch (JsonProcessingException e) {
+            log.error("Error serializing empty answers", e);
+        }
+        
+        return SubmitFlyerSectionPracticeResponse.PartResult.builder()
+            .partNumber(partNumber)
+            .partId(partId)
+            .correctCount(0)
+            .totalQuestions(totalQuestions)
+            .score(0.0)
+            .scored(true)
+            .shields(1) // Minimum shields for 0 correct
             .build();
     }
 
@@ -356,6 +454,9 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .partResults(listeningPartResults)
             .reviewAvailable(oldResponse.getReviewAvailable())
             .fullTestCompleted(oldResponse.getFullTestCompleted())
+            .sectionShields(oldResponse.getSectionShields())
+            .sectionTotalCorrect(oldResponse.getSectionTotalCorrect())
+            .sectionTotalQuestions(oldResponse.getSectionTotalQuestions())
             .build();
     }
 
@@ -418,6 +519,9 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .partResults(rwPartResults)
             .reviewAvailable(oldResponse.getReviewAvailable())
             .fullTestCompleted(oldResponse.getFullTestCompleted())
+            .sectionShields(oldResponse.getSectionShields())
+            .sectionTotalCorrect(oldResponse.getSectionTotalCorrect())
+            .sectionTotalQuestions(oldResponse.getSectionTotalQuestions())
             .writingTaskResults(writingTaskResults)
             .writingBandLevel(oldResponse.getWritingBandLevel())
             .writingOverallScore(oldResponse.getWritingOverallScore())
@@ -961,19 +1065,34 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             EFlyerSkill skill) {
         
         Map<String, String> matchingAnswers = partAnswer.getMatchingAnswers();
-        if (matchingAnswers == null || matchingAnswers.isEmpty()) {
-            throw new IllegalArgumentException("Matching answers are required for Part " + partAnswer.getPartNumber());
+        if (matchingAnswers == null) {
+            matchingAnswers = Map.of();  // Treat null as empty (all skipped)
         }
         
-        int correctCount = 0;
-        int totalQuestions = matchingAnswers.size();
+        // Get question type based on skill
+        com.us.aivstep.enums.flyer.EFlyerQuestionType questionType = 
+            skill == EFlyerSkill.L 
+                ? com.us.aivstep.enums.flyer.EFlyerQuestionType.L 
+                : com.us.aivstep.enums.flyer.EFlyerQuestionType.RW;
         
-        for (Map.Entry<String, String> entry : matchingAnswers.entrySet()) {
-            Long questionId = Long.parseLong(entry.getKey());
-            String userAnswerValue = entry.getValue();
+        // Get all questions from exam metadata (source of truth for totalQuestions)
+        List<FlyerQuestion> allQuestions = questionRepository.findByPartIdAndType(
+            partAnswer.getPartId(), questionType);
+        int totalQuestions = allQuestions.size();
+        
+        int correctCount = 0;
+        
+        // Loop through all questions in metadata (not user submission)
+        for (FlyerQuestion question : allQuestions) {
+            String userAnswerValue = matchingAnswers.get(String.valueOf(question.getId()));
+            
+            // Skip if user didn't answer this question (counts as 0)
+            if (userAnswerValue == null || userAnswerValue.trim().isEmpty()) {
+                continue;
+            }
             
             // Get the correct answer for this question
-            FlyerPartAnswer correctAnswer = flyerAnswerRepository.findByQuestionIdAndIsCorrectTrue(questionId);
+            FlyerPartAnswer correctAnswer = flyerAnswerRepository.findByQuestionIdAndIsCorrectTrue(question.getId());
             
             if (correctAnswer != null) {
                 boolean isCorrect = false;
@@ -984,7 +1103,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                     isCorrect = correctAnswer.getId().equals(selectedAnswerId);
                 } catch (NumberFormatException e) {
                     // If not numeric, treat as text content and match by content
-                    if (correctAnswer.getContent() != null && userAnswerValue != null) {
+                    if (correctAnswer.getContent() != null) {
                         String correctText = normalizeTextAnswer(correctAnswer.getContent());
                         String userText = normalizeTextAnswer(userAnswerValue);
                         isCorrect = correctText.equals(userText);
@@ -997,7 +1116,15 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             }
         }
         
-        double score = totalQuestions > 0 ? (correctCount * 10.0) / totalQuestions : 0.0;
+        // Raw score is correctCount (1 point per correct answer)
+        // Score as percentage for DB storage, rounded to 2 decimal places
+        double score = totalQuestions > 0 
+            ? BigDecimal.valueOf((correctCount * 10.0) / totalQuestions)
+                .setScale(2, RoundingMode.HALF_UP).doubleValue()
+            : 0.0;
+        
+        // Calculate shields (1-5 scale) based on skill type
+        int shields = calculateShields(correctCount, skill);
         
         // Save answer record
         try {
@@ -1021,6 +1148,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .totalQuestions(totalQuestions)
             .score(score)
             .scored(true)
+            .shields(shields)
             .build();
     }
     
@@ -1034,19 +1162,36 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             EFlyerSkill skill) {
         
         Map<String, String> textAnswers = partAnswer.getTextAnswers();
-        if (textAnswers == null || textAnswers.isEmpty()) {
-            throw new IllegalArgumentException("Text answers are required for Part " + partAnswer.getPartNumber());
+        if (textAnswers == null) {
+            textAnswers = Map.of();  // Treat null as empty (all skipped)
         }
         
-        int correctCount = 0;
-        int totalQuestions = textAnswers.size();
+        // Get question type based on skill
+        com.us.aivstep.enums.flyer.EFlyerQuestionType questionType = 
+            skill == EFlyerSkill.L 
+                ? com.us.aivstep.enums.flyer.EFlyerQuestionType.L 
+                : com.us.aivstep.enums.flyer.EFlyerQuestionType.RW;
         
-        for (Map.Entry<String, String> entry : textAnswers.entrySet()) {
-            Long questionId = Long.parseLong(entry.getKey());
-            String userAnswer = normalizeTextAnswer(entry.getValue());
+        // Get all questions from exam metadata (source of truth for totalQuestions)
+        List<FlyerQuestion> allQuestions = questionRepository.findByPartIdAndType(
+            partAnswer.getPartId(), questionType);
+        int totalQuestions = allQuestions.size();
+        
+        int correctCount = 0;
+        
+        // Loop through all questions in metadata (not user submission)
+        for (FlyerQuestion question : allQuestions) {
+            String userAnswer = textAnswers.get(String.valueOf(question.getId()));
+            
+            // Skip if user didn't answer this question (counts as 0)
+            if (userAnswer == null || userAnswer.trim().isEmpty()) {
+                continue;
+            }
+            
+            userAnswer = normalizeTextAnswer(userAnswer);
             
             // Get the correct answer for this question
-            FlyerPartAnswer correctAnswer = flyerAnswerRepository.findByQuestionIdAndIsCorrectTrue(questionId);
+            FlyerPartAnswer correctAnswer = flyerAnswerRepository.findByQuestionIdAndIsCorrectTrue(question.getId());
             
             if (correctAnswer != null && correctAnswer.getContent() != null) {
                 String correctText = normalizeTextAnswer(correctAnswer.getContent());
@@ -1056,7 +1201,15 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             }
         }
         
-        double score = totalQuestions > 0 ? (correctCount * 10.0) / totalQuestions : 0.0;
+        // Raw score is correctCount (1 point per correct answer)
+        // Score as percentage for DB storage, rounded to 2 decimal places
+        double score = totalQuestions > 0 
+            ? BigDecimal.valueOf((correctCount * 10.0) / totalQuestions)
+                .setScale(2, RoundingMode.HALF_UP).doubleValue()
+            : 0.0;
+        
+        // Calculate shields (1-5 scale) based on skill type
+        int shields = calculateShields(correctCount, skill);
         
         // Save answer record
         try {
@@ -1080,6 +1233,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .totalQuestions(totalQuestions)
             .score(score)
             .scored(true)
+            .shields(shields)
             .build();
     }
     
@@ -1138,17 +1292,34 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             EFlyerSkill skill) {
         
         Map<String, String> mcqAnswers = partAnswer.getMcqAnswers();
-        if (mcqAnswers == null || mcqAnswers.isEmpty()) {
-            throw new IllegalArgumentException("MCQ answers are required");
+        if (mcqAnswers == null) {
+            mcqAnswers = Map.of();  // Treat null as empty (all skipped)
         }
         
-        int correctCount = 0;
-        int totalQuestions = mcqAnswers.size();
+        // Get question type based on skill
+        com.us.aivstep.enums.flyer.EFlyerQuestionType questionType = 
+            skill == EFlyerSkill.L 
+                ? com.us.aivstep.enums.flyer.EFlyerQuestionType.L 
+                : com.us.aivstep.enums.flyer.EFlyerQuestionType.RW;
         
-        // Grade each answer
-        for (Map.Entry<String, String> entry : mcqAnswers.entrySet()) {
+        // Get all questions from exam metadata (source of truth for totalQuestions)
+        List<FlyerQuestion> allQuestions = questionRepository.findByPartIdAndType(
+            partAnswer.getPartId(), questionType);
+        int totalQuestions = allQuestions.size();
+        
+        int correctCount = 0;
+        
+        // Loop through all questions in metadata (not user submission)
+        for (FlyerQuestion question : allQuestions) {
+            String userAnswerValue = mcqAnswers.get(String.valueOf(question.getId()));
+            
+            // Skip if user didn't answer this question (counts as 0)
+            if (userAnswerValue == null || userAnswerValue.trim().isEmpty()) {
+                continue;
+            }
+            
             try {
-                Long selectedAnswerId = Long.parseLong(entry.getValue());
+                Long selectedAnswerId = Long.parseLong(userAnswerValue);
                 
                 // Check if selected answer is correct
                 FlyerPartAnswer selectedAnswer = flyerAnswerRepository.findById(selectedAnswerId)
@@ -1159,13 +1330,20 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 }
             } catch (NumberFormatException e) {
                 log.warn("Invalid MCQ answer format for question {}: {}. Expected numeric answer ID.", 
-                    entry.getKey(), entry.getValue());
+                    question.getId(), userAnswerValue);
                 // Skip this answer
             }
         }
         
-        // Calculate score (0-10 scale)
-        double score = totalQuestions > 0 ? (correctCount * 10.0) / totalQuestions : 0.0;
+        // Raw score is correctCount (1 point per correct answer)
+        // Score as percentage for DB storage, rounded to 2 decimal places
+        double score = totalQuestions > 0 
+            ? BigDecimal.valueOf((correctCount * 10.0) / totalQuestions)
+                .setScale(2, RoundingMode.HALF_UP).doubleValue()
+            : 0.0;
+        
+        // Calculate shields (1-5 scale) based on skill type
+        int shields = calculateShields(correctCount, skill);
         
         // Save answer record
         try {
@@ -1189,6 +1367,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .totalQuestions(totalQuestions)
             .score(score)
             .scored(true)
+            .shields(shields)
             .build();
     }
     
@@ -1238,6 +1417,11 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                     imagePrompts = List.of(rwPart.getImageUrl());
                 }
             }
+            
+            // Convert relative paths to full URLs
+            imagePrompts = imagePrompts.stream()
+                .map(this::resolveImageUrl)
+                .collect(Collectors.toList());
             
             // Build AI request
             FlyerWritingAssessmentRequest aiRequest = FlyerWritingAssessmentRequest.builder()
@@ -2064,5 +2248,75 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         oldRequest.setPartAnswers(partAnswers);
         oldRequest.setSubmitTime(request.getSubmitTime());
         return oldRequest;
+    }
+    
+    /**
+     * Resolve image URL to full URL with protocol.
+     * If the URL is a relative path (doesn't start with http:// or https://),
+     * prefix it with the storage base URL.
+     */
+    private String resolveImageUrl(String imageUrl) {
+        if (imageUrl == null || imageUrl.isEmpty()) {
+            return imageUrl;
+        }
+        
+        // Already a full URL
+        if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://")) {
+            return imageUrl;
+        }
+        
+        // Get storage base URL
+        String baseUrl = aiServiceProperties.getStorageBaseUrl();
+        if (baseUrl == null || baseUrl.isEmpty()) {
+            log.warn("Storage base URL is not configured. Image URL '{}' may not be accessible.", imageUrl);
+            return imageUrl;
+        }
+        
+        // Remove trailing slash from base URL
+        if (baseUrl.endsWith("/")) {
+            baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+        }
+        
+        // Add leading slash to image URL if missing
+        if (!imageUrl.startsWith("/")) {
+            imageUrl = "/" + imageUrl;
+        }
+        
+        return baseUrl + imageUrl;
+    }
+    
+    /**
+     * Calculate shields (1-5) from raw correct count based on Cambridge Flyers scale.
+     * 
+     * Listening (max 25 questions):
+     * - 23-25: 5 shields
+     * - 19-22: 4 shields
+     * - 13-18: 3 shields
+     * - 7-12: 2 shields
+     * - 0-6: 1 shield
+     * 
+     * Reading & Writing (max 44 questions):
+     * - 39-44: 5 shields
+     * - 31-38: 4 shields
+     * - 21-30: 3 shields
+     * - 11-20: 2 shields
+     * - 0-10: 1 shield
+     */
+    private int calculateShields(int correctCount, EFlyerSkill skill) {
+        if (skill == EFlyerSkill.L) {
+            // Listening scale (max 25)
+            if (correctCount >= 23) return 5;
+            if (correctCount >= 19) return 4;
+            if (correctCount >= 13) return 3;
+            if (correctCount >= 7) return 2;
+            return 1;
+        } else {
+            // Reading & Writing scale (max 44)
+            if (correctCount >= 39) return 5;
+            if (correctCount >= 31) return 4;
+            if (correctCount >= 21) return 3;
+            if (correctCount >= 11) return 2;
+            return 1;
+        }
     }
 }

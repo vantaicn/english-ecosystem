@@ -36,6 +36,27 @@ public class SubmitFlyerSectionPracticeResponse {
     private Boolean fullTestCompleted;
     
     // ========================================
+    // Section-level Scoring (Cambridge Flyers)
+    // ========================================
+    
+    /**
+     * Section-level shields (1-5) calculated from total correct answers.
+     * Listening: 0-6=1, 7-12=2, 13-18=3, 19-22=4, 23-25=5
+     * Reading & Writing: 0-10=1, 11-20=2, 21-30=3, 31-38=4, 39-44=5
+     */
+    private Integer sectionShields;
+    
+    /**
+     * Total correct answers across ALL parts in the section.
+     */
+    private Integer sectionTotalCorrect;
+    
+    /**
+     * Total questions across ALL parts in the section.
+     */
+    private Integer sectionTotalQuestions;
+    
+    // ========================================
     // Speaking-specific AI Assessment Details
     // ========================================
     
@@ -72,6 +93,7 @@ public class SubmitFlyerSectionPracticeResponse {
         private Integer totalQuestions;
         private Double score;
         private Boolean scored;
+        private Integer shields;  // 1-5 shields (Cambridge Flyers scale)
     }
     
     @Data

@@ -40,6 +40,15 @@ public class SubmitFlyerReadingWritingPracticeResponse {
     @Schema(description = "Whether full test is completed (null if not part of full test)")
     private Boolean fullTestCompleted;
     
+    @Schema(description = "Section-level shields (1-5)", example = "4")
+    private Integer sectionShields;
+    
+    @Schema(description = "Total correct answers across all parts", example = "35")
+    private Integer sectionTotalCorrect;
+    
+    @Schema(description = "Total questions across all parts", example = "44")
+    private Integer sectionTotalQuestions;
+    
     // Writing-specific assessment (if any writing parts submitted)
     @Schema(description = "Writing task results (Part 6, 7)")
     private List<WritingTaskResult> writingTaskResults;
