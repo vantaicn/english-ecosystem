@@ -63,6 +63,7 @@ public class FlyerSectionPracticeResultResponse {
         private String content;
         private String audioUrl;
         private String imageUrl;
+        private String transcript;  // Transcript for listening parts
         private Double score;
         private String review;
         
