@@ -4,12 +4,28 @@ import com.us.aivstep.dto.forum.CreateTopicRequest;
 import com.us.aivstep.dto.forum.TopicListResponse;
 import com.us.aivstep.dto.forum.TopicResponse;
 import com.us.aivstep.dto.forum.UpdateTopicRequest;
+import com.us.aivstep.enums.forum.TopicType;
 
 /**
  * Service interface for topic operations.
  */
 public interface TopicService {
-    
+
+    /**
+     * Lists all topics (all types, no pagination).
+     *
+     * @return TopicListResponse with all topics
+     */
+    TopicListResponse listAllTopics();
+
+    /**
+     * Lists all topics of the given type (no pagination).
+     *
+     * @param type topic type (VOCABULARY, POST, QUESTION, EXERCISE)
+     * @return TopicListResponse with all topics of that type
+     */
+    TopicListResponse listTopicsByType(TopicType type);
+
     /**
      * Lists all topics with pagination.
      *
