@@ -8,6 +8,7 @@ import com.us.aivstep.dto.forum.TopicListResponse;
 import com.us.aivstep.dto.forum.TopicResponse;
 import com.us.aivstep.dto.forum.UpdateTopicRequest;
 import com.us.aivstep.entity.Topic;
+import com.us.aivstep.enums.forum.TopicType;
 import com.us.aivstep.repository.TopicRepository;
 import com.us.aivstep.service.TopicService;
 import java.util.List;
@@ -32,6 +33,37 @@ public class TopicServiceImpl implements TopicService {
     @Autowired
     public TopicServiceImpl(TopicRepository topicRepository) {
         this.topicRepository = topicRepository;
+    }
+
+    /**
+     * Lists all topics (all types, no pagination).
+     *
+     * @return TopicListResponse with all topics
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public TopicListResponse listAllTopics() {
+        List<Topic> topics = topicRepository.findAll();
+        List<TopicResponse> topicResponses = topics.stream()
+            .map(TopicResponse::fromEntity)
+            .collect(Collectors.toList());
+        return TopicListResponse.fromTopics(topicResponses);
+    }
+
+    /**
+     * Lists all topics of the given type (no pagination).
+     *
+     * @param type topic type
+     * @return TopicListResponse with all topics of that type
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public TopicListResponse listTopicsByType(TopicType type) {
+        List<Topic> topics = topicRepository.findByType(type);
+        List<TopicResponse> topicResponses = topics.stream()
+            .map(TopicResponse::fromEntity)
+            .collect(Collectors.toList());
+        return TopicListResponse.fromTopics(topicResponses);
     }
 
     /**
