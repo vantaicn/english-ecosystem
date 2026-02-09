@@ -43,7 +43,8 @@ public class VocabularyExerciseController {
 
     @Operation(
         summary = "List vocabulary exercises",
-        description = "Lists vocabulary exercises by topic ID with pagination and priority sorting. "
+        description = "Lists vocabulary exercises by topic IDs with pagination and priority sorting. "
+            + "topic_ids: list of topic IDs to include. "
             + "Priority: 1. Exercises not done yet, 2. Exercises done longest ago, 3. Sort by id for not done. "
             + "Supports filtering by question_type: REWRITE_WORD, MATCH_COLUMNS, MULTIPLE_CHOICE, or 'all'.",
         requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
@@ -54,18 +55,18 @@ public class VocabularyExerciseController {
                 schema = @Schema(implementation = VocabularyExerciseListRequest.class),
                 examples = {
                     @ExampleObject(
-                        name = "List all types",
+                        name = "List all types (single topic)",
                         value = "{\n"
-                            + "  \"topic_id\": 1,\n"
+                            + "  \"topic_ids\": [1],\n"
                             + "  \"question_type\": \"all\",\n"
                             + "  \"page\": 1,\n"
                             + "  \"size\": 10\n"
                             + "}"
                     ),
                     @ExampleObject(
-                        name = "Filter by REWRITE_WORD",
+                        name = "Multiple topics",
                         value = "{\n"
-                            + "  \"topic_id\": 1,\n"
+                            + "  \"topic_ids\": [1, 2, 3],\n"
                             + "  \"question_type\": \"REWRITE_WORD\",\n"
                             + "  \"page\": 1,\n"
                             + "  \"size\": 10\n"
@@ -74,7 +75,7 @@ public class VocabularyExerciseController {
                     @ExampleObject(
                         name = "Filter by MULTIPLE_CHOICE",
                         value = "{\n"
-                            + "  \"topic_id\": 1,\n"
+                            + "  \"topic_ids\": [1, 2],\n"
                             + "  \"question_type\": \"MULTIPLE_CHOICE\",\n"
                             + "  \"page\": 1,\n"
                             + "  \"size\": 10\n"

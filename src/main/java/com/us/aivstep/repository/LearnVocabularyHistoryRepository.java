@@ -1,6 +1,7 @@
 package com.us.aivstep.repository;
 
 import com.us.aivstep.entity.LearnVocabularyHistory;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -10,6 +11,14 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface LearnVocabularyHistoryRepository extends JpaRepository<LearnVocabularyHistory, Long> {
+
+    /**
+     * Projection: vocabulary id and latest learned_at for list learned vocab.
+     */
+    interface VocabIdWithLearnedAt {
+        Long getVocabularyId();
+        Date getLearnedAt();
+    }
 
     @Query(value = "SELECT topic_id AS topicId, COUNT(*) AS learnedCount "
         + "FROM learn_vocabulary_histories l "
@@ -33,4 +42,25 @@ public interface LearnVocabularyHistoryRepository extends JpaRepository<LearnVoc
     long countDistinctByLearnerIdAndTopicId(
         @Param("learnerId") Long learnerId,
         @Param("topicId") Long topicId);
+
+    /**
+     * All distinct vocabularies learned by the user, with latest learned_at.
+     */
+    @Query(value = "SELECT l.vocabulary_id AS vocabularyId, MAX(l.learned_at) AS learnedAt "
+        + "FROM learn_vocabulary_histories l WHERE l.learner_id = :learnerId "
+        + "GROUP BY l.vocabulary_id ORDER BY learnedAt DESC", nativeQuery = true)
+    List<VocabIdWithLearnedAt> findLearnedVocabularyIdsWithLatestLearnedAt(
+        @Param("learnerId") Long learnerId);
+
+    /**
+     * Distinct vocabularies learned today by the user, with latest learned_at in that day.
+     */
+    @Query(value = "SELECT l.vocabulary_id AS vocabularyId, MAX(l.learned_at) AS learnedAt "
+        + "FROM learn_vocabulary_histories l WHERE l.learner_id = :learnerId "
+        + "AND l.learned_at >= :startOfDay AND l.learned_at < :endOfDay "
+        + "GROUP BY l.vocabulary_id ORDER BY learnedAt DESC", nativeQuery = true)
+    List<VocabIdWithLearnedAt> findLearnedTodayVocabularyIdsWithLatestLearnedAt(
+        @Param("learnerId") Long learnerId,
+        @Param("startOfDay") Date startOfDay,
+        @Param("endOfDay") Date endOfDay);
 }

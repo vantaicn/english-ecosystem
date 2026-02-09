@@ -14,4 +14,12 @@ public interface VocabularyService {
     LearnStatusResponse markVocabularyLearned(Long vocabId);
 
     VocabularyListResponse listVocabularies(VocabularyListRequest request);
+
+    /**
+     * Lists all vocabularies the current user has learned.
+     *
+     * @param learnedTodayOnly if true, only return vocabularies learned today
+     * @return list of learned vocabularies with learned_at
+     */
+    VocabularyListResponse listLearnedVocabularies(boolean learnedTodayOnly);
 }

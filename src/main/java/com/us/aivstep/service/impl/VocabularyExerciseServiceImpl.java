@@ -52,7 +52,10 @@ public class VocabularyExerciseServiceImpl implements VocabularyExerciseService 
     @Transactional(readOnly = true)
     public VocabularyExerciseListResponse listExercises(VocabularyExerciseListRequest request) {
         Long learnerId = AuthUtil.getCurrentUserId();
-        Long topicId = request.getTopicId();
+        List<Long> topicIds = request.getTopicIds();
+        if (topicIds == null || topicIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one topic_id is required");
+        }
         int page = Math.max(1, request.getPage());
         int size = Math.max(1, request.getSize());
         int zeroBasedPage = page - 1;
@@ -63,13 +66,13 @@ public class VocabularyExerciseServiceImpl implements VocabularyExerciseService 
         int totalPages;
 
         if (questionType == VocabularyExerciseType.MATCH_COLUMNS) {
-            long totalVocab = vocabularyRepository.countByTopicId(topicId);
+            long totalVocab = vocabularyRepository.countByTopicIdIn(topicIds);
             totalExercises = (totalVocab + MATCH_COLUMNS_GROUP_SIZE - 1) / MATCH_COLUMNS_GROUP_SIZE;
             totalPages = totalExercises == 0 ? 0 : (int) ((totalExercises + size - 1) / size);
 
             int vocabPageSize = size * MATCH_COLUMNS_GROUP_SIZE;
-            Page<Vocabulary> vocabPage = vocabularyRepository.findByTopicIdWithPriority(
-                topicId, learnerId, PageRequest.of(zeroBasedPage, vocabPageSize));
+            Page<Vocabulary> vocabPage = vocabularyRepository.findByTopicIdInWithPriority(
+                topicIds, learnerId, PageRequest.of(zeroBasedPage, vocabPageSize));
 
             List<Vocabulary> vocabs = vocabPage.getContent();
             for (int g = 0; g < vocabs.size() / MATCH_COLUMNS_GROUP_SIZE; g++) {
@@ -80,8 +83,8 @@ public class VocabularyExerciseServiceImpl implements VocabularyExerciseService 
                 exercises.add(buildMatchColumnsItem(group));
             }
         } else {
-            Page<Vocabulary> vocabPage = vocabularyRepository.findByTopicIdWithPriority(
-                topicId, learnerId, PageRequest.of(zeroBasedPage, size));
+            Page<Vocabulary> vocabPage = vocabularyRepository.findByTopicIdInWithPriority(
+                topicIds, learnerId, PageRequest.of(zeroBasedPage, size));
             List<Vocabulary> vocabs = vocabPage.getContent();
             totalExercises = vocabPage.getTotalElements();
             totalPages = vocabPage.getTotalPages();
@@ -89,7 +92,7 @@ public class VocabularyExerciseServiceImpl implements VocabularyExerciseService 
             boolean isMultipleChoice = (questionType == VocabularyExerciseType.MULTIPLE_CHOICE);
             for (Vocabulary v : vocabs) {
                 if (isMultipleChoice) {
-                    exercises.add(buildMultipleChoiceItem(v, topicId));
+                    exercises.add(buildMultipleChoiceItem(v));
                 } else {
                     exercises.add(buildRewriteWordItem(v));
                 }
@@ -115,7 +118,7 @@ public class VocabularyExerciseServiceImpl implements VocabularyExerciseService 
         return item;
     }
 
-    private VocabularyExerciseListItemResponse buildMultipleChoiceItem(Vocabulary v, Long topicId) {
+    private VocabularyExerciseListItemResponse buildMultipleChoiceItem(Vocabulary v) {
         VocabularyExerciseListItemResponse item = new VocabularyExerciseListItemResponse();
         item.setId(v.getId());
         item.setVocabularyId(v.getId());
@@ -124,7 +127,7 @@ public class VocabularyExerciseServiceImpl implements VocabularyExerciseService 
         item.setLevel(v.getLevel() != null ? v.getLevel().name() : null);
 
         Page<Vocabulary> others = vocabularyRepository.findRandomByTopicIdExcludingId(
-            topicId, v.getId(), PageRequest.of(0, MULTIPLE_CHOICE_CHOICES_SIZE - 1));
+            v.getTopicId(), v.getId(), PageRequest.of(0, MULTIPLE_CHOICE_CHOICES_SIZE - 1));
         List<String> choices = new ArrayList<>();
         choices.add(v.getWord());
         others.getContent().forEach(o -> choices.add(o.getWord()));

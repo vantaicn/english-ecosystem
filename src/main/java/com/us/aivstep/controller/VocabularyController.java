@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -92,6 +93,26 @@ public class VocabularyController {
         Map<String, Object> response = new HashMap<>();
         LearnStatusResponse data = vocabularyService.markVocabularyLearned(id);
         response.put("message", VOCAB_LEARN_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "List all learned vocabularies",
+        description = "Lists all vocabularies the current user has learned. "
+            + "Use learned_today=true to only return vocabularies learned today.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Learned vocabularies retrieved successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = VocabularyListResponse.class)))
+    })
+    @GetMapping("/learned")
+    public ResponseEntity<?> listLearnedVocabularies(
+        @Parameter(description = "If true, only return vocabularies learned today", example = "false")
+        @RequestParam(name = "learned_today", required = false, defaultValue = "false") Boolean learnedToday) {
+
+        Map<String, Object> response = new HashMap<>();
+        VocabularyListResponse data = vocabularyService.listLearnedVocabularies(Boolean.TRUE.equals(learnedToday));
+        response.put("message", VOCABULARY_LIST_SUCCESS);
         response.put("data", data);
         return ResponseEntity.ok(response);
     }

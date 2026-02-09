@@ -18,6 +18,7 @@ import com.us.aivstep.repository.TopicRepository;
 import com.us.aivstep.repository.VocabularyRepository;
 import com.us.aivstep.service.VocabularyService;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
@@ -195,6 +196,79 @@ public class VocabularyServiceImpl implements VocabularyService {
         response.setPageSize(vocabPage.getSize());
 
         return response;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public VocabularyListResponse listLearnedVocabularies(boolean learnedTodayOnly) {
+        Long userId = AuthUtil.getCurrentUserId();
+        List<LearnVocabularyHistoryRepository.VocabIdWithLearnedAt> learned;
+
+        if (learnedTodayOnly) {
+            Calendar cal = Calendar.getInstance();
+            cal.set(Calendar.HOUR_OF_DAY, 0);
+            cal.set(Calendar.MINUTE, 0);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            Date startOfDay = cal.getTime();
+            cal.add(Calendar.DAY_OF_MONTH, 1);
+            Date endOfDay = cal.getTime();
+            learned = learnVocabularyHistoryRepository.findLearnedTodayVocabularyIdsWithLatestLearnedAt(
+                userId, startOfDay, endOfDay);
+        } else {
+            learned = learnVocabularyHistoryRepository.findLearnedVocabularyIdsWithLatestLearnedAt(userId);
+        }
+
+        List<Long> vocabIds = learned.stream()
+            .map(LearnVocabularyHistoryRepository.VocabIdWithLearnedAt::getVocabularyId)
+            .collect(Collectors.toList());
+        if (vocabIds.isEmpty()) {
+            VocabularyListResponse response = new VocabularyListResponse();
+            response.setVocabularies(new ArrayList<>());
+            response.setTotalVocabularies(0);
+            response.setTotalPages(0);
+            response.setCurrentPage(1);
+            response.setPageSize(0);
+            return response;
+        }
+
+        Map<Long, Date> vocabIdToLearnedAt = learned.stream()
+            .collect(Collectors.toMap(LearnVocabularyHistoryRepository.VocabIdWithLearnedAt::getVocabularyId,
+                LearnVocabularyHistoryRepository.VocabIdWithLearnedAt::getLearnedAt, (a, b) -> a));
+        List<Vocabulary> vocabularies = vocabularyRepository.findAllById(vocabIds);
+        Map<Long, Vocabulary> vocabMap = vocabularies.stream().collect(Collectors.toMap(Vocabulary::getId, v -> v));
+        List<VocabularyListItemResponse> items = new ArrayList<>();
+        for (LearnVocabularyHistoryRepository.VocabIdWithLearnedAt entry : learned) {
+            Vocabulary v = vocabMap.get(entry.getVocabularyId());
+            if (v == null) continue;
+            VocabularyListItemResponse item = toListItemResponse(v, entry.getLearnedAt());
+            items.add(item);
+        }
+
+        VocabularyListResponse response = new VocabularyListResponse();
+        response.setVocabularies(items);
+        response.setTotalVocabularies(items.size());
+        response.setTotalPages(1);
+        response.setCurrentPage(1);
+        response.setPageSize(items.size());
+        return response;
+    }
+
+    private VocabularyListItemResponse toListItemResponse(Vocabulary v, Date learnedAt) {
+        VocabularyListItemResponse item = new VocabularyListItemResponse();
+        item.setId(v.getId());
+        item.setPartOfSpeech(v.getPartOfSpeech());
+        item.setIpa(v.getIpa());
+        item.setWord(v.getWord());
+        item.setMeaning(v.getMeaning());
+        item.setDefinition(v.getDefinition());
+        item.setExample(v.getExample());
+        item.setLevel(v.getLevel() != null ? v.getLevel().name() : null);
+        item.setLabel(v.getLabel() != null ? v.getLabel().name() : null);
+        item.setTopicId(v.getTopicId());
+        item.setLearnedAt(learnedAt);
+        item.setNextReviewAt(null);
+        return item;
     }
 
     private VocabularyListItemResponse convertToListItemResponse(VocabularyRepository.VocabularyWithLearningInfo info) {
