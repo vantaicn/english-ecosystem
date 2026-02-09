@@ -213,38 +213,93 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             return submitWritingPractice(history, request, userId);
         }
         
+        // ==========================================================================================
+        // FIXED: Process ALL parts from section metadata, not just user-submitted parts
+        // This ensures correct scoring even when user skips some parts
+        // ==========================================================================================
+        
+        // Create map from submitted answers for quick lookup
+        Map<Long, SubmitSectionPracticeRequest.PartAnswerRequest> submissionMap = 
+            request.getPartAnswers() != null 
+                ? request.getPartAnswers().stream()
+                    .collect(Collectors.toMap(
+                        SubmitSectionPracticeRequest.PartAnswerRequest::getPartId,
+                        java.util.function.Function.identity(),
+                        (existing, replacement) -> replacement))
+                : Map.of();
+        
         // Process answers and calculate scores
         List<SubmitSectionPracticeResponse.PartResult> partResults = new ArrayList<>();
         final boolean hasUnscored = false;
         double totalScore = 0.0;
         int scoredParts = 0;
+        int sectionTotalCorrect = 0;
+        int sectionTotalQuestions = 0;
         
-        for (SubmitSectionPracticeRequest.PartAnswerRequest partAnswer : request.getPartAnswers()) {
-            SubmitSectionPracticeResponse.PartResult partResult;
-            
-            // Validate request based on skill type
-            if (isMultipleChoice) {
-                // For L/R: mcqAnswers is required
-                if (partAnswer.getMcqAnswers() == null || partAnswer.getMcqAnswers().isEmpty()) {
-                    throw new IllegalArgumentException(
-                        String.format("MCQ answers are required for %s (part %d)", 
-                            skill, partAnswer.getPartNumber()));
+        if (skill == EVstepSkill.L) {
+            // Process ALL Listening parts
+            List<VstepListeningPart> allParts = section.getListeningParts();
+            for (int i = 0; i < allParts.size(); i++) {
+                VstepListeningPart part = allParts.get(i);
+                int partNumber = i + 1;
+                SubmitSectionPracticeRequest.PartAnswerRequest submission = 
+                    submissionMap.get(part.getId());
+                
+                SubmitSectionPracticeResponse.PartResult partResult;
+                if (submission != null && submission.getMcqAnswers() != null 
+                        && !submission.getMcqAnswers().isEmpty()) {
+                    partResult = scoreMultipleChoicePart(history, submission);
+                } else {
+                    // No submission for this part - create empty result
+                    partResult = createEmptyMcqPartResult(history, part.getId(), partNumber, skill);
                 }
                 
-                partResult = scoreMultipleChoicePart(history, partAnswer);
-                // Only add to total if score is not null
+                partResults.add(partResult);
                 if (partResult.getScore() != null) {
                     totalScore += partResult.getScore();
                     scoredParts++;
                 }
-                
-            } else {
-                // For other free text: shouldn't reach here due to S/W handling above
-                throw new IllegalStateException("Unexpected skill type: " + skill);
+                if (partResult.getCorrectCount() != null) {
+                    sectionTotalCorrect += partResult.getCorrectCount();
+                }
+                if (partResult.getTotalQuestions() != null) {
+                    sectionTotalQuestions += partResult.getTotalQuestions();
+                }
             }
-            
-            partResults.add(partResult);
+        } else if (skill == EVstepSkill.R) {
+            // Process ALL Reading parts
+            List<VstepReadingPart> allParts = section.getReadingParts();
+            for (int i = 0; i < allParts.size(); i++) {
+                VstepReadingPart part = allParts.get(i);
+                int partNumber = i + 1;
+                SubmitSectionPracticeRequest.PartAnswerRequest submission = 
+                    submissionMap.get(part.getId());
+                
+                SubmitSectionPracticeResponse.PartResult partResult;
+                if (submission != null && submission.getMcqAnswers() != null 
+                        && !submission.getMcqAnswers().isEmpty()) {
+                    partResult = scoreMultipleChoicePart(history, submission);
+                } else {
+                    // No submission for this part - create empty result
+                    partResult = createEmptyMcqPartResult(history, part.getId(), partNumber, skill);
+                }
+                
+                partResults.add(partResult);
+                if (partResult.getScore() != null) {
+                    totalScore += partResult.getScore();
+                    scoredParts++;
+                }
+                if (partResult.getCorrectCount() != null) {
+                    sectionTotalCorrect += partResult.getCorrectCount();
+                }
+                if (partResult.getTotalQuestions() != null) {
+                    sectionTotalQuestions += partResult.getTotalQuestions();
+                }
+            }
         }
+        
+        log.info("Section scoring complete: totalCorrect={}/{}, scoredParts={}", 
+            sectionTotalCorrect, sectionTotalQuestions, scoredParts);
         
         // Calculate overall score
         Double overallScore = scoredParts > 0 ? totalScore / scoredParts : null;
@@ -906,27 +961,66 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                 partAudioUrls.put(part.getId(), part.getAudioUrl()));
         }
         
-        // Build parts with questions, answers, and reviews
+        // ==========================================================================================
+        // FIXED: Create map from user answers for lookup by partId
+        // Then iterate through ALL parts from section metadata (not just user answers)
+        // ==========================================================================================
+        Map<Long, UserVstepPartAnswer> userAnswersByPartId = userAnswers.stream()
+            .filter(ua -> ua.getPartId() != null)
+            .collect(Collectors.toMap(UserVstepPartAnswer::getPartId, ua -> ua, (a, b) -> a));
+        
+        // Build parts with questions, answers, and reviews for ALL parts
         List<SectionPracticeResultResponse.PartResult> partResults = new ArrayList<>();
         
-        for (UserVstepPartAnswer userAnswer : userAnswers) {
-            // Use the individual answer's type instead of section's overall skill
-            EVstepSkill answerSkill = userAnswer.getType();
-            Long partId = userAnswer.getPartId();
-            
-            List<SectionPracticeResultResponse.QuestionResult> questionResults = 
-                buildQuestionResults(section, userAnswer, answerSkill);
-            
-            partResults.add(SectionPracticeResultResponse.PartResult.builder()
-                .partId(partId)
-                .partNumber(userAnswers.indexOf(userAnswer) + 1)
-                .score(userAnswer.getScore() != null ? userAnswer.getScore().doubleValue() : null)
-                .review(userAnswer.getReview())
-                .type(userAnswer.getType())
-                .passage(partId != null ? partPassages.get(partId) : null)
-                .audioUrl(partId != null ? partAudioUrls.get(partId) : null)
-                .questions(questionResults)
-                .build());
+        switch (skill) {
+            case L -> {
+                List<VstepListeningPart> allParts = section.getListeningParts();
+                for (int i = 0; i < allParts.size(); i++) {
+                    VstepListeningPart part = allParts.get(i);
+                    UserVstepPartAnswer userAnswer = userAnswersByPartId.get(part.getId());
+                    SectionPracticeResultResponse.PartResult result = 
+                        buildListeningPartResult(part, userAnswer, i + 1, section);
+                    if (result != null) {
+                        partResults.add(result);
+                    }
+                }
+            }
+            case R -> {
+                List<VstepReadingPart> allParts = section.getReadingParts();
+                for (int i = 0; i < allParts.size(); i++) {
+                    VstepReadingPart part = allParts.get(i);
+                    UserVstepPartAnswer userAnswer = userAnswersByPartId.get(part.getId());
+                    SectionPracticeResultResponse.PartResult result = 
+                        buildReadingPartResult(part, userAnswer, i + 1, section);
+                    if (result != null) {
+                        partResults.add(result);
+                    }
+                }
+            }
+            case W -> {
+                List<VstepWritingPart> allParts = section.getWritingParts();
+                for (int i = 0; i < allParts.size(); i++) {
+                    VstepWritingPart part = allParts.get(i);
+                    UserVstepPartAnswer userAnswer = userAnswersByPartId.get(part.getId());
+                    SectionPracticeResultResponse.PartResult result = 
+                        buildWritingPartResult(part, userAnswer, i + 1);
+                    if (result != null) {
+                        partResults.add(result);
+                    }
+                }
+            }
+            case S -> {
+                List<VstepSpeakingPart> allParts = section.getSpeakingParts();
+                for (int i = 0; i < allParts.size(); i++) {
+                    VstepSpeakingPart part = allParts.get(i);
+                    UserVstepPartAnswer userAnswer = userAnswersByPartId.get(part.getId());
+                    SectionPracticeResultResponse.PartResult result = 
+                        buildSpeakingPartResult(part, userAnswer, i + 1);
+                    if (result != null) {
+                        partResults.add(result);
+                    }
+                }
+            }
         }
         
         return SectionPracticeResultResponse.builder()
@@ -1179,9 +1273,12 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             }
         }
         
-        // Calculate score (out of 10)
-        double score = userAnswers.isEmpty() ? 0.0 
-            : (double) correctCount / userAnswers.size() * 10.0;
+        // FIXED: Calculate score based on total questions from database (not user submission count)
+        int totalQuestions = questions.size();
+        double score = totalQuestions > 0 
+            ? BigDecimal.valueOf((correctCount * 10.0) / totalQuestions)
+                .setScale(2, RoundingMode.HALF_UP).doubleValue()
+            : 0.0;
         
         // Save answers with correct JSON format
         try {
@@ -1203,8 +1300,55 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             .partNumber(partAnswer.getPartNumber())
             .partId(partAnswer.getPartId())
             .correctCount(correctCount)
-            .totalQuestions(userAnswers.size())
+            .totalQuestions(totalQuestions)
             .score(score)
+            .scored(true)
+            .build();
+    }
+    
+    /**
+     * Create empty part result for MCQ parts with no submission.
+     * Counts all questions as skipped (0 correct).
+     */
+    private SubmitSectionPracticeResponse.PartResult createEmptyMcqPartResult(
+            VstepSectionHistory history,
+            Long partId,
+            int partNumber,
+            EVstepSkill skill) {
+        
+        // Get total questions from exam metadata (source of truth)
+        List<MultipleChoiceQuestion> allQuestions;
+        if (skill == EVstepSkill.L) {
+            allQuestions = mcqRepository.findByListeningPartId(partId);
+        } else {
+            allQuestions = mcqRepository.findByReadingPartId(partId);
+        }
+        int totalQuestions = allQuestions.size();
+        
+        // Save empty answer record
+        try {
+            String answerJson = objectMapper.writeValueAsString(Map.of());
+            UserVstepPartAnswer answerEntity = UserVstepPartAnswer.builder()
+                .sectionHistory(history)
+                .answer(answerJson)
+                .score(BigDecimal.ZERO)
+                .type(skill)
+                .partId(partId)
+                .build();
+            partAnswerRepository.save(answerEntity);
+        } catch (JsonProcessingException e) {
+            log.error("Error serializing empty answers for partId: {}", partId, e);
+        }
+        
+        log.info("Created empty result for skipped part: partId={}, totalQuestions={}", 
+            partId, totalQuestions);
+        
+        return SubmitSectionPracticeResponse.PartResult.builder()
+            .partNumber(partNumber)
+            .partId(partId)
+            .correctCount(0)
+            .totalQuestions(totalQuestions)
+            .score(0.0)
             .scored(true)
             .build();
     }
@@ -1485,6 +1629,186 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
     
     /**
      * Build question results with original questions, correct answers, and user answers.
+     * FIXED: Now builds results for ALL questions, including unanswered ones.
+     */
+    private SectionPracticeResultResponse.PartResult buildListeningPartResult(
+            VstepListeningPart part, 
+            UserVstepPartAnswer userAnswer, 
+            int partNumber,
+            VstepSection section) {
+        
+        // Get all questions for this part from metadata
+        List<MultipleChoiceQuestion> allQuestions = mcqRepository.findByListeningPartId(part.getId());
+        
+        // Parse user answers if available
+        Map<String, String> userAnswersMap = parseUserMcqAnswers(userAnswer);
+        
+        // Build question results for ALL questions
+        List<SectionPracticeResultResponse.QuestionResult> questionResults = 
+            buildAllQuestionResults(allQuestions, userAnswersMap);
+        
+        return SectionPracticeResultResponse.PartResult.builder()
+            .partId(part.getId())
+            .partNumber(partNumber)
+            .score(userAnswer != null && userAnswer.getScore() != null 
+                ? userAnswer.getScore().doubleValue() : 0.0)
+            .review(userAnswer != null ? userAnswer.getReview() : null)
+            .type(EVstepSkill.L)
+            .audioUrl(part.getAudioUrl())
+            .questions(questionResults)
+            .build();
+    }
+    
+    /**
+     * Build result for Reading part including ALL questions.
+     */
+    private SectionPracticeResultResponse.PartResult buildReadingPartResult(
+            VstepReadingPart part, 
+            UserVstepPartAnswer userAnswer, 
+            int partNumber,
+            VstepSection section) {
+        
+        // Get all questions for this part from metadata
+        List<MultipleChoiceQuestion> allQuestions = mcqRepository.findByReadingPartId(part.getId());
+        
+        // Parse user answers if available
+        Map<String, String> userAnswersMap = parseUserMcqAnswers(userAnswer);
+        
+        // Build question results for ALL questions
+        List<SectionPracticeResultResponse.QuestionResult> questionResults = 
+            buildAllQuestionResults(allQuestions, userAnswersMap);
+        
+        return SectionPracticeResultResponse.PartResult.builder()
+            .partId(part.getId())
+            .partNumber(partNumber)
+            .score(userAnswer != null && userAnswer.getScore() != null 
+                ? userAnswer.getScore().doubleValue() : 0.0)
+            .review(userAnswer != null ? userAnswer.getReview() : null)
+            .type(EVstepSkill.R)
+            .passage(part.getPassage())
+            .questions(questionResults)
+            .build();
+    }
+    
+    /**
+     * Build result for Writing part.
+     */
+    private SectionPracticeResultResponse.PartResult buildWritingPartResult(
+            VstepWritingPart part, 
+            UserVstepPartAnswer userAnswer, 
+            int partNumber) {
+        
+        List<SectionPracticeResultResponse.QuestionResult> questionResults = new ArrayList<>();
+        
+        // Writing has 1 task per part
+        questionResults.add(SectionPracticeResultResponse.QuestionResult.builder()
+            .questionId(part.getId())
+            .questionText(part.getDescription())
+            .questionType("free_text")
+            .userAnswer(userAnswer != null ? userAnswer.getAnswer() : null)
+            .score(userAnswer != null && userAnswer.getScore() != null 
+                ? userAnswer.getScore().doubleValue() : null)
+            .build());
+        
+        return SectionPracticeResultResponse.PartResult.builder()
+            .partId(part.getId())
+            .partNumber(partNumber)
+            .score(userAnswer != null && userAnswer.getScore() != null 
+                ? userAnswer.getScore().doubleValue() : null)
+            .review(userAnswer != null ? userAnswer.getReview() : null)
+            .type(EVstepSkill.W)
+            .questions(questionResults)
+            .build();
+    }
+    
+    /**
+     * Build result for Speaking part.
+     */
+    private SectionPracticeResultResponse.PartResult buildSpeakingPartResult(
+            VstepSpeakingPart part, 
+            UserVstepPartAnswer userAnswer, 
+            int partNumber) {
+        
+        List<SectionPracticeResultResponse.QuestionResult> questionResults = new ArrayList<>();
+        
+        // Speaking has 1 task per part
+        questionResults.add(SectionPracticeResultResponse.QuestionResult.builder()
+            .questionId(part.getId())
+            .questionText(part.getDescription())
+            .questionType("free_text")
+            .userAnswer(userAnswer != null ? userAnswer.getAnswer() : null)
+            .score(userAnswer != null && userAnswer.getScore() != null 
+                ? userAnswer.getScore().doubleValue() : null)
+            .build());
+        
+        return SectionPracticeResultResponse.PartResult.builder()
+            .partId(part.getId())
+            .partNumber(partNumber)
+            .score(userAnswer != null && userAnswer.getScore() != null 
+                ? userAnswer.getScore().doubleValue() : null)
+            .review(userAnswer != null ? userAnswer.getReview() : null)
+            .type(EVstepSkill.S)
+            .questions(questionResults)
+            .build();
+    }
+    
+    /**
+     * Parse user MCQ answers from JSON.
+     */
+    private Map<String, String> parseUserMcqAnswers(UserVstepPartAnswer userAnswer) {
+        if (userAnswer == null || userAnswer.getAnswer() == null 
+                || userAnswer.getAnswer().trim().isEmpty()) {
+            return Map.of();
+        }
+        
+        try {
+            return objectMapper.readValue(userAnswer.getAnswer(), 
+                new com.fasterxml.jackson.core.type.TypeReference<Map<String, String>>() {});
+        } catch (JsonProcessingException e) {
+            log.warn("Failed to parse user MCQ answers: {}", userAnswer.getAnswer());
+            return Map.of();
+        }
+    }
+    
+    /**
+     * Build question results for ALL questions, including unanswered ones.
+     */
+    private List<SectionPracticeResultResponse.QuestionResult> buildAllQuestionResults(
+            List<MultipleChoiceQuestion> allQuestions,
+            Map<String, String> userAnswersMap) {
+        
+        List<SectionPracticeResultResponse.QuestionResult> results = new ArrayList<>();
+        
+        for (MultipleChoiceQuestion question : allQuestions) {
+            String userAnswer = userAnswersMap.get(String.valueOf(question.getId()));
+            boolean isCorrect = false;
+            
+            if (userAnswer != null && question.getCorrectAnswer() != null) {
+                isCorrect = question.getCorrectAnswer().name().equalsIgnoreCase(userAnswer);
+            }
+            
+            results.add(SectionPracticeResultResponse.QuestionResult.builder()
+                .questionId(question.getId())
+                .questionText(question.getQuestion())
+                .questionType("multiple_choice")
+                .optionA(question.getOptionA())
+                .optionB(question.getOptionB())
+                .optionC(question.getOptionC())
+                .optionD(question.getOptionD())
+                .correctAnswer(question.getCorrectAnswer() != null 
+                    ? question.getCorrectAnswer().name() : null)
+                .userAnswer(userAnswer)  // null if user didn't answer
+                .isCorrect(isCorrect)
+                .explanation(question.getExplanation())
+                .build());
+        }
+        
+        return results;
+    }
+    
+    /**
+     * Build question results with original questions, correct answers, and user answers.
+     * @deprecated Use buildAllQuestionResults instead for new code paths.
      */
     private List<SectionPracticeResultResponse.QuestionResult> buildQuestionResults(
             VstepSection section, UserVstepPartAnswer userAnswer, EVstepSkill skill) {
