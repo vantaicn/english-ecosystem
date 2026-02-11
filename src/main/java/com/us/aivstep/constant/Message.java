@@ -120,6 +120,12 @@ public class Message {
     public static final String GRAMMAR_LEARN_SUCCESS = "grammar.learn.success";
     public static final String PRONUNCIATION_LEARN_SUCCESS = "pronunciation.learn.success";
     
+    // Notebook messages
+    public static final String NOTEBOOK_ADD_SUCCESS = "notebook.add.success";
+    public static final String NOTEBOOK_LIST_SUCCESS = "notebook.list.success";
+    public static final String NOTEBOOK_DETAIL_SUCCESS = "notebook.detail.success";
+    public static final String NOTEBOOK_REMOVE_SUCCESS = "notebook.remove.success";
+
     // Notification messages
     public static final String NOTIFICATION_LIST_SUCCESS = "notification.list.success";
     public static final String NOTIFICATION_MARK_READ_SUCCESS = "notification.mark.read.success";
