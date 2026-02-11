@@ -103,7 +103,7 @@ public class FlyerSectionPracticeResultResponse {
         private String userAnswer;
         
         @JsonProperty("ai_review")
-        private String aiReview;
+        private Object aiReview;
     }
     
     /**

@@ -2188,6 +2188,21 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             }
             
             String partNumber = part.getPartNumber();
+            
+            // Part 7 is a writing part - handle separately (answer is plain text, not JSON map)
+            if (isRwWritingPart(partNumber)) {
+                return FlyerSectionPracticeResultResponse.PartResultDetail.builder()
+                    .partNumber(String.valueOf(part.getPartNumber()))
+                    .partId(part.getId())
+                    .content(part.getContent())
+                    .imageUrl(part.getImageUrl())
+                    .score(userAnswer.getScore() != null ? userAnswer.getScore().doubleValue() : null)
+                    .review(userAnswer.getReview())
+                    .userAnswer(userAnswer.getAnswer())
+                    .aiReview(parseReviewJson(userAnswer.getReview()))
+                    .build();
+            }
+            
             boolean isPoolAnswerType = isRwPoolAnswerTypePart(partNumber); // Part 1, 2, 3
             boolean isMcqType = isRwMcqTypePart(partNumber);               // Part 4
             
@@ -2279,6 +2294,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                     .build());
             }
             
+            // Part 7 already handled above with early return
+            
             return FlyerSectionPracticeResultResponse.PartResultDetail.builder()
                 .partNumber(String.valueOf(part.getPartNumber()))
                 .partId(part.getId())
@@ -2322,7 +2339,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 .review(userAnswer.getReview())
                 .questionResults(null)
                 .userAnswer(userAnswer.getAnswer())
-                .aiReview(userAnswer.getReview())
+                .aiReview(parseReviewJson(userAnswer.getReview()))
                 .build();
                 
         } catch (Exception e) {
@@ -2340,6 +2357,22 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         try {
             String partNumber = part.getPartNumber();
+            
+            // Part 7 is a writing part - handle separately (answer is plain text, not JSON map)
+            if (isRwWritingPart(partNumber)) {
+                return FlyerSectionPracticeResultResponse.PartResultDetail.builder()
+                    .partNumber(String.valueOf(part.getPartNumber()))
+                    .partId(part.getId())
+                    .content(part.getContent())
+                    .imageUrl(part.getImageUrl())
+                    .score(userAnswer != null && userAnswer.getScore() != null 
+                        ? userAnswer.getScore().doubleValue() : null)
+                    .review(userAnswer != null ? userAnswer.getReview() : null)
+                    .userAnswer(userAnswer != null ? userAnswer.getAnswer() : null)
+                    .aiReview(userAnswer != null ? parseReviewJson(userAnswer.getReview()) : null)
+                    .build();
+            }
+            
             boolean isPoolAnswerType = isRwPoolAnswerTypePart(partNumber);
             boolean isMcqType = isRwMcqTypePart(partNumber);
             
@@ -2433,6 +2466,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                     .build());
             }
             
+            // Part 7 already handled above with early return
+            
             return FlyerSectionPracticeResultResponse.PartResultDetail.builder()
                 .partNumber(String.valueOf(part.getPartNumber()))
                 .partId(part.getId())
@@ -2471,7 +2506,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 .review(userAnswer != null ? userAnswer.getReview() : null)
                 .questionResults(null)
                 .userAnswer(userAnswer != null ? userAnswer.getAnswer() : null)
-                .aiReview(userAnswer != null ? userAnswer.getReview() : null)
+                .aiReview(userAnswer != null ? parseReviewJson(userAnswer.getReview()) : null)
                 .build();
                 
         } catch (Exception e) {
@@ -2627,6 +2662,22 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             if (correctCount >= 21) return 3;
             if (correctCount >= 11) return 2;
             return 1;
+        }
+    }
+    
+    /**
+     * Parse a review JSON string into a Java Object (Map) for proper JSON serialization.
+     * Returns the raw string if parsing fails, or null if input is null.
+     */
+    private Object parseReviewJson(String reviewJson) {
+        if (reviewJson == null || reviewJson.isBlank()) {
+            return null;
+        }
+        try {
+            return objectMapper.readValue(reviewJson, Object.class);
+        } catch (JsonProcessingException e) {
+            log.warn("Failed to parse review JSON, returning raw string: {}", e.getMessage());
+            return reviewJson;
         }
     }
 }
