@@ -32,6 +32,10 @@ springdoc:
   api-docs:
     enabled: true
 
+# File upload configuration
+file:
+  upload-dir: ${FILE_UPLOAD_DIR:uploads}
+
 # AI Service configuration
 ai-service:
   base-url: ${AI_SERVICE_URL:http://localhost:8000/api}
