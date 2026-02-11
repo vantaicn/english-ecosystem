@@ -1,5 +1,6 @@
 package com.us.aivstep.dto.flyer;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.us.aivstep.enums.flyer.EFlyerSkill;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -24,6 +25,7 @@ public class FlyerSectionRequest {
     
     @NotNull(message = "Duration is required")
     @Min(value = 1, message = "Duration must be at least 1 minute")
+    @JsonProperty("duration_minutes")
     private Integer durationMinutes;
     
     @NotBlank(message = "Section name is required")

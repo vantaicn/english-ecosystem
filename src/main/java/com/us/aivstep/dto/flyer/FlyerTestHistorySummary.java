@@ -32,7 +32,7 @@ public class FlyerTestHistorySummary {
     @Schema(description = "When the test was completed")
     private LocalDateTime endTime;
     
-    @Schema(description = "Total score achieved", example = "85.5")
+    @Schema(description = "Average shields achieved (1-5, Cambridge Flyers scale)", example = "3.5")
     private BigDecimal score;
     
     @Schema(description = "Status of the attempt", example = "COMPLETED")

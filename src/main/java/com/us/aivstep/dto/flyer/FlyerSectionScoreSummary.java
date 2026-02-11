@@ -30,6 +30,6 @@ public class FlyerSectionScoreSummary {
     @Schema(description = "Skill type", example = "L")
     private EFlyerSkill skill;
     
-    @Schema(description = "Score for this section", example = "80.0")
+    @Schema(description = "Shields for this section (1-5, Cambridge Flyers scale)", example = "4")
     private BigDecimal score;
 }

@@ -1,5 +1,6 @@
 package com.us.aivstep.dto.user;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.us.aivstep.entity.User;
 import java.time.Instant;
 import java.util.Date;
@@ -13,9 +14,17 @@ import lombok.Data;
 @Data
 public class UserListResponse {
     private List<UserProfileResponse> users;
+    
+    @JsonProperty("total_elements")
     private int totalElements;
+    
+    @JsonProperty("total_pages")
     private int totalPages;
+    
+    @JsonProperty("current_page")
     private int currentPage;
+    
+    @JsonProperty("page_size")
     private int pageSize;
 
     /**

@@ -11,6 +11,10 @@ spring:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
       ddl-auto: none
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 100MB
   flyway:
     enabled: true
     baseline-on-migrate: true
@@ -31,6 +35,10 @@ springdoc:
     tags-sorter: alpha
   api-docs:
     enabled: true
+
+# File upload configuration
+file:
+  upload-dir: ${FILE_UPLOAD_DIR:uploads}
 
 # AI Service configuration
 ai-service:

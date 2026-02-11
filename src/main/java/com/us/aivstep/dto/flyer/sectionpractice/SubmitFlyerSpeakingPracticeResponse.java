@@ -28,7 +28,7 @@ public class SubmitFlyerSpeakingPracticeResponse {
     @Schema(description = "Submit time")
     private LocalDateTime submitTime;
     
-    @Schema(description = "Overall score (0-10)", example = "8.2")
+    @Schema(description = "Overall shields (1-5, Cambridge Flyers scale)", example = "3")
     private Double overallScore;
     
     @Schema(description = "Results for each part")
@@ -77,7 +77,7 @@ public class SubmitFlyerSpeakingPracticeResponse {
         @Schema(description = "Total number of questions", example = "2")
         private Integer totalQuestions;
         
-        @Schema(description = "Part score (0-10)", example = "8.0")
+        @Schema(description = "Part shields (1-5, Cambridge Flyers scale)", example = "3")
         private Double score;
         
         @Schema(description = "Whether this part was scored", example = "true")
@@ -90,7 +90,7 @@ public class SubmitFlyerSpeakingPracticeResponse {
     @AllArgsConstructor
     @Schema(description = "Speaking overall score")
     public static class SpeakingOverallScore {
-        @Schema(description = "Score", example = "8.0")
+        @Schema(description = "Shields (1-5, Cambridge Flyers scale)", example = "4")
         private Double score;
         
         @Schema(description = "Comment")

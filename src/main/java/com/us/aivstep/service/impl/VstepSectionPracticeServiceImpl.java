@@ -38,7 +38,9 @@ import com.us.aivstep.repository.VstepSectionHistoryRepository;
 import com.us.aivstep.repository.VstepSectionRepository;
 import com.us.aivstep.repository.VstepSpeakingPartRepository;
 import com.us.aivstep.repository.VstepWritingPartRepository;
+import com.us.aivstep.service.AudioStorageService;
 import com.us.aivstep.service.VstepSectionPracticeService;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
@@ -76,6 +78,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
     private final VstepWritingPartRepository writingPartRepository;
     private final VstepSpeakingPartRepository speakingPartRepository;
     private final TopicRepository topicRepository;
+    private final AudioStorageService audioStorageService;
 
     @Override
     @Transactional
@@ -478,10 +481,35 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             List<SubmitSectionPracticeResponse.PartResult> partResults = new ArrayList<>();
             
             for (SubmitSectionPracticeRequest.PartAnswerRequest partAnswer : request.getPartAnswers()) {
-                // Save the audio URL/data as answer
+                // Store audio file and get URL
+                String audioFilePath = null;
+                String audioAccessUrl = null;
+                
+                try {
+                    audioFilePath = audioStorageService.storeAudioFile(
+                        userId,
+                        history.getId(),
+                        partAnswer.getPartId(),
+                        partAnswer.getAudioBase64(),
+                        partAnswer.getAudioMimeType()
+                    );
+                    
+                    // Build audio access URL
+                    audioAccessUrl = String.format("/api/audio/speaking/%d/%d/%s", 
+                        userId, 
+                        history.getId(), 
+                        audioFilePath.substring(audioFilePath.lastIndexOf("/") + 1));
+                    
+                    log.info("Stored audio file: {} with access URL: {}", audioFilePath, audioAccessUrl);
+                } catch (IOException e) {
+                    log.error("Failed to store audio file for part {}", partAnswer.getPartId(), e);
+                    throw new RuntimeException("Failed to store audio file", e);
+                }
+                
+                // Save the audio access URL as answer
                 UserVstepPartAnswer partAnswerEntity = UserVstepPartAnswer.builder()
                     .sectionHistory(history)
-                    .answer(partAnswer.getAudioBase64()) // Store audio data or URL
+                    .answer(audioAccessUrl) // Store access URL directly in answer column
                     .type(EVstepSkill.S)
                     .partId(partAnswer.getPartId())
                     .score(BigDecimal.valueOf(aiResponse.getFinalScore())
