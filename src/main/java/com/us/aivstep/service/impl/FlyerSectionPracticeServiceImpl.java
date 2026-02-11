@@ -45,7 +45,9 @@ import com.us.aivstep.repository.FlyerSpeakingPartRepository;
 import com.us.aivstep.repository.FullFlyerTestHistoryRepository;
 import com.us.aivstep.repository.UserFlyerPartAnswerRepository;
 import com.us.aivstep.repository.UserRepository;
+import com.us.aivstep.service.AudioStorageService;
 import com.us.aivstep.service.FlyerSectionPracticeService;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -83,6 +85,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
     private final ObjectMapper objectMapper;
     private final AiServiceClient aiServiceClient;
     private final AiServiceProperties aiServiceProperties;
+    private final AudioStorageService audioStorageService;
 
     @Override
     @Transactional
@@ -350,17 +353,13 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             }
         }
         
-        // Calculate section-level shields and overall score
+        // Calculate section-level shields (1-5 scale)
         int sectionShields = calculateShields(sectionTotalCorrect, skill);
-        Double overallScore = sectionTotalQuestions > 0 
-            ? BigDecimal.valueOf((sectionTotalCorrect * 10.0) / sectionTotalQuestions)
-                .setScale(2, RoundingMode.HALF_UP).doubleValue()
-            : 0.0;
         
-        // Update history
+        // Update history - save shields as score (for Flyers, score = shields)
         history.setEndTime(request.getSubmitTime());
         history.setStatus(ETestStatus.COMPLETED);
-        history.setScore(BigDecimal.valueOf(overallScore).setScale(2, RoundingMode.HALF_UP));
+        history.setScore(BigDecimal.valueOf(sectionShields));
         sectionHistoryRepository.save(history);
         
         // Check if full test is completed
@@ -370,7 +369,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .historyId(history.getId())
             .status(history.getStatus().name())
             .submitTime(request.getSubmitTime())
-            .overallScore(overallScore)
+            .overallScore((double) sectionShields)
             .partResults(partResults)
             .reviewAvailable(true)
             .fullTestCompleted(fullTestCompleted)
@@ -1524,11 +1523,37 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             FlyerSectionHistory history,
             SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer) {
         
-        // Store speaking answer (audio data or text) without grading
+        // Store speaking answer (audio file) without grading
+        Long userId = history.getUser().getId();
+        String audioAccessUrl = null;
+        
+        if (partAnswer.getAudioBase64() != null && !partAnswer.getAudioBase64().trim().isEmpty()) {
+            try {
+                String filePath = audioStorageService.storeAudioFile(
+                    userId,
+                    history.getId(),
+                    partAnswer.getPartId(),
+                    partAnswer.getAudioBase64(),
+                    partAnswer.getAudioMimeType()
+                );
+                
+                // Build audio access URL
+                audioAccessUrl = String.format("/api/audio/speaking/%d/%d/%s", 
+                    userId, 
+                    history.getId(), 
+                    filePath.substring(filePath.lastIndexOf("/") + 1));
+                
+                log.info("Stored Flyer speaking audio file with URL: {}", audioAccessUrl);
+            } catch (IOException e) {
+                log.error("Failed to store Flyer speaking audio file for part {}", partAnswer.getPartId(), e);
+                throw new RuntimeException("Failed to store audio file", e);
+            }
+        }
+        
         UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
             .sectionHistory(history)
             .partId(partAnswer.getPartId())
-            .answer(partAnswer.getAudioBase64() != null ? partAnswer.getAudioBase64() : partAnswer.getFreeTextAnswer())
+            .answer(audioAccessUrl != null ? audioAccessUrl : partAnswer.getFreeTextAnswer())
             .type(EFlyerSkill.S)
             .build();
         partAnswerRepository.save(answerEntity);
@@ -1563,6 +1588,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             BigDecimal totalScore = BigDecimal.ZERO;
             int scoredCount = 0;
             
+            // Each section score is now the shield value (1-5)
+            // Full test score = average shields across sections
             for (FlyerSectionHistory sh : sectionHistories) {
                 if (sh.getScore() != null) {
                     totalScore = totalScore.add(sh.getScore());
