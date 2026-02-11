@@ -106,14 +106,13 @@ public class GrammarExerciseServiceImpl implements GrammarExerciseService {
 
         SubmitGrammarExerciseResponse response = new SubmitGrammarExerciseResponse();
 
-        // Determine correct answer: use extension if not null, otherwise use answer
-        String correctAnswer = (exercise.getExtension() != null && !exercise.getExtension().trim().isEmpty())
-            ? exercise.getExtension().trim()
-            : exercise.getAnswer().trim();
-        response.setCorrectAnswer(correctAnswer);
+        // Check and respond using field answer only
+        String answer = exercise.getAnswer() != null ? exercise.getAnswer().trim() : "";
+        response.setCorrectAnswer(answer);
+        response.setAnswer(answer);
 
-        // Check if answer is correct (case-insensitive comparison)
-        boolean isCorrect = correctAnswer.equalsIgnoreCase(request.getUserAnswer().trim());
+        // Check if answer is correct (case-insensitive comparison with field answer)
+        boolean isCorrect = answer.equalsIgnoreCase(request.getUserAnswer() != null ? request.getUserAnswer().trim() : "");
         response.setIsCorrect(isCorrect);
 
         // Find existing history or create new
@@ -154,17 +153,14 @@ public class GrammarExerciseServiceImpl implements GrammarExerciseService {
         Map<Long, GrammarExercise> exerciseMap = allExercises.stream()
             .collect(Collectors.toMap(GrammarExercise::getId, e -> e));
 
-        // Count correct answers (compare with extension if exists, otherwise with answer)
+        // Count correct answers (compare with field answer only)
         int correctCount = 0;
         for (GrammarExerciseHistory history : allHistories) {
             GrammarExercise exercise = exerciseMap.get(history.getGrammarExerciseId());
             if (exercise != null) {
-                String correctAnswer = (exercise.getExtension() != null && !exercise.getExtension().trim().isEmpty())
-                    ? exercise.getExtension().trim()
-                    : exercise.getAnswer().trim();
-
+                String answer = exercise.getAnswer() != null ? exercise.getAnswer().trim() : "";
                 if (history.getUserAnswer() != null
-                    && correctAnswer.equalsIgnoreCase(history.getUserAnswer().trim())) {
+                    && answer.equalsIgnoreCase(history.getUserAnswer().trim())) {
                     correctCount++;
                 }
             }
