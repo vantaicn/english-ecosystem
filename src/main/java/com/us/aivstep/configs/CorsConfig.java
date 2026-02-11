@@ -18,6 +18,7 @@ public class CorsConfig {
         
         config.addAllowedOriginPattern("http://localhost:3000");
         config.addAllowedOriginPattern("http://194.233.77.39:3000");
+        config.addAllowedOriginPattern("https://vantai.id.vn");
         
         config.addAllowedHeader("*");
         
