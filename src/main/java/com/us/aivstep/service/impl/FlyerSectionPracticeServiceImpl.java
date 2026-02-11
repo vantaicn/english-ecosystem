@@ -402,7 +402,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 .sectionHistory(history)
                 .partId(partId)
                 .answer(answerJson)
-                .score(BigDecimal.ZERO)
+                .score(BigDecimal.ONE) // Minimum shield = 1
                 .type(skill)
                 .build();
             partAnswerRepository.save(answerEntity);
@@ -415,7 +415,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .partId(partId)
             .correctCount(0)
             .totalQuestions(totalQuestions)
-            .score(0.0)
+            .score(1.0) // Minimum shields for 0 correct
             .scored(true)
             .shields(1) // Minimum shields for 0 correct
             .build();
@@ -1140,24 +1140,17 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             }
         }
         
-        // Raw score is correctCount (1 point per correct answer)
-        // Score as percentage for DB storage, rounded to 2 decimal places
-        double score = totalQuestions > 0 
-            ? BigDecimal.valueOf((correctCount * 10.0) / totalQuestions)
-                .setScale(2, RoundingMode.HALF_UP).doubleValue()
-            : 0.0;
-        
         // Calculate shields (1-5 scale) based on skill type
         int shields = calculateShields(correctCount, skill);
         
-        // Save answer record
+        // Save answer record (score = shields value)
         try {
             String answerJson = objectMapper.writeValueAsString(matchingAnswers);
             UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
                 .sectionHistory(history)
                 .partId(partAnswer.getPartId())
                 .answer(answerJson)
-                .score(BigDecimal.valueOf(score).setScale(2, RoundingMode.HALF_UP))
+                .score(BigDecimal.valueOf(shields))
                 .type(skill)
                 .build();
             partAnswerRepository.save(answerEntity);
@@ -1170,7 +1163,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .partId(partAnswer.getPartId())
             .correctCount(correctCount)
             .totalQuestions(totalQuestions)
-            .score(score)
+            .score((double) shields)
             .scored(true)
             .shields(shields)
             .build();
@@ -1225,24 +1218,17 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             }
         }
         
-        // Raw score is correctCount (1 point per correct answer)
-        // Score as percentage for DB storage, rounded to 2 decimal places
-        double score = totalQuestions > 0 
-            ? BigDecimal.valueOf((correctCount * 10.0) / totalQuestions)
-                .setScale(2, RoundingMode.HALF_UP).doubleValue()
-            : 0.0;
-        
         // Calculate shields (1-5 scale) based on skill type
         int shields = calculateShields(correctCount, skill);
         
-        // Save answer record
+        // Save answer record (score = shields value)
         try {
             String answerJson = objectMapper.writeValueAsString(textAnswers);
             UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
                 .sectionHistory(history)
                 .partId(partAnswer.getPartId())
                 .answer(answerJson)
-                .score(BigDecimal.valueOf(score).setScale(2, RoundingMode.HALF_UP))
+                .score(BigDecimal.valueOf(shields))
                 .type(skill)
                 .build();
             partAnswerRepository.save(answerEntity);
@@ -1255,7 +1241,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .partId(partAnswer.getPartId())
             .correctCount(correctCount)
             .totalQuestions(totalQuestions)
-            .score(score)
+            .score((double) shields)
             .scored(true)
             .shields(shields)
             .build();
@@ -1359,24 +1345,17 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             }
         }
         
-        // Raw score is correctCount (1 point per correct answer)
-        // Score as percentage for DB storage, rounded to 2 decimal places
-        double score = totalQuestions > 0 
-            ? BigDecimal.valueOf((correctCount * 10.0) / totalQuestions)
-                .setScale(2, RoundingMode.HALF_UP).doubleValue()
-            : 0.0;
-        
         // Calculate shields (1-5 scale) based on skill type
         int shields = calculateShields(correctCount, skill);
         
-        // Save answer record
+        // Save answer record (score = shields value)
         try {
             String answerJson = objectMapper.writeValueAsString(mcqAnswers);
             UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
                 .sectionHistory(history)
                 .partId(partAnswer.getPartId())
                 .answer(answerJson)
-                .score(BigDecimal.valueOf(score).setScale(2, RoundingMode.HALF_UP))
+                .score(BigDecimal.valueOf(shields))
                 .type(skill)
                 .build();
             partAnswerRepository.save(answerEntity);
@@ -1389,7 +1368,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .partId(partAnswer.getPartId())
             .correctCount(correctCount)
             .totalQuestions(totalQuestions)
-            .score(score)
+            .score((double) shields)
             .scored(true)
             .shields(shields)
             .build();
@@ -1405,12 +1384,12 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         String studentResponse = partAnswer.getFreeTextAnswer();
         if (studentResponse == null || studentResponse.trim().isEmpty()) {
-            // Store empty answer without AI grading
+            // Store empty answer without AI grading (minimum shield = 1)
             UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
                 .sectionHistory(history)
                 .partId(partAnswer.getPartId())
                 .answer("")
-                .score(BigDecimal.ZERO)
+                .score(BigDecimal.ONE) // Minimum shield = 1
                 .type(EFlyerSkill.RW)
                 .build();
             partAnswerRepository.save(answerEntity);
@@ -1419,7 +1398,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 .partNumber(partAnswer.getPartNumber())
                 .partId(partAnswer.getPartId())
                 .totalQuestions(1)
-                .score(0.0)
+                .score(1.0) // Minimum shield = 1
                 .scored(true)
                 .build();
         }
@@ -1466,12 +1445,12 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             // Convert AI response to JSON for review field
             String reviewJson = objectMapper.writeValueAsString(aiResponse);
             
-            // Map AI score (0-5 Flyer scale) to internal 0-10 scale
+            // AI returns score on 0-5 Flyer shield scale, use directly
             Double finalScore = aiResponse.getFinalScore() != null 
-                ? aiResponse.getFinalScore() * 2 // 5 shields = 10 points
+                ? aiResponse.getFinalScore()
                 : 0.0;
             
-            // Save answer with AI score and review
+            // Save answer with AI shield score and review
             UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
                 .sectionHistory(history)
                 .partId(partAnswer.getPartId())
@@ -1482,7 +1461,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 .build();
             partAnswerRepository.save(answerEntity);
             
-            log.info("Flyer writing AI assessment completed: partId={}, score={}, bandLevel={}", 
+            log.info("Flyer writing AI assessment completed: partId={}, shields={}, bandLevel={}", 
                 partAnswer.getPartId(), finalScore, aiResponse.getBandLevel());
             
             return SubmitFlyerSectionPracticeResponse.PartResult.builder()

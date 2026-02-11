@@ -27,7 +27,7 @@ public class SubmitFlyerListeningPracticeResponse {
     @Schema(description = "Submit time")
     private LocalDateTime submitTime;
     
-    @Schema(description = "Overall score (0-10)", example = "8.5")
+    @Schema(description = "Overall shields (1-5, Cambridge Flyers scale)", example = "3")
     private Double overallScore;
     
     @Schema(description = "Results for each part")
@@ -66,7 +66,7 @@ public class SubmitFlyerListeningPracticeResponse {
         @Schema(description = "Total number of questions", example = "6")
         private Integer totalQuestions;
         
-        @Schema(description = "Part score (0-10)", example = "8.33")
+        @Schema(description = "Part shields (1-5, Cambridge Flyers scale)", example = "3")
         private Double score;
         
         @Schema(description = "Whether this part was scored", example = "true")

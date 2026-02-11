@@ -15,8 +15,8 @@ public class RestTemplateConfig {
     @Bean
     public RestTemplate restTemplate(RestTemplateBuilder builder) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(10000); // 10 seconds in milliseconds
-        requestFactory.setReadTimeout(60000);    // 60 seconds in milliseconds
+        requestFactory.setConnectTimeout(10000);  // 10 seconds in milliseconds
+        requestFactory.setReadTimeout(300000);    // 300 seconds (5 minutes) in milliseconds
         
         return builder
             .requestFactory(() -> requestFactory)

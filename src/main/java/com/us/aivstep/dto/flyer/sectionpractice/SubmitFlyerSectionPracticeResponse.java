@@ -91,9 +91,9 @@ public class SubmitFlyerSectionPracticeResponse {
         private Long partId;
         private Integer correctCount;
         private Integer totalQuestions;
-        private Double score;
+        private Double score;       // Shields value (1-5, Cambridge Flyers scale)
         private Boolean scored;
-        private Integer shields;  // 1-5 shields (Cambridge Flyers scale)
+        private Integer shields;    // 1-5 shields (Cambridge Flyers scale)
     }
     
     @Data

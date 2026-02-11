@@ -31,7 +31,7 @@ public class FlyerSectionHistorySummary {
     @Schema(description = "When the practice was completed")
     private LocalDateTime endTime;
     
-    @Schema(description = "Score achieved", example = "85.0")
+    @Schema(description = "Shields achieved (1-5, Cambridge Flyers scale)", example = "3")
     private BigDecimal score;
     
     @Schema(description = "Status of the attempt", example = "COMPLETED")

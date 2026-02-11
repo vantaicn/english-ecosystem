@@ -62,7 +62,7 @@ public class FlyerSectionOverviewResponse {
     
     @JsonProperty("highest_score")
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    @Schema(description = "Highest score achieved by current user", example = "85.0")
+    @Schema(description = "Highest shields achieved by current user (1-5, Cambridge Flyers scale)", example = "4")
     private BigDecimal highestScore;
     
     @JsonProperty("last_completed_at")

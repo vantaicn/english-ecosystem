@@ -28,7 +28,7 @@ public class SubmitFlyerReadingWritingPracticeResponse {
     @Schema(description = "Submit time")
     private LocalDateTime submitTime;
     
-    @Schema(description = "Overall score (0-10)", example = "7.8")
+    @Schema(description = "Overall shields (1-5, Cambridge Flyers scale)", example = "4")
     private Double overallScore;
     
     @Schema(description = "Results for each part")
@@ -56,7 +56,7 @@ public class SubmitFlyerReadingWritingPracticeResponse {
     @Schema(description = "Writing band level", example = "B1")
     private String writingBandLevel;
     
-    @Schema(description = "Writing overall score", example = "7.5")
+    @Schema(description = "Writing overall shields (1-5, Cambridge Flyers scale)", example = "4")
     private Double writingOverallScore;
     
     @Data
@@ -77,7 +77,7 @@ public class SubmitFlyerReadingWritingPracticeResponse {
         @Schema(description = "Total number of questions", example = "11")
         private Integer totalQuestions;
         
-        @Schema(description = "Part score (0-10)", example = "8.18")
+        @Schema(description = "Part shields (1-5, Cambridge Flyers scale)", example = "4")
         private Double score;
         
         @Schema(description = "Whether this part was scored", example = "true")
