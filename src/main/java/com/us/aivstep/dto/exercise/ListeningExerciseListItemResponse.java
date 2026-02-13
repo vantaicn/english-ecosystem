@@ -10,6 +10,8 @@ public class ListeningExerciseListItemResponse {
     @JsonProperty("audio_url")
     private String audioUrl;
 
+    private String transcript;
+
     private String question;
 
     @JsonProperty("question_type")
