@@ -164,6 +164,7 @@ public class ListeningExerciseServiceImpl implements ListeningExerciseService {
         ListeningExerciseListItemResponse item = new ListeningExerciseListItemResponse();
         item.setId(exercise.getId());
         item.setAudioUrl(exercise.getAudioUrl());
+        item.setTranscript(exercise.getTranscript());
         item.setQuestion(exercise.getQuestion());
         item.setQuestionType(exercise.getQuestionType() != null ? exercise.getQuestionType().name() : null);
         item.setLevel(exercise.getLevel() != null ? exercise.getLevel().name() : null);
