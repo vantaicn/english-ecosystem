@@ -58,8 +58,18 @@ public class SectionPracticeResultResponse {
         // Part-level content (not duplicated per question)
         private String passage;  // For Reading parts
         private String audioUrl; // For Listening parts
+        private List<TranscriptDetail> transcripts; // For Listening parts
         
         private List<QuestionResult> questions;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class TranscriptDetail {
+        private String topic;
+        private String transcript;
     }
     
     @Data

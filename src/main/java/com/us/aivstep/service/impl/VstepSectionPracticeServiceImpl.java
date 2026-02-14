@@ -79,6 +79,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
     private final VstepSpeakingPartRepository speakingPartRepository;
     private final TopicRepository topicRepository;
     private final AudioStorageService audioStorageService;
+    private final com.us.aivstep.repository.VstepListeningPartTranscriptRepository transcriptRepository;
 
     @Override
     @Transactional
@@ -1675,6 +1676,38 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         List<SectionPracticeResultResponse.QuestionResult> questionResults = 
             buildAllQuestionResults(allQuestions, userAnswersMap);
         
+        // Fetch transcripts
+        List<SectionPracticeResultResponse.TranscriptDetail> transcripts = new ArrayList<>();
+        List<Long> transcriptIds = new ArrayList<>();
+        
+        if (part.getParagraph1() != null) transcriptIds.add(part.getParagraph1());
+        if (part.getParagraph2() != null) transcriptIds.add(part.getParagraph2());
+        if (part.getParagraph3() != null) transcriptIds.add(part.getParagraph3());
+        
+        if (!transcriptIds.isEmpty()) {
+            List<com.us.aivstep.entity.VstepListeningPartTranscript> transcriptEntities = 
+                transcriptRepository.findAllById(transcriptIds);
+            
+            // Map by ID to preserve order
+            Map<Long, com.us.aivstep.entity.VstepListeningPartTranscript> transcriptMap = 
+                transcriptEntities.stream()
+                    .collect(Collectors.toMap(
+                        com.us.aivstep.entity.VstepListeningPartTranscript::getId, 
+                        t -> t
+                    ));
+            
+            // Add in order of paragraphs
+            for (Long id : transcriptIds) {
+                com.us.aivstep.entity.VstepListeningPartTranscript t = transcriptMap.get(id);
+                if (t != null) {
+                    transcripts.add(SectionPracticeResultResponse.TranscriptDetail.builder()
+                        .topic(t.getTopic())
+                        .transcript(t.getTranscript())
+                        .build());
+                }
+            }
+        }
+
         return SectionPracticeResultResponse.PartResult.builder()
             .partId(part.getId())
             .partNumber(partNumber)
@@ -1683,6 +1716,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             .review(userAnswer != null ? userAnswer.getReview() : null)
             .type(EVstepSkill.L)
             .audioUrl(part.getAudioUrl())
+            .transcripts(transcripts)
             .questions(questionResults)
             .build();
     }
