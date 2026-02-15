@@ -54,3 +54,15 @@ ai-service:
   default-provider: ${AI_PROVIDER:gemini@gemini-2.5-flash}
   default-temperature: ${AI_TEMPERATURE:0.3}
   timeout-seconds: ${AI_TIMEOUT:60}
+
+# SePAY payment gateway (VND checkout)
+sepay:
+  base-url: ${SEPAY_BASE_URL:https://pay-sandbox.sepay.vn}
+  checkout-init-path: /v1/checkout/init
+  payment-page-url: ${SEPAY_PAYMENT_PAGE_URL:https://pgapi-sandbox.sepay.vn}
+  merchant-id: ${SEPAY_MERCHANT_ID:}
+  secret-key: ${SEPAY_SECRET_KEY:}
+  success-url: ${SEPAY_SUCCESS_URL:http://localhost:3000/payment/success}
+  error-url: ${SEPAY_ERROR_URL:http://localhost:3000/payment/error}
+  cancel-url: ${SEPAY_CANCEL_URL:http://localhost:3000/payment/cancel}
+  ipn-secret-key: ${SEPAY_IPN_SECRET_KEY:}
