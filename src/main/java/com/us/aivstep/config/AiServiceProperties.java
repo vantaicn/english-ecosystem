@@ -43,7 +43,17 @@ public class AiServiceProperties {
     private Double defaultTemperature;
 
     private String chatAiEndpoint;
-    
+
+    /**
+     * Endpoint path for vocabulary translation.
+     */
+    private String translationEndpoint;
+
+    /**
+     * Endpoint path for grammar analysis (highlighted text in passage context).
+     */
+    private String grammarAnalyzeEndpoint;
+
     /**
      * Request timeout in seconds.
      */
