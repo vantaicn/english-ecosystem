@@ -132,6 +132,9 @@ public class Message {
     // Grammar analyze (AI) messages
     public static final String GRAMMAR_ANALYZE_SUCCESS = "grammar.analyze.success";
 
+    // Payment messages
+    public static final String PAYMENT_CHECKOUT_SUCCESS = "payment.checkout.success";
+
     // Notification messages
     public static final String NOTIFICATION_LIST_SUCCESS = "notification.list.success";
     public static final String NOTIFICATION_MARK_READ_SUCCESS = "notification.mark.read.success";

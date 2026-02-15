@@ -45,6 +45,7 @@ public class SecurityConfig {
                 ).permitAll()
                 // Allow public access to static resources (uploads folder)
                 .requestMatchers("/uploads/**").permitAll()
+                .requestMatchers("/api/v1/payments/sepay/ipn").permitAll()
                 // .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 // .requestMatchers("/api/v1/user/**").hasAnyRole("USER", "ADMIN")
                 // .anyRequest().authenticated()

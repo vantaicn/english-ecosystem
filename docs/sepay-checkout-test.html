@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test SePAY Checkout - POST form</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; }
+    h1 { font-size: 1.25rem; }
+    p { color: #444; }
+    label { display: block; margin-top: 12px; font-weight: 600; }
+    textarea { width: 100%; min-height: 160px; font-family: monospace; font-size: 12px; padding: 8px; box-sizing: border-box; }
+    button { margin-top: 12px; padding: 10px 20px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+    button:hover { background: #1d4ed8; }
+    .hint { font-size: 12px; color: #666; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Test SePAY Checkout (POST form)</h1>
+  <p>Gọi API <code>POST /api/v1/payments/sepay/checkout</code> (kèm JWT), copy toàn bộ <strong>response JSON</strong> (cả <code>data</code> và <code>message</code>) rồi dán vào ô dưới. Sau đó bấm "Chuyển đến SePAY".</p>
+
+  <label for="json">Response từ checkout API (JSON):</label>
+  <textarea id="json" placeholder='{"message":"payment.checkout.success","data":{"postUrl":"https://pay-sandbox.sepay.vn/v1/checkout/init","formParams":{...}, ...}}'></textarea>
+  <p class="hint">Dán nguyên response, không cần sửa. Trong <code>data</code> phải có <code>postUrl</code> và <code>formParams</code>.</p>
+
+  <button type="button" id="btn">Chuyển đến SePAY</button>
+
+  <script>
+    document.getElementById('btn').onclick = function () {
+      const raw = document.getElementById('json').value.trim();
+      if (!raw) {
+        alert('Vui lòng dán response JSON từ API checkout.');
+        return;
+      }
+      let res;
+      try {
+        res = JSON.parse(raw);
+      } catch (e) {
+        alert('JSON không hợp lệ. Kiểm tra lại.');
+        return;
+      }
+      const data = res.data || res;
+      const postUrl = data.postUrl;
+      const formParams = data.formParams;
+      if (!postUrl || !formParams || typeof formParams !== 'object') {
+        alert('Thiếu postUrl hoặc formParams trong response.');
+        return;
+      }
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = postUrl;
+      Object.entries(formParams).forEach(function (entry) {
+        const name = entry[0];
+        const value = entry[1] == null ? '' : String(entry[1]);
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        form.appendChild(input);
+      });
+      document.body.appendChild(form);
+      form.submit();
+    };
+  </script>
+</body>
+</html>
