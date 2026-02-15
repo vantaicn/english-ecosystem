@@ -9,12 +9,18 @@ import com.us.aivstep.dto.ai.FlyerWritingAssessmentResponse;
 import com.us.aivstep.dto.ai.SpeakingAssessmentRequest;
 import com.us.aivstep.dto.ai.SpeakingAssessmentResponse;
 import com.us.aivstep.dto.ai.TokenUsageDTO;
+import com.us.aivstep.dto.ai.GrammarAnalyzeRequest;
+import com.us.aivstep.dto.ai.GrammarAnalyzeResponse;
+import com.us.aivstep.dto.ai.TranslationRequest;
+import com.us.aivstep.dto.ai.TranslationResponse;
 import com.us.aivstep.dto.ai.WritingAssessmentRequest;
 import com.us.aivstep.dto.ai.WritingAssessmentResponse;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import org.springframework.http.HttpMethod;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -295,7 +301,114 @@ public class AiServiceClient {
                 "Unexpected error during AI service call: " + e.getMessage(), e);
         }
     }
-    
+
+    /**
+     * Translate vocabulary using AI service (context + word → meaning, definition, example, etc.).
+     * Provider is taken from ai-service.default-provider in application.yml.
+     */
+    public TranslationResponse translate(TranslationRequest request) {
+        String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getTranslationEndpoint();
+        String provider = aiServiceProperties.getDefaultProvider();
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("context", request.getContext());
+        payload.put("word", request.getWord());
+        payload.put("provider", provider);
+
+        log.info("Calling AI service for translation: url={}, word={}, provider={}",
+            url, request.getWord(), provider);
+
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(payload, headers);
+
+            ResponseEntity<TranslationResponse> response = restTemplate.postForEntity(
+                url,
+                requestEntity,
+                TranslationResponse.class
+            );
+
+            TranslationResponse responseBody = response.getBody();
+            if (responseBody == null) {
+                log.error("AI service returned null translation response");
+                throw new AiServiceException("AI service returned empty response");
+            }
+            log.info("Translation successful: word={}, level={}", responseBody.getWord(), responseBody.getLevel());
+            return responseBody;
+
+        } catch (HttpClientErrorException e) {
+            log.error("AI service client error (4xx): status={}, body={}",
+                e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException("AI service client error: " + e.getMessage(), e);
+        } catch (HttpServerErrorException e) {
+            log.error("AI service server error (5xx): status={}, body={}",
+                e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException("AI service server error: " + e.getMessage(), e);
+        } catch (ResourceAccessException e) {
+            log.error("AI service connection failed: {}", e.getMessage(), e);
+            throw new AiServiceException("Unable to connect to AI service: " + e.getMessage(), e);
+        } catch (Exception e) {
+            log.error("Unexpected error calling translation API", e);
+            throw new AiServiceException("Unexpected error during translation: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Analyze grammar for highlighted text within full passage context.
+     * Provider and temperature are taken from ai-service config (application.yml).
+     */
+    public GrammarAnalyzeResponse analyzeGrammar(GrammarAnalyzeRequest request) {
+        String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getGrammarAnalyzeEndpoint();
+        String provider = aiServiceProperties.getDefaultProvider();
+        Double temperature = aiServiceProperties.getDefaultTemperature() != null
+            ? aiServiceProperties.getDefaultTemperature() : 0.3;
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("highlighted_text", request.getHighlightedText());
+        payload.put("full_passage_context", request.getFullPassageContext());
+        payload.put("provider", provider);
+        payload.put("temperature", temperature);
+
+        log.info("Calling AI service for grammar analyze: url={}, provider={}, temperature={}",
+            url, provider, temperature);
+
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(payload, headers);
+
+            ResponseEntity<GrammarAnalyzeResponse> response = restTemplate.postForEntity(
+                url,
+                requestEntity,
+                GrammarAnalyzeResponse.class
+            );
+
+            GrammarAnalyzeResponse responseBody = response.getBody();
+            if (responseBody == null) {
+                log.error("AI service returned null grammar analyze response");
+                throw new AiServiceException("AI service returned empty response");
+            }
+            log.info("Grammar analyze successful: grammars={}", responseBody.getGrammars() != null ? responseBody.getGrammars().size() : 0);
+            return responseBody;
+
+        } catch (HttpClientErrorException e) {
+            log.error("AI service client error (4xx): status={}, body={}",
+                e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException("AI service client error: " + e.getMessage(), e);
+        } catch (HttpServerErrorException e) {
+            log.error("AI service server error (5xx): status={}, body={}",
+                e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException("AI service server error: " + e.getMessage(), e);
+        } catch (ResourceAccessException e) {
+            log.error("AI service connection failed: {}", e.getMessage(), e);
+            throw new AiServiceException("Unable to connect to AI service: " + e.getMessage(), e);
+        } catch (Exception e) {
+            log.error("Unexpected error calling grammar analyze API", e);
+            throw new AiServiceException("Unexpected error during grammar analyze: " + e.getMessage(), e);
+        }
+    }
+
     /**
      * Custom exception for AI service errors.
      */

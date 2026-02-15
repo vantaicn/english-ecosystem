@@ -126,6 +126,12 @@ public class Message {
     public static final String NOTEBOOK_DETAIL_SUCCESS = "notebook.detail.success";
     public static final String NOTEBOOK_REMOVE_SUCCESS = "notebook.remove.success";
 
+    // Translation messages
+    public static final String TRANSLATION_SUCCESS = "translation.success";
+
+    // Grammar analyze (AI) messages
+    public static final String GRAMMAR_ANALYZE_SUCCESS = "grammar.analyze.success";
+
     // Notification messages
     public static final String NOTIFICATION_LIST_SUCCESS = "notification.list.success";
     public static final String NOTIFICATION_MARK_READ_SUCCESS = "notification.mark.read.success";
