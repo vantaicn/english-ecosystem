@@ -47,7 +47,4 @@ public class ChatHistory {
 
     @Column(name = "completion_tokens")
     Integer completionTokens;
-
-    @Column(name = "total_tokens")
-    Integer totalTokens;
 }
