@@ -117,7 +117,6 @@ public class ChatbotServiceImpl implements ChatbotService {
                         .createdAt(LocalDateTime.now())
                         .promptTokens(tokenUsage.getPromptTokens())
                         .completionTokens(tokenUsage.getCompletionTokens())
-                        .totalTokens(tokenUsage.getTotalTokens())
                         .build();
 
                     chatHistoryRepository.save(aiChat);
