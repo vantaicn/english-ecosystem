@@ -14,7 +14,11 @@ public class CheckoutResponse {
 
     private String transactionReference;
     /**
-     * URL để frontend POST form (action của form). SePAY chỉ chấp nhận POST tới đây, sau đó redirect sang trang thanh toán.
+     * URL thanh toán trực tiếp (PayOS). Nếu có, frontend redirect user tới đây.
+     */
+    private String paymentUrl;
+    /**
+     * URL để frontend POST form (SePAY). Nếu có cùng formParams, tạo form và submit.
      */
     private String postUrl;
     /**
