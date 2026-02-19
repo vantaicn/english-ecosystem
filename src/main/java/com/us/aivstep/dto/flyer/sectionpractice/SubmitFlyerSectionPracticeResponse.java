@@ -94,6 +94,7 @@ public class SubmitFlyerSectionPracticeResponse {
         private Double score;       // Shields value (1-5, Cambridge Flyers scale)
         private Boolean scored;
         private Integer shields;    // 1-5 shields (Cambridge Flyers scale)
+        private String review;      // JSON review data
     }
     
     @Data

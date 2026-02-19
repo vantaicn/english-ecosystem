@@ -34,6 +34,9 @@ import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 
+import com.us.aivstep.dto.ai.flyer_speaking.*;
+import java.util.List;
+
 /**
  * Client for interacting with AI service API.
  * Handles writing assessment requests to external AI service.
@@ -406,6 +409,239 @@ public class AiServiceClient {
         } catch (Exception e) {
             log.error("Unexpected error calling grammar analyze API", e);
             throw new AiServiceException("Unexpected error during grammar analyze: " + e.getMessage(), e);
+        }
+    }
+
+    // ==========================================
+    // Flyers Speaking Methods (multipart/form-data)
+    // ==========================================
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    /**
+     * Assess Flyers Speaking Part 1: Find the Differences.
+     * Sends multipart/form-data: audio (File), expected_differences (JSON text),
+     * optionally picture_a/picture_b (File), provider, temperature.
+     */
+    public Part1Response assessFlyerSpeakingPart1(byte[] audioBytes, String audioFilename,
+            List<String> expectedDifferences, byte[] pictureA, byte[] pictureB) {
+        String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getFlyerSpeakingPart1Endpoint();
+        log.info("Calling AI service for Flyers Speaking Part 1: url={}", url);
+
+        org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
+        body.add("audio", createFileResource(audioBytes, audioFilename));
+        try {
+            body.add("expected_differences", objectMapper.writeValueAsString(expectedDifferences));
+        } catch (Exception e) {
+            throw new AiServiceException("Failed to serialize expected_differences", e);
+        }
+        if (pictureA != null) {
+            body.add("picture_a", createFileResource(pictureA, "picture_a.jpg"));
+        }
+        if (pictureB != null) {
+            body.add("picture_b", createFileResource(pictureB, "picture_b.jpg"));
+        }
+        addProviderAndTemperature(body);
+
+        return callMultipartApi(url, body, Part1Response.class);
+    }
+
+    /**
+     * Assess Flyers Speaking Part 2: Information Exchange.
+     * Sends multipart/form-data: audio (File), event_name (text),
+     * questions_to_ask (JSON text), questions_to_answer (JSON text), provider, temperature.
+     */
+    public Part2Response assessFlyerSpeakingPart2(byte[] audioBytes, String audioFilename,
+            String eventName, List<String> questionsToAsk, List<QuestionAnswerPair> questionsToAnswer) {
+        String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getFlyerSpeakingPart2Endpoint();
+        log.info("Calling AI service for Flyers Speaking Part 2: url={}", url);
+
+        org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
+        body.add("audio", createFileResource(audioBytes, audioFilename));
+        body.add("event_name", eventName);
+        try {
+            body.add("questions_to_ask", objectMapper.writeValueAsString(questionsToAsk));
+            body.add("questions_to_answer", objectMapper.writeValueAsString(questionsToAnswer));
+        } catch (Exception e) {
+            throw new AiServiceException("Failed to serialize questions", e);
+        }
+        addProviderAndTemperature(body);
+
+        return callMultipartApi(url, body, Part2Response.class);
+    }
+
+    /**
+     * Assess Flyers Speaking Part 3: Picture Story.
+     * Sends multipart/form-data: audio (File), story_title (text),
+     * pictures (File[]), provider, temperature.
+     */
+    public Part3Response assessFlyerSpeakingPart3(byte[] audioBytes, String audioFilename,
+            String storyTitle, List<byte[]> pictureImages) {
+        String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getFlyerSpeakingPart3Endpoint();
+        log.info("Calling AI service for Flyers Speaking Part 3: url={}, pictureCount={}", url, pictureImages.size());
+
+        org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
+        body.add("audio", createFileResource(audioBytes, audioFilename));
+        body.add("story_title", storyTitle);
+        // Send each picture as a separate multipart file part named "pictures"
+        for (int i = 0; i < pictureImages.size(); i++) {
+            if (pictureImages.get(i) != null) {
+                body.add("pictures", createFileResource(pictureImages.get(i), "picture_" + (i + 1) + ".jpg"));
+            }
+        }
+        addProviderAndTemperature(body);
+
+        return callMultipartApi(url, body, Part3Response.class);
+    }
+
+    /**
+     * Assess Flyers Speaking Part 4: Personal Questions.
+     * Sends multipart/form-data: audio (File), questions (JSON text), provider, temperature.
+     */
+    public Part4Response assessFlyerSpeakingPart4(byte[] audioBytes, String audioFilename,
+            List<String> questions) {
+        String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getFlyerSpeakingPart4Endpoint();
+        log.info("Calling AI service for Flyers Speaking Part 4: url={}", url);
+
+        org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
+        body.add("audio", createFileResource(audioBytes, audioFilename));
+        try {
+            body.add("questions", objectMapper.writeValueAsString(questions));
+        } catch (Exception e) {
+            throw new AiServiceException("Failed to serialize questions", e);
+        }
+        addProviderAndTemperature(body);
+
+        return callMultipartApi(url, body, Part4Response.class);
+    }
+
+    /**
+     * Generate final speaking report. This endpoint uses JSON (not multipart).
+     */
+    public FinalReportResponse generateFlyerSpeakingReport(GenerateReportRequest request) {
+        String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getFlyerSpeakingReportEndpoint();
+        if (request.getProvider() == null) {
+            request.setProvider(aiServiceProperties.getDefaultProvider());
+        }
+        if (request.getTemperature() == null) {
+            request.setTemperature(aiServiceProperties.getDefaultTemperature());
+        }
+        log.info("Calling AI service for Flyers Speaking Report: url={}", url);
+        return callJsonApi(url, request, FinalReportResponse.class);
+    }
+
+    // ==========================================
+    // Helper Methods
+    // ==========================================
+
+    /**
+     * Create an HttpEntity wrapping a ByteArrayResource with correct Content-Type for multipart upload.
+     * MIME type is auto-detected from filename extension.
+     */
+    private HttpEntity<org.springframework.core.io.ByteArrayResource> createFileResource(byte[] data, String filename) {
+        org.springframework.core.io.ByteArrayResource resource = new org.springframework.core.io.ByteArrayResource(data) {
+            @Override
+            public String getFilename() {
+                return filename;
+            }
+        };
+        HttpHeaders partHeaders = new HttpHeaders();
+        partHeaders.setContentType(detectMediaType(filename));
+        return new HttpEntity<>(resource, partHeaders);
+    }
+
+    /**
+     * Detect MediaType from filename extension.
+     */
+    private MediaType detectMediaType(String filename) {
+        if (filename == null) return MediaType.APPLICATION_OCTET_STREAM;
+        String lower = filename.toLowerCase();
+        if (lower.endsWith(".wav")) return MediaType.parseMediaType("audio/wav");
+        if (lower.endsWith(".webm")) return MediaType.parseMediaType("audio/webm");
+        if (lower.endsWith(".mp3")) return MediaType.parseMediaType("audio/mpeg");
+        if (lower.endsWith(".ogg")) return MediaType.parseMediaType("audio/ogg");
+        if (lower.endsWith(".m4a")) return MediaType.parseMediaType("audio/mp4");
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return MediaType.IMAGE_JPEG;
+        if (lower.endsWith(".png")) return MediaType.IMAGE_PNG;
+        if (lower.endsWith(".gif")) return MediaType.IMAGE_GIF;
+        if (lower.endsWith(".webp")) return MediaType.parseMediaType("image/webp");
+        return MediaType.APPLICATION_OCTET_STREAM;
+    }
+
+    /**
+     * Add default provider and temperature to multipart body.
+     */
+    private void addProviderAndTemperature(org.springframework.util.LinkedMultiValueMap<String, Object> body) {
+        String provider = aiServiceProperties.getDefaultProvider();
+        Double temperature = aiServiceProperties.getDefaultTemperature();
+        if (provider != null) {
+            body.add("provider", provider);
+        }
+        if (temperature != null) {
+            body.add("temperature", String.valueOf(temperature));
+        }
+    }
+
+    /**
+     * Generic helper: POST multipart/form-data and deserialize JSON response.
+     */
+    private <T> T callMultipartApi(String url, org.springframework.util.MultiValueMap<String, Object> body, Class<T> responseType) {
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+            HttpEntity<org.springframework.util.MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
+
+            ResponseEntity<T> response = restTemplate.postForEntity(url, requestEntity, responseType);
+            if (response.getBody() == null) {
+                throw new AiServiceException("AI service returned empty response");
+            }
+            return response.getBody();
+        } catch (HttpClientErrorException e) {
+            log.error("AI service client error (4xx): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException("AI service client error: " + e.getMessage(), e);
+        } catch (HttpServerErrorException e) {
+            log.error("AI service server error (5xx): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException("AI service server error: " + e.getMessage(), e);
+        } catch (ResourceAccessException e) {
+            log.error("AI service connection failed: {}", e.getMessage(), e);
+            throw new AiServiceException("Unable to connect to AI service: " + e.getMessage(), e);
+        } catch (AiServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Unexpected error calling AI service", e);
+            throw new AiServiceException("Unexpected error during AI service call: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Generic helper: POST JSON body and deserialize response.
+     * Used for report generation and other JSON-only endpoints.
+     */
+    private <T> T callJsonApi(String url, Object requestBody, Class<T> responseType) {
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Object> requestEntity = new HttpEntity<>(requestBody, headers);
+
+            ResponseEntity<T> response = restTemplate.postForEntity(url, requestEntity, responseType);
+            if (response.getBody() == null) {
+                throw new AiServiceException("AI service returned empty response");
+            }
+            return response.getBody();
+        } catch (HttpClientErrorException e) {
+            log.error("AI service client error (4xx): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException("AI service client error: " + e.getMessage(), e);
+        } catch (HttpServerErrorException e) {
+            log.error("AI service server error (5xx): status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException("AI service server error: " + e.getMessage(), e);
+        } catch (ResourceAccessException e) {
+            log.error("AI service connection failed: {}", e.getMessage(), e);
+            throw new AiServiceException("Unable to connect to AI service: " + e.getMessage(), e);
+        } catch (AiServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Unexpected error calling AI service", e);
+            throw new AiServiceException("Unexpected error during AI service call: " + e.getMessage(), e);
         }
     }
 

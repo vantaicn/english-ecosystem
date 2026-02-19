@@ -20,7 +20,12 @@ import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerReadingWritingPractic
 import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerReadingWritingPracticeResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeRequest;
 import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeResponse;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeRequest;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSectionPracticeResponse;
 import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSpeakingPracticeRequest;
+import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSpeakingPracticeResponse;
+import com.us.aivstep.dto.ai.flyer_speaking.*;
+import com.us.aivstep.entity.*;
 import com.us.aivstep.dto.flyer.sectionpractice.SubmitFlyerSpeakingPracticeResponse;
 import com.us.aivstep.entity.FlyerListeningPart;
 import com.us.aivstep.entity.FlyerPartAnswer;
@@ -341,20 +346,149 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         } else {
             // Speaking - process only submitted parts (no auto-scoring)
             List<FlyerSpeakingPart> allParts = speakingPartRepository.findBySectionId(section.getId());
+            log.info("Speaking submit - DB parts count={}, partIds={}", allParts.size(), 
+                allParts.stream().map(p -> p.getId() + "(#" + p.getPartNumber() + ")").collect(Collectors.toList()));
+            log.info("Speaking submit - Submitted partIds={}", submissionMap.keySet());
+            
+            double totalSpeakingScore = 0;
+            int scoredParts = 0;
+            
+            // Variables to hold part results for final report
+            Part1Response p1 = null;
+            Part2Response p2 = null;
+            Part3Response p3 = null;
+            Part4Response p4 = null;
+            
             for (FlyerSpeakingPart part : allParts) {
                 SubmitFlyerSectionPracticeRequest.PartAnswerRequest submission = 
                     submissionMap.get(part.getId());
                 
+                log.info("Speaking submit - Processing part id={}, partNumber={}, hasSubmission={}, hasAudio={}",
+                    part.getId(), part.getPartNumber(), submission != null,
+                    submission != null && submission.getAudioBase64() != null && !submission.getAudioBase64().isEmpty());
+                
                 if (submission != null) {
                     SubmitFlyerSectionPracticeResponse.PartResult result = 
-                        storeSpeakingPart(history, submission);
+                        scoreSpeakingPartWithAI(history, submission);
                     partResults.add(result);
+                    
+                    if (result.getScore() != null) {
+                        totalSpeakingScore += result.getScore();
+                        scoredParts++;
+                    }
+                    
+                    // Parse review for final report
+                    if (result.getReview() != null) {
+                        try {
+                            int partNum = Integer.parseInt(part.getPartNumber());
+                            // Greeting (Part 1) is skipped for AI report
+                            if (partNum > 1) {
+                                int aiPartNum = partNum - 1;
+                                switch (aiPartNum) {
+                                    case 1 -> p1 = objectMapper.readValue(result.getReview(), Part1Response.class);
+                                    case 2 -> p2 = objectMapper.readValue(result.getReview(), Part2Response.class);
+                                    case 3 -> p3 = objectMapper.readValue(result.getReview(), Part3Response.class);
+                                    case 4 -> p4 = objectMapper.readValue(result.getReview(), Part4Response.class);
+                                }
+                            }
+                        } catch (Exception e) {
+                            log.warn("Failed to parse part review for report generation", e);
+                        }
+                    }
+                }
+            }
+            
+            // For Speaking, section total score is average of part scores (1-5 shields)
+            if (scoredParts > 0) {
+                sectionTotalCorrect = (int) Math.round(totalSpeakingScore / scoredParts);
+            }
+            
+            // Generate Detailed Report if all parts are present
+            if (p1 != null && p2 != null && p3 != null && p4 != null) {
+                try {
+                    String studentName = history.getUser().getFullname() != null 
+                        ? history.getUser().getFullname() 
+                        : "Student";
+                        
+                    GenerateReportRequest reportRequest = GenerateReportRequest.builder()
+                        .studentName(studentName)
+                        .part1Result(p1)
+                        .part2Result(p2)
+                        .part3Result(p3)
+                        .part4Result(p4)
+                        .provider(aiServiceProperties.getDefaultProvider())
+                        .temperature(aiServiceProperties.getDefaultTemperature())
+                        .build();
+                        
+                    FinalReportResponse report = aiServiceClient.generateFlyerSpeakingReport(reportRequest);
+                    
+                    // Map report to response
+                    // Detailed feedback can be returned in 'review' field of response?
+                    // SubmitFlyerSectionPracticeResponse has 'review' field? No, history has it.
+                    // But response has 'review' string? No, 'reviewAvailable' boolean.
+                    // Ah, 'review' in response is serialized object? No.
+                    // Wait, SubmitFlyerSectionPracticeResponse doesn't have a 'review' field for the whole section review text?
+                    // It has speakingErrors, strengths, improvements, bandLevel.
+                    
+                    // Update history with detailed feedback and score
+                    if (report.getDetailedFeedback() != null) {
+                        history.setReview(report.getDetailedFeedback());
+                    }
+                    // For Flyers Speaking, score is the average shields
+                    history.setScore(BigDecimal.valueOf(sectionTotalCorrect));
+                    history.setStatus(ETestStatus.COMPLETED);
+                    history.setEndTime(request.getSubmitTime());
+                    sectionHistoryRepository.save(history);
+                    
+                    // Check if full test is completed
+                    Boolean fullTestCompleted = checkFullTestCompletion(history);
+
+                    // Populate fields
+                    return SubmitFlyerSectionPracticeResponse.builder()
+                        .historyId(history.getId())
+                        .status(history.getStatus().name())
+                        .submitTime(request.getSubmitTime())
+                        .overallScore((double) sectionTotalCorrect)
+                        .partResults(partResults)
+                        .reviewAvailable(true)
+                        .fullTestCompleted(fullTestCompleted)
+                        .sectionShields(sectionTotalCorrect)
+                        .bandLevel(report.getShields() + " Shields")
+                        .strengths(report.getStrengths() != null ? report.getStrengths().stream().filter(java.util.Objects::nonNull).collect(Collectors.toList()) : null)
+                        .improvements(report.getAreasToImprove() != null ? report.getAreasToImprove().stream().filter(java.util.Objects::nonNull).collect(Collectors.toList()) : null)
+                        .speakingOverallScores(report.getPartScores() != null ? report.getPartScores().stream()
+                            .collect(Collectors.toMap(
+                                ps -> ps.getPart(),
+                                ps -> SubmitFlyerSectionPracticeResponse.SpeakingOverallScore.builder()
+                                    .score(ps.getScore())
+                                    .comment(ps.getKeyFeedback())
+                                    .build(),
+                                (a, b) -> a // Merge function in case of duplicates
+                            )) : null)
+                        .speakingPartObservations(report.getPartScores() != null ? report.getPartScores().stream()
+                            .map(ps -> SubmitFlyerSectionPracticeResponse.SpeakingPartObservation.builder()
+                                .part(ps.getPart())
+                                .keyObservations(ps.getKeyFeedback() != null ? List.of(ps.getKeyFeedback()) : List.of())
+                                .build())
+                            .collect(Collectors.toList()) : null)
+                        .build();
+
+                } catch (Exception e) {
+                    log.error("Failed to generate final report", e);
                 }
             }
         }
         
         // Calculate section-level shields (1-5 scale)
-        int sectionShields = calculateShields(sectionTotalCorrect, skill);
+        // For Speaking, we already calculated the average shield value in sectionTotalCorrect
+        int sectionShields;
+        if (skill == EFlyerSkill.S) {
+            sectionShields = sectionTotalCorrect;
+            // Ensure bounds 1-5
+            sectionShields = Math.max(1, Math.min(5, sectionShields));
+        } else {
+            sectionShields = calculateShields(sectionTotalCorrect, skill);
+        }
         
         // Update history - save shields as score (for Flyers, score = shields)
         history.setEndTime(request.getSubmitTime());
@@ -1498,51 +1632,343 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         }
     }
 
-    private SubmitFlyerSectionPracticeResponse.PartResult storeSpeakingPart(
+    private SubmitFlyerSectionPracticeResponse.PartResult scoreSpeakingPartWithAI(
             FlyerSectionHistory history,
             SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer) {
         
-        // Store speaking answer (audio file) without grading
         Long userId = history.getUser().getId();
         String audioAccessUrl = null;
+        byte[] audioBytes = null;
+        String audioMimeType = partAnswer.getAudioMimeType();
         
+        // 1. Decode base64 audio to bytes + store file
         if (partAnswer.getAudioBase64() != null && !partAnswer.getAudioBase64().trim().isEmpty()) {
             try {
+                // Strip data URI prefix if present
+                String rawBase64 = partAnswer.getAudioBase64();
+                if (rawBase64.contains(",")) {
+                    rawBase64 = rawBase64.split(",")[1];
+                }
+                audioBytes = java.util.Base64.getDecoder().decode(rawBase64);
+
                 String filePath = audioStorageService.storeAudioFile(
                     userId,
                     history.getId(),
                     partAnswer.getPartId(),
                     partAnswer.getAudioBase64(),
-                    partAnswer.getAudioMimeType()
+                    audioMimeType
                 );
                 
-                // Build audio access URL
-                audioAccessUrl = String.format("/api/audio/speaking/%d/%d/%s", 
-                    userId, 
-                    history.getId(), 
-                    filePath.substring(filePath.lastIndexOf("/") + 1));
-                
-                log.info("Stored Flyer speaking audio file with URL: {}", audioAccessUrl);
+                audioAccessUrl = "uploads/" + filePath;
+                log.info("Stored Flyer speaking audio file: path={}", audioAccessUrl);
             } catch (IOException e) {
                 log.error("Failed to store Flyer speaking audio file for part {}", partAnswer.getPartId(), e);
                 throw new RuntimeException("Failed to store audio file", e);
             }
         }
         
-        UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
-            .sectionHistory(history)
-            .partId(partAnswer.getPartId())
-            .answer(audioAccessUrl != null ? audioAccessUrl : partAnswer.getFreeTextAnswer())
-            .type(EFlyerSkill.S)
-            .build();
-        partAnswerRepository.save(answerEntity);
+        // 2. Fetch part metadata
+        Long partId = partAnswer.getPartId();
+        FlyerSpeakingPart part = speakingPartRepository.findById(partId)
+            .orElseThrow(() -> new ResourceNotFoundException("Speaking part not found: " + partId));
         
-        return SubmitFlyerSectionPracticeResponse.PartResult.builder()
-            .partNumber(partAnswer.getPartNumber())
-            .partId(partAnswer.getPartId())
-            .totalQuestions(1)
-            .scored(false)
-            .build();
+        int dbPartNum = Integer.parseInt(part.getPartNumber());
+        
+        // Part 1 (Greeting) — just save audio, no AI scoring
+        if (dbPartNum == 1) {
+            String greetingResultJson = "{\"message\": \"Greeting part recorded successfully\", \"scored\": false}";
+            
+            UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
+                .sectionHistory(history)
+                .partId(part.getId())
+                .answer(audioAccessUrl)
+                .score(BigDecimal.ZERO)
+                .type(EFlyerSkill.S)
+                .review(greetingResultJson)
+                .build();
+            partAnswerRepository.save(answerEntity);
+            
+            return SubmitFlyerSectionPracticeResponse.PartResult.builder()
+                .partNumber(part.getPartNumber())
+                .partId(partAnswer.getPartId())
+                .totalQuestions(1)
+                .scored(false)
+                .score(0.0)
+                .review(greetingResultJson)
+                .build();
+        }
+        
+        // No audio submitted for scored parts — fallback with score=1
+        if (audioBytes == null) {
+            log.warn("No audio submitted for speaking part {}, saving with default score=1", partId);
+            UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
+                .sectionHistory(history)
+                .partId(partAnswer.getPartId())
+                .answer("")
+                .score(BigDecimal.ONE)
+                .type(EFlyerSkill.S)
+                .build();
+            partAnswerRepository.save(answerEntity);
+            
+            return SubmitFlyerSectionPracticeResponse.PartResult.builder()
+                .partNumber(partAnswer.getPartNumber())
+                .partId(partAnswer.getPartId())
+                .totalQuestions(1)
+                .scored(true)
+                .score(1.0)
+                .build();
+        }
+
+        // 3. Call AI Service based on AI part number (multipart/form-data)
+        // DB Part 2 -> AI Part 1 (Find Differences)
+        // DB Part 3 -> AI Part 2 (Information Exchange)
+        // DB Part 4 -> AI Part 3 (Picture Story)
+        // DB Part 5 -> AI Part 4 (Personal Questions)
+        int aiPartNum = dbPartNum - 1;
+        String audioFilename = "audio." + getExtensionFromMimeType(audioMimeType);
+        
+        try {
+            Double aiScore = 1.0;
+            String aiReviewJson = null;
+
+            switch (aiPartNum) {
+                case 1 -> { // AI Part 1: Find Differences
+                    // Fetch images as byte[] for multipart upload
+                    byte[] pictureABytes = null;
+                    byte[] pictureBBytes = null;
+                    
+                    if (part.getImageUrl() != null && !part.getImageUrl().isBlank()) {
+                        try {
+                            List<String> imageUrls = objectMapper.readValue(
+                                part.getImageUrl(), 
+                                objectMapper.getTypeFactory().constructCollectionType(List.class, String.class)
+                            );
+                            if (imageUrls.size() >= 1) {
+                                pictureABytes = fetchImageAsBytes(imageUrls.get(0));
+                            }
+                            if (imageUrls.size() >= 2) {
+                                pictureBBytes = fetchImageAsBytes(imageUrls.get(1));
+                            }
+                        } catch (Exception e) {
+                            log.warn("Could not parse imageUrl as JSON array for Part 1, treating as single URL: {}", part.getImageUrl());
+                            pictureABytes = fetchImageAsBytes(part.getImageUrl());
+                            pictureBBytes = pictureABytes;
+                        }
+                    }
+                    
+                    // Get expected differences from part-level answers
+                    List<FlyerPartAnswer> differences = flyerAnswerRepository.findByPartIdAndType(
+                        partId, com.us.aivstep.enums.flyer.EFlyerQuestionType.S);
+                    List<String> expectedDifferences = differences.stream()
+                        .map(FlyerPartAnswer::getContent)
+                        .collect(Collectors.toList());
+                    
+                    Part1Response response = aiServiceClient.assessFlyerSpeakingPart1(
+                        audioBytes, audioFilename, expectedDifferences, pictureABytes, pictureBBytes);
+                    aiScore = response.getScore();
+                    aiReviewJson = objectMapper.writeValueAsString(response);
+                }
+                case 2 -> { // AI Part 2: Information Exchange
+                    List<FlyerQuestion> questions = questionRepository.findByPartIdAndType(
+                        partId, com.us.aivstep.enums.flyer.EFlyerQuestionType.S);
+                    log.info("Part 2 - Found {} questions for partId={}", questions.size(), partId);
+                    
+                    List<String> questionsToAsk = new ArrayList<>();
+                    List<QuestionAnswerPair> questionsToAnswer = new ArrayList<>();
+                    
+                    for (FlyerQuestion q : questions) {
+                        List<FlyerPartAnswer> answers = flyerAnswerRepository.findByQuestionId(q.getId());
+                        log.info("Part 2 - Question id={}, text='{}', answersCount={}", 
+                            q.getId(), q.getQuestionText(), answers.size());
+                        if (answers.isEmpty()) {
+                            questionsToAsk.add(q.getQuestionText());
+                        } else {
+                            questionsToAnswer.add(QuestionAnswerPair.builder()
+                                .question(q.getQuestionText())
+                                .expectedAnswer(answers.get(0).getContent())
+                                .build());
+                        }
+                    }
+                    
+                    // If questionsToAsk is empty but AI requires at least 1,
+                    // use all question texts as questionsToAsk
+                    if (questionsToAsk.isEmpty() && !questions.isEmpty()) {
+                        log.info("Part 2 - No questionsToAsk found, using all question texts as fallback");
+                        questionsToAsk = questions.stream()
+                            .map(FlyerQuestion::getQuestionText)
+                            .collect(Collectors.toList());
+                    }
+                    
+                    log.info("Part 2 AI - questionsToAsk count={}, content={}", 
+                        questionsToAsk.size(), questionsToAsk);
+                    for (QuestionAnswerPair pair : questionsToAnswer) {
+                        log.info("Part 2 AI - questionsToAnswer: question='{}', expectedAnswer='{}'", 
+                            pair.getQuestion(), pair.getExpectedAnswer());
+                    }
+                    
+                    String eventName = (part.getTranscript() != null && !part.getTranscript().isBlank())
+                        ? part.getTranscript()
+                        : "Information Exchange";
+                    
+                    Part2Response response = aiServiceClient.assessFlyerSpeakingPart2(
+                        audioBytes, audioFilename, eventName, questionsToAsk, questionsToAnswer);
+                    aiScore = response.getScore();
+                    aiReviewJson = objectMapper.writeValueAsString(response);
+                }
+                case 3 -> { // AI Part 3: Picture Story — send picture images
+                    String storyTitle = (part.getTranscript() != null && !part.getTranscript().isBlank())
+                        ? part.getTranscript()
+                        : "Picture Story";
+                    
+                    List<byte[]> pictureImages = new ArrayList<>();
+                    
+                    // Primary: part-level imageUrl (JSON array of URLs, same pattern as Part 1)
+                    if (part.getImageUrl() != null && !part.getImageUrl().isBlank()) {
+                        try {
+                            List<String> imageUrls = objectMapper.readValue(
+                                part.getImageUrl(),
+                                objectMapper.getTypeFactory().constructCollectionType(List.class, String.class)
+                            );
+                            log.info("Part 3 - Parsed {} image URLs from part.imageUrl", imageUrls.size());
+                            for (String imgUrl : imageUrls) {
+                                byte[] imgBytes = fetchImageAsBytes(imgUrl);
+                                if (imgBytes != null) {
+                                    pictureImages.add(imgBytes);
+                                    log.info("Part 3 - Fetched image: url={}, size={} bytes", imgUrl, imgBytes.length);
+                                }
+                            }
+                        } catch (Exception e) {
+                            // Not a JSON array — treat as single URL
+                            log.warn("Part 3 - imageUrl is not JSON array, treating as single URL: {}", part.getImageUrl());
+                            byte[] imgBytes = fetchImageAsBytes(part.getImageUrl());
+                            if (imgBytes != null) {
+                                pictureImages.add(imgBytes);
+                            }
+                        }
+                    }
+                    
+                    // Fallback: question-level imageUrl
+                    if (pictureImages.isEmpty()) {
+                        List<FlyerQuestion> qs = questionRepository.findByPartIdAndType(
+                            partId, com.us.aivstep.enums.flyer.EFlyerQuestionType.S);
+                        log.info("Part 3 - Fallback to question imageUrls, found {} questions", qs.size());
+                        for (FlyerQuestion q : qs) {
+                            if (q.getImageUrl() != null && !q.getImageUrl().isBlank()) {
+                                byte[] imgBytes = fetchImageAsBytes(q.getImageUrl());
+                                if (imgBytes != null) {
+                                    pictureImages.add(imgBytes);
+                                }
+                            }
+                        }
+                    }
+                    
+                    log.info("Part 3 - Total picture images collected: {}", pictureImages.size());
+                    
+                    Part3Response response = aiServiceClient.assessFlyerSpeakingPart3(
+                        audioBytes, audioFilename, storyTitle, pictureImages);
+                    aiScore = response.getScore();
+                    aiReviewJson = objectMapper.writeValueAsString(response);
+                }
+                case 4 -> { // AI Part 4: Personal Questions
+                    List<FlyerQuestion> questions = questionRepository.findByPartIdAndType(
+                        partId, com.us.aivstep.enums.flyer.EFlyerQuestionType.S);
+                    List<String> questionTexts = questions.stream()
+                        .map(FlyerQuestion::getQuestionText)
+                        .collect(Collectors.toList());
+                    
+                    Part4Response response = aiServiceClient.assessFlyerSpeakingPart4(
+                        audioBytes, audioFilename, questionTexts);
+                    aiScore = response.getScore();
+                    aiReviewJson = objectMapper.writeValueAsString(response);
+                }
+                default -> throw new IllegalArgumentException("Invalid AI part number: " + aiPartNum);
+            }
+
+            // 4. Save result
+            UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
+                .sectionHistory(history)
+                .partId(partAnswer.getPartId())
+                .answer(audioAccessUrl)
+                .score(BigDecimal.valueOf(aiScore != null ? aiScore : 1.0).setScale(2, RoundingMode.HALF_UP))
+                .review(aiReviewJson)
+                .type(EFlyerSkill.S)
+                .build();
+            partAnswerRepository.save(answerEntity);
+            
+            return SubmitFlyerSectionPracticeResponse.PartResult.builder()
+                .partNumber(partAnswer.getPartNumber())
+                .partId(partAnswer.getPartId())
+                .totalQuestions(1)
+                .scored(true)
+                .score(aiScore != null ? aiScore : 1.0)
+                .review(aiReviewJson)
+                .build();
+
+        } catch (Exception e) {
+            log.error("Error scoring speaking part with AI: partId={}", partAnswer.getPartId(), e);
+            UserFlyerPartAnswer answerEntity = UserFlyerPartAnswer.builder()
+                .sectionHistory(history)
+                .partId(partAnswer.getPartId())
+                .answer(audioAccessUrl)
+                .score(BigDecimal.ONE)
+                .type(EFlyerSkill.S)
+                .build();
+            partAnswerRepository.save(answerEntity);
+            
+            return SubmitFlyerSectionPracticeResponse.PartResult.builder()
+                .partNumber(partAnswer.getPartNumber())
+                .partId(partAnswer.getPartId())
+                .totalQuestions(1)
+                .scored(false)
+                .build();
+        }
+    }
+
+    /**
+     * Fetch an image from a URL and return its raw bytes.
+     * Used for Part 1 (Find Differences) to send images as multipart files.
+     */
+    private byte[] fetchImageAsBytes(String imageUrl) {
+        if (imageUrl == null || imageUrl.isBlank()) {
+            return null;
+        }
+        try {
+            // If it's a data URI, decode the base64 portion
+            if (imageUrl.startsWith("data:")) {
+                String base64 = imageUrl.contains(",") ? imageUrl.split(",")[1] : imageUrl;
+                return java.util.Base64.getDecoder().decode(base64);
+            }
+            // If it's a relative path, prepend storage base URL
+            String fullUrl = imageUrl;
+            if (!imageUrl.startsWith("http")) {
+                String storageBase = aiServiceProperties.getStorageBaseUrl();
+                if (storageBase != null && !storageBase.isBlank()) {
+                    fullUrl = storageBase.replaceAll("/$", "") + "/" + imageUrl;
+                }
+            }
+            java.net.URL url = new java.net.URL(fullUrl);
+            try (java.io.InputStream is = url.openStream()) {
+                return is.readAllBytes();
+            }
+        } catch (Exception e) {
+            log.warn("Failed to fetch image bytes from URL: {}", imageUrl, e);
+            return null;
+        }
+    }
+
+    /**
+     * Get file extension from MIME type for audio files.
+     */
+    private String getExtensionFromMimeType(String mimeType) {
+        if (mimeType == null) return "webm";
+        return switch (mimeType.toLowerCase()) {
+            case "audio/mp3", "audio/mpeg" -> "mp3";
+            case "audio/wav", "audio/wave" -> "wav";
+            case "audio/webm" -> "webm";
+            case "audio/ogg" -> "ogg";
+            case "audio/m4a", "audio/mp4" -> "m4a";
+            default -> "webm";
+        };
     }
 
     private Boolean checkFullTestCompletion(FlyerSectionHistory history) {
@@ -1863,6 +2289,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .partId(part.getId())
             .questionCount(questions.size())
             .imageUrl(part.getImageUrl())
+            .transcript(part.getTranscript())
             .content(null)  // Speaking part doesn't have content field
             .questions(speakingQuestions)
             .build();

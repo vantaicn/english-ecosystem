@@ -64,6 +64,9 @@ public class StartFlyerSpeakingPracticeResponse {
         
         @Schema(description = "Part content/instructions (nullable)")
         private String content;
+
+        @Schema(description = "Transcript of the audio (nullable)")
+        private String transcript;
         
         @Schema(description = "List of questions (empty for Part 4, 5)")
         private List<SpeakingQuestion> questions;

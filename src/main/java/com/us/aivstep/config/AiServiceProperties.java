@@ -55,6 +55,31 @@ public class AiServiceProperties {
     private String grammarAnalyzeEndpoint;
 
     /**
+     * Endpoint path for Flyer speaking part 1 assessment.
+     */
+    private String flyerSpeakingPart1Endpoint;
+
+    /**
+     * Endpoint path for Flyer speaking part 2 assessment.
+     */
+    private String flyerSpeakingPart2Endpoint;
+
+    /**
+     * Endpoint path for Flyer speaking part 3 assessment.
+     */
+    private String flyerSpeakingPart3Endpoint;
+
+    /**
+     * Endpoint path for Flyer speaking part 4 assessment.
+     */
+    private String flyerSpeakingPart4Endpoint;
+
+    /**
+     * Endpoint path for Flyer speaking final report generation.
+     */
+    private String flyerSpeakingReportEndpoint;
+
+    /**
      * Request timeout in seconds.
      */
     private Integer timeoutSeconds;

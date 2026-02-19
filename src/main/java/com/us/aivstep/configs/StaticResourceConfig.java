@@ -23,5 +23,10 @@ public class StaticResourceConfig implements WebMvcConfigurer {
         // Serve files from uploads/videos directory
         registry.addResourceHandler("/uploads/videos/**")
                 .addResourceLocations("file:uploads/videos/");
+        
+        // Serve files from uploads/private directory (speaking audio)
+        // TODO: For now, only open the private folder for quick access; authentication will be handled later.
+        registry.addResourceHandler("/uploads/private/**")
+                .addResourceLocations("file:uploads/private/");
     }
 }
