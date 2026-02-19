@@ -18,6 +18,9 @@ public class UserProfileResponse {
     private String phone;
     private Integer streak;
 
+    @JsonProperty("token_amount")
+    private Integer tokenAmount;
+
     @JsonProperty("created_at")
     private Date createdAt;
 
@@ -45,6 +48,7 @@ public class UserProfileResponse {
         response.setEmail(user.getEmail());
         response.setPhone(user.getPhone());
         response.setStreak(user.getStreak());
+        response.setTokenAmount(user.getTokenAmount());
         response.setCreatedAt(user.getCreatedAt());
         response.setUpdatedAt(user.getUpdatedAt());
         response.setLastLogin(user.getLastLogin());

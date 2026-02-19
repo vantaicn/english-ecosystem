@@ -10,6 +10,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class CheckoutRequest {
 
-    @NotBlank(message = "definition_rule_code is required")
-    private String definitionRuleCode;
+    @NotBlank(message = "code is required (token_definition.code, e.g. RECHARGE_BASIC)")
+    private String code;
 }

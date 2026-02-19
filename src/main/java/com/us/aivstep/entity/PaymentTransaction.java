@@ -46,9 +46,6 @@ public class PaymentTransaction {
     @Column(name = "transaction_reference", nullable = false, unique = true, length = 100)
     private String transactionReference;
 
-    @Column(name = "definition_rule_code", nullable = false, length = 100)
-    private String definitionRuleCode;
-
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
 
@@ -57,8 +54,8 @@ public class PaymentTransaction {
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private CurrencyType currency;
 
-    @Column(name = "diamond_amount", nullable = false)
-    private Integer diamondAmount;
+    @Column(name = "token_amount", nullable = false)
+    private Integer tokenAmount;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "payment_status_t")

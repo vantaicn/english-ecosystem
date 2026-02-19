@@ -48,8 +48,8 @@ public class User {
 
     private Integer streak = 0;
 
-    @Column(name = "diamond")
-    private Integer diamond = 0;
+    @Column(name = "token_amount")
+    private Integer tokenAmount = 0;
 
     @Column(name = "created_at", length = 255)
     @Temporal(TemporalType.TIMESTAMP)
