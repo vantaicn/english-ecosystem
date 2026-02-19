@@ -11,11 +11,6 @@ CREATE INDEX IF NOT EXISTS idx_payment_transactions_user_id ON payment_transacti
 -- Tối ưu hóa tra cứu khi webhook/IPN gọi về
 CREATE INDEX IF NOT EXISTS idx_payment_transactions_gateway_transaction_id ON payment_transactions (gateway_transaction_id);
 
--- Tối ưu hóa tra cứu sổ cái kim cương của một người dùng (rất quan trọng)
--- Sắp xếp theo created_at DESC để lấy lịch sử mới nhất
-CREATE INDEX IF NOT EXISTS idx_diamond_transactions_user_id_created_at ON diamond_transactions (user_id, created_at DESC);
-
-
 -- ================================================================================= --
 -- SECTION 2: CORE CONTENT & TOPICS INDEXES
 -- Tối ưu hóa việc lấy nội dung học tập.

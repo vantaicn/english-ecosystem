@@ -168,7 +168,7 @@ $$;
 DO
 $$
     BEGIN
-        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'diamond_transaction_type_t') THEN CREATE TYPE diamond_transaction_type_t AS ENUM ('RECHARGE', 'REWARD', 'COST');
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'token_transaction_type_t') THEN CREATE TYPE token_transaction_type_t AS ENUM ('GIVE', 'REWARD', 'RECHARGE');
         END IF;
     END
 $$;
@@ -200,7 +200,13 @@ BEGIN
 END IF;
 END
 $$;
-
+DO
+$$
+BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'token_definition_type') THEN CREATE TYPE token_definition_type AS ENUM ('AWARD', 'LEADERBOARD', 'STREAK', 'RECHARGE');
+END IF;
+END
+$$;
 -- ================================================================================= --
 -- SECTION 2: CORE TABLES
 -- Các bảng cốt lõi của hệ thống, không có hoặc có rất ít phụ thuộc.
@@ -221,7 +227,7 @@ CREATE TABLE IF NOT EXISTS users
     facebook_id    VARCHAR(255) UNIQUE,
     streak         INTEGER   DEFAULT 0,
     longest_streak INTEGER   DEFAULT 0,
-    diamond        INTEGER   DEFAULT 0,
+    token_amount   INTEGER   DEFAULT 0,
     last_login_at  TIMESTAMP,
     role           user_role_t,
     status         user_status_t,
@@ -240,7 +246,7 @@ COMMENT ON COLUMN users.google_id IS 'ID Google duy nhất dùng cho đăng nh�
 COMMENT ON COLUMN users.facebook_id IS 'ID Facebook duy nhất dùng cho đăng nhập bằng Facebook.';
 COMMENT ON COLUMN users.streak IS 'Số ngày học liên tiếp hiện tại.';
 COMMENT ON COLUMN users.longest_streak IS 'Chuỗi ngày học liên tiếp dài nhất từng đạt được.';
-COMMENT ON COLUMN users.diamond IS 'Số lượng kim cương hiện tại mà người dùng sở hữu.';
+COMMENT ON COLUMN users.token_amount IS 'Số lượng token hiện tại mà người dùng sở hữu.';
 COMMENT ON COLUMN users.last_login_at IS 'Thời điểm đăng nhập lần cuối.';
 COMMENT ON COLUMN users.role IS 'Vai trò của người dùng trong hệ thống (ADMIN, USER, COLLABORATOR).';
 COMMENT ON COLUMN users.status IS 'Trạng thái tài khoản (ACTIVE, DEACTIVE).';
@@ -257,40 +263,48 @@ CREATE TABLE chat_histories (
     image_path   VARCHAR(255),
     prompt_tokens INTEGER,
     completion_tokens INTEGER,
-    total_tokens INTEGER,
     FOREIGN KEY (user_id) REFERENCES users (id)
 );
+COMMENT ON TABLE chat_histories IS 'Lưu trữ chi tiết lịch sử trò chuyện giữa người dùng và Chatbot AI.';
+COMMENT ON COLUMN chat_histories.id IS 'ID định danh duy nhất cho mỗi tin nhắn.';
+COMMENT ON COLUMN chat_histories.role IS 'Vai trò của thực thể gửi tin nhắn (USER, AI).';
+COMMENT ON COLUMN chat_histories.user_id IS 'ID người dùng tham gia cuộc hội thoại.';
+COMMENT ON COLUMN chat_histories.message IS 'Nội dung tin nhắn văn bản.';
+COMMENT ON COLUMN chat_histories.image_path IS 'Đường dẫn lưu trữ hình ảnh nếu hội thoại có kèm ảnh phân tích.';
+COMMENT ON COLUMN chat_histories.prompt_tokens IS 'Số lượng token đầu vào tính theo cơ chế của mô hình AI.';
+COMMENT ON COLUMN chat_histories.completion_tokens IS 'Số lượng token phản hồi được tạo ra bởi AI.';
 
--- Tạo bảng chính lưu các định nghĩa/quy tắc về kim cương
-CREATE TABLE diamond_definitions
-(
-    id               INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    rule_code        VARCHAR(100) NOT NULL UNIQUE,
-    description      TEXT         NOT NULL,
-    diamond_amount   INT          NOT NULL CHECK (diamond_amount > 0),
-    transaction_type diamond_transaction_type_t,
-    price            DECIMAL(12, 2),
-    currency         currency_type_t
+CREATE TABLE token_definition (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP,
+    code VARCHAR(255) UNIQUE NOT NULL,
+    is_active BOOLEAN DEFAULT true,
+    description TEXT,
+    token_amount INT,
+    current_price            DECIMAL(12, 2),
+    currency         currency_type_t,
+    type token_definition_type
+
 );
-
-COMMENT ON TABLE diamond_definitions IS 'Bảng lưu trữ các định nghĩa (rules) cho giao dịch kim cương: chi phí, phần thưởng, và các gói nạp.';
-COMMENT ON COLUMN diamond_definitions.id IS 'ID định danh duy nhất cho mỗi quy tắc kim cương.';
-COMMENT ON COLUMN diamond_definitions.rule_code IS 'Mã nghiệp vụ (business key) duy nhất, dùng trong code (ví dụ: REWARD_STREAK_BONUS).';
-COMMENT ON COLUMN diamond_definitions.description IS 'Mô tả chi tiết về quy tắc hoặc mục đích của gói kim cương.';
-COMMENT ON COLUMN diamond_definitions.diamond_amount IS 'Số lượng kim cương áp dụng cho quy tắc này (luôn là số dương).';
-COMMENT ON COLUMN diamond_definitions.transaction_type IS 'Phân loại quy tắc: RECHARGE (nạp), REWARD (thưởng), COST (chi phí).';
-COMMENT ON COLUMN diamond_definitions.price IS 'Chi phí bằng tiền thật (chỉ áp dụng cho RECHARGE).';
-COMMENT ON COLUMN diamond_definitions.currency IS 'Đơn vị tiền tệ (chỉ áp dụng cho RECHARGE: VND, USD).';
+COMMENT ON TABLE token_definition IS 'Định nghĩa các gói nạp token hoặc các sự kiện tích lũy token.';
+COMMENT ON COLUMN token_definition.id IS 'ID định danh duy nhất.';
+COMMENT ON COLUMN token_definition.code IS 'Mã định danh gói hoặc sự kiện (VD: "RECHARGE_BASIC", "DAILY_STREAK").';
+COMMENT ON COLUMN token_definition.is_active IS 'Định nghĩa này có đang kích hoạt hay không.';
+COMMENT ON COLUMN token_definition.description IS 'Mô tả về gói nạp hoặc lý do nhận token.';
+COMMENT ON COLUMN token_definition.token_amount IS 'Số lượng token tương ứng của định nghĩa này.';
+COMMENT ON COLUMN token_definition.current_price IS 'Giá tiền thực tế để mua gói (áp dụng cho type = RECHARGE).';
+COMMENT ON COLUMN token_definition.currency IS 'Đơn vị tiền tệ thanh toán (VND, USD).';
+COMMENT ON COLUMN token_definition.type IS 'Phân loại nguồn gốc token: AWARD (thưởng), LEADERBOARD (xếp hạng), STREAK (chuỗi ngày học).';
 
 CREATE TABLE payment_transactions
 (
     id                     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id                INT              NOT NULL,
     transaction_reference  VARCHAR(100)     NOT NULL UNIQUE,
-    definition_rule_code   VARCHAR(100)     NOT NULL,
     amount                 DECIMAL(12, 2)   NOT NULL,
     currency               currency_type_t  NOT NULL,
-    diamond_amount         INT              NOT NULL,
+    token_amount           INT              NOT NULL,
     status                 payment_status_t NOT NULL DEFAULT 'PENDING',
     payment_method         VARCHAR(50),
     gateway_transaction_id VARCHAR(255),
@@ -298,18 +312,15 @@ CREATE TABLE payment_transactions
     created_at             TIMESTAMP                 DEFAULT CURRENT_TIMESTAMP,
     updated_at             TIMESTAMP,
     completed_at           TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users (id),
-    FOREIGN KEY (definition_rule_code) REFERENCES diamond_definitions (rule_code)
+    FOREIGN KEY (user_id)  REFERENCES users (id)
 );
-
 COMMENT ON TABLE payment_transactions IS 'Lưu trữ các giao dịch thanh toán bằng tiền thật (money transactions).';
 COMMENT ON COLUMN payment_transactions.id IS 'ID định danh duy nhất cho mỗi giao dịch.';
 COMMENT ON COLUMN payment_transactions.user_id IS 'ID người dùng thực hiện giao dịch.';
-COMMENT ON COLUMN payment_transactions.transaction_reference IS 'Mã giao dịch duy nhất do hệ thống Spring Boot tạo ra để gửi cho cổng thanh toán.';
-COMMENT ON COLUMN payment_transactions.definition_rule_code IS 'Mã gói nạp (loại RECHARGE) mà người dùng đã chọn mua.';
+COMMENT ON COLUMN payment_transactions.transaction_reference IS 'Mã giao dịch duy nhất do hệ thống tạo ra để gửi cho cổng thanh toán.';
 COMMENT ON COLUMN payment_transactions.amount IS 'Snapshot: Giá tiền thật tại thời điểm giao dịch được tạo.';
 COMMENT ON COLUMN payment_transactions.currency IS 'Loại tiền tệ được sử dụng trong giao dịch (VD: VND, USD).';
-COMMENT ON COLUMN payment_transactions.diamond_amount IS 'Snapshot: Số kim cương sẽ nhận được tại thời điểm giao dịch được tạo.';
+COMMENT ON COLUMN payment_transactions.token_amount IS 'Snapshot: Số token sẽ nhận được tại thời điểm giao dịch được tạo.';
 COMMENT ON COLUMN payment_transactions.status IS 'Trạng thái của giao dịch tiền thật (PENDING, SUCCESS, FAILED).';
 COMMENT ON COLUMN payment_transactions.payment_method IS 'Hệ thống thanh toán mà người dùng chọn (SePAY, PayOS).';
 COMMENT ON COLUMN payment_transactions.gateway_transaction_id IS 'Mã giao dịch hệ thống thanh toán (SePAY, PayOS) trả về để đối soát.';
@@ -318,30 +329,73 @@ COMMENT ON COLUMN payment_transactions.created_at IS 'Thời điểm giao dịch
 COMMENT ON COLUMN payment_transactions.updated_at IS 'Thời điểm giao dịch được cập nhật gần nhất (VD: thay đổi trạng thái).';
 COMMENT ON COLUMN payment_transactions.completed_at IS 'Thời điểm giao dịch được xác nhận là SUCCESS hoặc FAILED.';
 
-CREATE TABLE diamond_transactions
+CREATE TABLE token_transactions
 (
     id                     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    user_id                INT                        NOT NULL,
+    receiver_id            INT                        NOT NULL,
+    giver_user             INT,
     amount                 INT                        NOT NULL,
-    definition_rule_code   VARCHAR(100)               NOT NULL,
-    transaction_type       diamond_transaction_type_t NOT NULL,
+    transaction_type       token_transaction_type_t   NOT NULL,
     payment_transaction_id INT,
     balance_after          INT                        NOT NULL,
     created_at             TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users (id),
-    FOREIGN KEY (definition_rule_code) REFERENCES diamond_definitions (rule_code),
+    FOREIGN KEY (receiver_id) REFERENCES users (id),
+    FOREIGN KEY (giver_user) REFERENCES users (id),
     FOREIGN KEY (payment_transaction_id) REFERENCES payment_transactions (id)
 );
 
-COMMENT ON TABLE diamond_transactions IS 'Hoạt động như một sổ cái (ledger), ghi lại TẤT CẢ các thay đổi (cộng/trừ) kim cương.';
-COMMENT ON COLUMN diamond_transactions.id IS 'ID định danh duy nhất cho mỗi giao dịch kim cương.';
-COMMENT ON COLUMN diamond_transactions.user_id IS 'ID người dùng thực hiện giao dịch kim cương.';
-COMMENT ON COLUMN diamond_transactions.amount IS 'Số lượng kim cương thay đổi (Dương: nạp/thưởng, Âm: tiêu dùng).';
-COMMENT ON COLUMN diamond_transactions.definition_rule_code IS 'Lý do của giao dịch (ví dụ: REWARD_STREAK_7, COST_UNLOCK_PLUS...).';
-COMMENT ON COLUMN diamond_transactions.transaction_type IS 'Loại giao dịch kim cương (RECHARGE, REWARD, COST).';
-COMMENT ON COLUMN diamond_transactions.payment_transaction_id IS 'Khóa ngoại (chỉ có giá trị khi nạp) liên kết đến giao dịch tiền thật tương ứng.';
-COMMENT ON COLUMN diamond_transactions.balance_after IS 'Số dư kim cương của người dùng ngay sau khi giao dịch này hoàn tất.';
-COMMENT ON COLUMN diamond_transactions.created_at IS 'Thời điểm giao dịch kim cương được ghi nhận trong hệ thống.';
+COMMENT ON TABLE token_transactions IS 'Hoạt động như một sổ cái (ledger), ghi lại TẤT CẢ các thay đổi (cộng/trừ) token.';
+COMMENT ON COLUMN token_transactions.id IS 'ID định danh duy nhất cho mỗi giao dịch token.';
+COMMENT ON COLUMN token_transactions.receiver_id IS 'ID người dùng thực hiện giao dịch token và là người nhận token.';
+COMMENT ON COLUMN token_transactions.giver_user IS 'ID người dùng thực hiện giao dịch token và là người cho token.';
+COMMENT ON COLUMN token_transactions.amount IS 'Số lượng token thay đổi (Dương: nạp/thưởng, Âm: tiêu dùng).';
+COMMENT ON COLUMN token_transactions.transaction_type IS 'Loại giao dịch token (GIVE, REWARD, RECHARGE).';
+COMMENT ON COLUMN token_transactions.payment_transaction_id IS 'Khóa ngoại (chỉ có giá trị khi nạp) liên kết đến giao dịch tiền thật tương ứng.';
+COMMENT ON COLUMN token_transactions.balance_after IS 'Số dư token của người dùng ngay sau khi giao dịch này hoàn tất.';
+COMMENT ON COLUMN token_transactions.created_at IS 'Thời điểm giao dịch token được ghi nhận trong hệ thống.';
+
+CREATE TABLE settings (
+                          id                     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                          name VARCHAR(255),
+                          value JSONB
+);
+COMMENT ON TABLE settings IS 'Lưu trữ các cấu hình hệ thống dưới dạng key-value (JSONB).';
+COMMENT ON COLUMN settings.id IS 'ID định danh cấu hình hệ thống dưới dạng key-value (JSONB).';
+COMMENT ON COLUMN settings.name IS 'Tên định danh của cấu hình.';
+COMMENT ON COLUMN settings.value IS 'Giá trị cấu hình lưu dưới dạng JSON để linh hoạt kiểu dữ liệu.';
+
+CREATE TABLE feature_groups (
+                                id                     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                                group_code VARCHAR(50) UNIQUE NOT NULL,
+                                name VARCHAR(255) NOT NULL,
+                                description TEXT
+);
+COMMENT ON TABLE feature_groups IS 'Phân nhóm các tính năng của hệ thống (VD: "Học tập", "Cộng đồng", "AI").';
+COMMENT ON COLUMN feature_groups.id IS 'ID định danh nhóm tính năng của hệ thống.';
+COMMENT ON COLUMN feature_groups.group_code IS 'Mã nhóm viết hoa, không dấu (VD: "LEARNING_TOOLS").';
+COMMENT ON COLUMN feature_groups.name IS 'Tên hiển thị của nhóm tính năng.';
+
+CREATE TABLE feature_list (
+                              id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                              code VARCHAR(100) UNIQUE NOT NULL,
+                              group_code VARCHAR(50) REFERENCES feature_groups(group_code) ON DELETE CASCADE,
+                              name VARCHAR(255) NOT NULL,
+                              description TEXT,
+                              is_plus BOOLEAN DEFAULT false,
+                              token_demand INTEGER DEFAULT 0,
+                              is_active BOOLEAN DEFAULT true,
+                              role user_role_t
+);
+COMMENT ON TABLE feature_list IS 'Danh sách các tính năng chi tiết của hệ thống.';
+COMMENT ON COLUMN feature_list.id IS 'ID định danh duy nhất cho mỗi tính năng.';
+COMMENT ON COLUMN feature_list.code IS 'Mã code duy nhất của tính năng (VD: "AI_WRITING_CHECK", "PREMIUM_TEST").';
+COMMENT ON COLUMN feature_list.group_code IS 'Mã nhóm tính năng, tham chiếu từ bảng feature_groups.';
+COMMENT ON COLUMN feature_list.name IS 'Tên hiển thị của tính năng.';
+COMMENT ON COLUMN feature_list.description IS 'Mô tả chi tiết về chức năng và cách hoạt động.';
+COMMENT ON COLUMN feature_list.is_plus IS 'Đánh dấu tính năng dành riêng cho tài khoản Plus (true: Có, false: Không).';
+COMMENT ON COLUMN feature_list.token_demand IS 'Số lượng token tiêu tốn cho mỗi lần sử dụng tính năng này.';
+COMMENT ON COLUMN feature_list.is_active IS 'Trạng thái kích hoạt của tính năng trên hệ thống.';
+COMMENT ON COLUMN feature_list.role IS 'Vai trò tối thiểu (ADMIN, USER, COLLABORATOR) để sử dụng tính năng.';
 
 
 -- Bảng lưu trữ các chủ đề chung
@@ -456,29 +510,6 @@ COMMENT ON COLUMN tests.id IS 'ID định danh duy nhất cho mỗi đề thi.';
 COMMENT ON COLUMN tests.name IS 'Tên của đề thi, ví dụ: "Đề thi VSTEP mẫu số 1".';
 COMMENT ON COLUMN tests.attempt_count IS 'Tổng số lượt làm bài thi này.';
 COMMENT ON COLUMN tests.test_label IS 'Nhãn để phân loại loại bài thi (FLYER, VSTEP).';
-
-
--- -- Bảng chính sách và điều khoản
--- CREATE TABLE IF NOT EXISTS policies
--- (
---     id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
---     content     TEXT,
---     created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
---     updated_at  TIMESTAMP,
---     policy_type VARCHAR(255)
--- );
--- COMMENT ON TABLE policies IS 'Lưu trữ nội dung các chính sách, điều khoản sử dụng.';
--- COMMENT ON COLUMN policies.id IS 'ID định danh duy nhất cho mỗi chính sách.';
--- COMMENT ON COLUMN policies.content IS 'Nội dung chi tiết của chính sách.';
--- COMMENT ON COLUMN policies.created_at IS 'Thời điểm tạo chính sách.';
--- COMMENT ON COLUMN policies.updated_at IS 'Thời điểm cập nhật chính sách lần cuối.';
--- COMMENT ON COLUMN policies.policy_type IS 'Loại chính sách (ví dụ: ''Điều khoản dịch vụ'', ''Chính sách bảo mật'').';
-
-
--- ================================================================================= --
--- SECTION 3: LEARNING CONTENT & USER INTERACTION
--- Các bảng chứa nội dung học tập chi tiết và tương tác của người dùng với nội dung.
--- ================================================================================= --
 
 -- Bảng bài đăng (posts) của người dùng hoặc admin
 CREATE TABLE IF NOT EXISTS posts
@@ -1007,6 +1038,16 @@ COMMENT ON COLUMN vstep_reading_parts.topic IS 'Chủ đề của đoạn văn.'
 COMMENT ON COLUMN vstep_reading_parts.passage IS 'Nội dung của đoạn văn.';
 COMMENT ON COLUMN vstep_reading_parts.section_id IS 'ID của section Đọc chứa phần này.';
 
+CREATE TABLE IF NOT EXISTS vstep_listening_part_transcript
+(
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    topic VARCHAR(255),
+    transcript TEXT
+);
+COMMENT ON TABLE vstep_listening_part_transcript IS 'Kho lưu trữ nội dung văn bản (Transcript) cho các phần thi nghe VSTEP.';
+COMMENT ON COLUMN vstep_listening_part_transcript.id IS 'ID định danh duy nhất.';
+COMMENT ON COLUMN vstep_listening_part_transcript.topic IS 'Chủ đề chính của đoạn hội thoại hoặc bài nói.';
+COMMENT ON COLUMN vstep_listening_part_transcript.transcript IS 'Nội dung chữ đầy đủ của bài nghe dùng để đối soát hoặc hiển thị giải thích.';
 
 -- Chi tiết một phần thi Nghe (Listening) của VSTEP
 CREATE TABLE IF NOT EXISTS vstep_listening_parts
@@ -1019,6 +1060,9 @@ CREATE TABLE IF NOT EXISTS vstep_listening_parts
     paragraph2  INTEGER,
     paragraph3  INTEGER,
     section_id  INTEGER NOT NULL,
+    CONSTRAINT fk_vstep_listening_parts_transcript1 FOREIGN KEY (paragraph1) REFERENCES vstep_listening_part_transcript (id),
+    CONSTRAINT fk_vstep_listening_parts_transcript2 FOREIGN KEY (paragraph2) REFERENCES vstep_listening_part_transcript (id),
+    CONSTRAINT fk_vstep_listening_parts_transcript3 FOREIGN KEY (paragraph3) REFERENCES vstep_listening_part_transcript (id),
     CONSTRAINT fk_vstep_listening_parts_sections FOREIGN KEY (section_id) REFERENCES vstep_sections (id)
 );
 COMMENT ON TABLE vstep_listening_parts IS 'Lưu trữ cấu trúc chi tiết cho một phần trong bài thi Nghe VSTEP.';
@@ -1026,17 +1070,10 @@ COMMENT ON COLUMN vstep_listening_parts.id IS 'ID định danh duy nhất.';
 COMMENT ON COLUMN vstep_listening_parts.audio_url IS 'URL đến file âm thanh của bài nghe.';
 COMMENT ON COLUMN vstep_listening_parts.transcript IS 'Nội dung văn bản của bài nghe.';
 COMMENT ON COLUMN vstep_listening_parts.part_number IS 'Số thứ tự của phần (ví dụ: "Part 1").';
-COMMENT ON COLUMN vstep_listening_parts.paragraph1 IS 'Chủ đề của đoạn hội thoại/bài nói thứ nhất.';
-COMMENT ON COLUMN vstep_listening_parts.paragraph2 IS 'Chủ đề của đoạn hội thoại/bài nói thứ hai.';
-COMMENT ON COLUMN vstep_listening_parts.paragraph3 IS 'Chủ đề của đoạn hội thoại/bài nói thứ ba.';
+COMMENT ON COLUMN vstep_listening_parts.paragraph1 IS 'ID của đoạn hội thoại/bài nói thứ nhất.';
+COMMENT ON COLUMN vstep_listening_parts.paragraph2 IS 'ID của đoạn hội thoại/bài nói thứ hai.';
+COMMENT ON COLUMN vstep_listening_parts.paragraph3 IS 'ID của đoạn hội thoại/bài nói thứ ba.';
 COMMENT ON COLUMN vstep_listening_parts.section_id IS 'ID của section Nghe chứa phần này.';
-
-CREATE TABLE IF NOT EXISTS vstep_listening_part_transcript
-(
-    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    topic VARCHAR(255),
-    transcript TEXT
-);
 
 -- Bảng câu hỏi trắc nghiệm (Multiple Choice Questions) cho VSTEP
 CREATE TABLE IF NOT EXISTS multiple_choice_questions
