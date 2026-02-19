@@ -8,16 +8,17 @@ import com.us.aivstep.dto.payment.PayosCreatePaymentRequest;
 import com.us.aivstep.dto.payment.PayosCreatePaymentResponse;
 import com.us.aivstep.dto.payment.PayosWebhookPayload;
 import com.us.aivstep.dto.payment.SepayIpnPayload;
-import com.us.aivstep.entity.DiamondDefinition;
-import com.us.aivstep.entity.DiamondTransaction;
 import com.us.aivstep.entity.PaymentTransaction;
+import com.us.aivstep.entity.TokenDefinition;
+import com.us.aivstep.entity.TokenTransaction;
 import com.us.aivstep.entity.User;
 import com.us.aivstep.enums.payment.CurrencyType;
-import com.us.aivstep.enums.payment.DiamondTransactionType;
 import com.us.aivstep.enums.payment.PaymentStatus;
-import com.us.aivstep.repository.DiamondDefinitionRepository;
-import com.us.aivstep.repository.DiamondTransactionRepository;
+import com.us.aivstep.enums.payment.TokenDefinitionType;
+import com.us.aivstep.enums.payment.TokenTransactionType;
 import com.us.aivstep.repository.PaymentTransactionRepository;
+import com.us.aivstep.repository.TokenDefinitionRepository;
+import com.us.aivstep.repository.TokenTransactionRepository;
 import com.us.aivstep.repository.UserRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -43,9 +44,9 @@ public class PaymentService {
     private final PayosProperties payosProperties;
     private final PayosSignatureHelper payosSignatureHelper;
     private final RestTemplate restTemplate;
-    private final DiamondDefinitionRepository diamondDefinitionRepository;
+    private final TokenDefinitionRepository tokenDefinitionRepository;
     private final PaymentTransactionRepository paymentTransactionRepository;
-    private final DiamondTransactionRepository diamondTransactionRepository;
+    private final TokenTransactionRepository tokenTransactionRepository;
     private final UserRepository userRepository;
 
     private static final String OPERATION_PURCHASE = "PURCHASE";
@@ -57,16 +58,16 @@ public class PaymentService {
      */
     @Transactional
     public CheckoutResponse createSepayCheckout(Long userId, CheckoutRequest request) {
-        DiamondDefinition definition = diamondDefinitionRepository.findByRuleCode(request.getDefinitionRuleCode())
-            .orElseThrow(() -> new IllegalArgumentException("Invalid definition_rule_code: " + request.getDefinitionRuleCode()));
+        TokenDefinition definition = tokenDefinitionRepository.findByCode(request.getCode())
+            .orElseThrow(() -> new IllegalArgumentException("Invalid code: " + request.getCode()));
 
-        if (definition.getTransactionType() != DiamondTransactionType.RECHARGE) {
+        if (definition.getType() != TokenDefinitionType.RECHARGE) {
             throw new IllegalArgumentException("Only RECHARGE packs are allowed for checkout");
         }
         if (definition.getCurrency() != CurrencyType.VND) {
             throw new IllegalArgumentException("SePAY only supports VND; use a VND pack");
         }
-        if (definition.getPrice() == null || definition.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+        if (definition.getCurrentPrice() == null || definition.getCurrentPrice().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Pack price not configured");
         }
 
@@ -76,19 +77,18 @@ public class PaymentService {
         PaymentTransaction pt = PaymentTransaction.builder()
             .userId(userId)
             .transactionReference(transactionReference)
-            .definitionRuleCode(definition.getRuleCode())
-            .amount(definition.getPrice())
+            .amount(definition.getCurrentPrice())
             .currency(definition.getCurrency())
-            .diamondAmount(definition.getDiamondAmount())
+            .tokenAmount(definition.getTokenAmount())
             .status(PaymentStatus.PENDING)
             .paymentMethod("SePAY")
             .createdAt(now)
             .build();
         paymentTransactionRepository.save(pt);
 
-        long orderAmountVnd = definition.getPrice().longValue();
+        long orderAmountVnd = definition.getCurrentPrice().longValue();
         String orderAmountStr = String.valueOf(orderAmountVnd);
-        String orderDescription = "Nap kim cuong " + definition.getDiamondAmount() + " - " + definition.getRuleCode();
+        String orderDescription = "Nap token " + definition.getTokenAmount() + " - " + definition.getCode();
         String customerId = String.valueOf(userId);
 
         String signedString = sepaySignatureHelper.buildSignedString(
@@ -132,13 +132,13 @@ public class PaymentService {
             .formParams(formParams)
             .currency("VND")
             .orderAmount(orderAmountStr)
-            .diamondAmount(definition.getDiamondAmount())
+            .tokenAmount(definition.getTokenAmount())
             .build();
     }
 
     /**
-     * Handle SePAY IPN: on ORDER_PAID, update payment_transactions, insert diamond_transactions, update users.diamond.
-     * balance_after = latest diamond_transaction.balance_after for user + this payment's diamond_amount.
+     * Handle SePAY IPN: on ORDER_PAID, update payment_transactions, insert token_transactions, update users.token_amount.
+     * balance_after = latest token_transaction.balance_after for user + this payment's token_amount.
      */
     @Transactional
     public void handleSepayIpn(SepayIpnPayload payload) {
@@ -168,32 +168,32 @@ public class PaymentService {
             pt.setGatewayMessage(payload.getTransaction() != null ? payload.getTransaction().getTransactionStatus() : null);
             paymentTransactionRepository.save(pt);
 
-            int diamondAmount = pt.getDiamondAmount();
+            int tokenAmount = pt.getTokenAmount();
             Long userId = pt.getUserId();
 
-            int previousBalance = diamondTransactionRepository.findFirstByUserIdOrderByCreatedAtDescIdDesc(userId)
-                .map(DiamondTransaction::getBalanceAfter)
+            int previousBalance = tokenTransactionRepository.findFirstByReceiverIdOrderByCreatedAtDescIdDesc(userId)
+                .map(TokenTransaction::getBalanceAfter)
                 .orElse(0);
-            int balanceAfter = previousBalance + diamondAmount;
+            int balanceAfter = previousBalance + tokenAmount;
 
-            DiamondTransaction dt = DiamondTransaction.builder()
-                .userId(userId)
-                .amount(diamondAmount)
-                .definitionRuleCode(pt.getDefinitionRuleCode())
-                .transactionType(DiamondTransactionType.RECHARGE)
+            TokenTransaction tt = TokenTransaction.builder()
+                .receiverId(userId)
+                .giverUser(null)
+                .amount(tokenAmount)
+                .transactionType(TokenTransactionType.RECHARGE)
                 .paymentTransactionId(pt.getId())
                 .balanceAfter(balanceAfter)
                 .createdAt(now)
                 .build();
-            diamondTransactionRepository.save(dt);
+            tokenTransactionRepository.save(tt);
 
             userRepository.findById(userId).ifPresent(u -> {
-                u.setDiamond(balanceAfter);
+                u.setTokenAmount(balanceAfter);
                 userRepository.save(u);
             });
 
-            log.info("SePAY IPN ORDER_PAID processed: ref={}, userId={}, diamonds={}, balanceAfter={}",
-                orderInvoiceNumber, userId, diamondAmount, balanceAfter);
+            log.info("SePAY IPN ORDER_PAID processed: ref={}, userId={}, tokens={}, balanceAfter={}",
+                orderInvoiceNumber, userId, tokenAmount, balanceAfter);
         } else if ("TRANSACTION_VOID".equals(payload.getNotificationType())) {
             Instant now = Instant.now();
             pt.setStatus(PaymentStatus.FAILED);
@@ -211,16 +211,16 @@ public class PaymentService {
      */
     @Transactional
     public CheckoutResponse createPayosCheckout(Long userId, CheckoutRequest request) {
-        DiamondDefinition definition = diamondDefinitionRepository.findByRuleCode(request.getDefinitionRuleCode())
-            .orElseThrow(() -> new IllegalArgumentException("Invalid definition_rule_code: " + request.getDefinitionRuleCode()));
+        TokenDefinition definition = tokenDefinitionRepository.findByCode(request.getCode())
+            .orElseThrow(() -> new IllegalArgumentException("Invalid code: " + request.getCode()));
 
-        if (definition.getTransactionType() != DiamondTransactionType.RECHARGE) {
+        if (definition.getType() != TokenDefinitionType.RECHARGE) {
             throw new IllegalArgumentException("Only RECHARGE packs are allowed for checkout");
         }
         if (definition.getCurrency() != CurrencyType.VND) {
             throw new IllegalArgumentException("PayOS only supports VND; use a VND pack");
         }
-        if (definition.getPrice() == null || definition.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+        if (definition.getCurrentPrice() == null || definition.getCurrentPrice().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Pack price not configured");
         }
 
@@ -232,18 +232,17 @@ public class PaymentService {
         PaymentTransaction pt = PaymentTransaction.builder()
             .userId(userId)
             .transactionReference(transactionReference)
-            .definitionRuleCode(definition.getRuleCode())
-            .amount(definition.getPrice())
+            .amount(definition.getCurrentPrice())
             .currency(definition.getCurrency())
-            .diamondAmount(definition.getDiamondAmount())
+            .tokenAmount(definition.getTokenAmount())
             .status(PaymentStatus.PENDING)
             .paymentMethod("PayOS")
             .createdAt(now)
             .build();
         paymentTransactionRepository.save(pt);
 
-        long amountVnd = definition.getPrice().longValue();
-        String description = "Nap " + definition.getDiamondAmount() + " KC";
+        long amountVnd = definition.getCurrentPrice().longValue();
+        String description = "Nap " + definition.getTokenAmount() + " token";
         if (description.length() > 100) description = description.substring(0, 100);
         String cancelUrl = payosProperties.getCancelUrl() != null ? payosProperties.getCancelUrl() : "http://localhost:3000/payment/cancel";
         String returnUrl = payosProperties.getReturnUrl() != null ? payosProperties.getReturnUrl() : "http://localhost:3000/payment/success";
@@ -283,12 +282,12 @@ public class PaymentService {
             .paymentUrl(checkoutUrl)
             .currency("VND")
             .orderAmount(String.valueOf(amountVnd))
-            .diamondAmount(definition.getDiamondAmount())
+            .tokenAmount(definition.getTokenAmount())
             .build();
     }
 
     /**
-     * Handle PayOS webhook: verify signature, on success apply payment and diamonds.
+     * Handle PayOS webhook: verify signature, on success apply payment and tokens.
      */
     @Transactional
     public void handlePayosWebhook(PayosWebhookPayload payload) {
@@ -332,31 +331,31 @@ public class PaymentService {
         pt.setGatewayMessage(payload.getDesc());
         paymentTransactionRepository.save(pt);
 
-        int diamondAmount = pt.getDiamondAmount();
+        int tokenAmount = pt.getTokenAmount();
         Long userId = pt.getUserId();
 
-        int previousBalance = diamondTransactionRepository.findFirstByUserIdOrderByCreatedAtDescIdDesc(userId)
-            .map(DiamondTransaction::getBalanceAfter)
+        int previousBalance = tokenTransactionRepository.findFirstByReceiverIdOrderByCreatedAtDescIdDesc(userId)
+            .map(TokenTransaction::getBalanceAfter)
             .orElse(0);
-        int balanceAfter = previousBalance + diamondAmount;
+        int balanceAfter = previousBalance + tokenAmount;
 
-        DiamondTransaction dt = DiamondTransaction.builder()
-            .userId(userId)
-            .amount(diamondAmount)
-            .definitionRuleCode(pt.getDefinitionRuleCode())
-            .transactionType(DiamondTransactionType.RECHARGE)
+        TokenTransaction tt = TokenTransaction.builder()
+            .receiverId(userId)
+            .giverUser(null)
+            .amount(tokenAmount)
+            .transactionType(TokenTransactionType.RECHARGE)
             .paymentTransactionId(pt.getId())
             .balanceAfter(balanceAfter)
             .createdAt(now)
             .build();
-        diamondTransactionRepository.save(dt);
+        tokenTransactionRepository.save(tt);
 
         userRepository.findById(userId).ifPresent(u -> {
-            u.setDiamond(balanceAfter);
+            u.setTokenAmount(balanceAfter);
             userRepository.save(u);
         });
 
-        log.info("PayOS webhook processed: orderCode={}, userId={}, diamonds={}, balanceAfter={}",
-            orderCode, userId, diamondAmount, balanceAfter);
+        log.info("PayOS webhook processed: orderCode={}, userId={}, tokens={}, balanceAfter={}",
+            orderCode, userId, tokenAmount, balanceAfter);
     }
 }

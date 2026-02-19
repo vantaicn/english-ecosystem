@@ -1,10 +1,12 @@
 package com.us.aivstep.controller;
 
 import static com.us.aivstep.constant.Message.ERROR_RETRIEVING_USERS;
+import static com.us.aivstep.constant.Message.PROFILE_VIEW_SUCCESS;
 import static com.us.aivstep.constant.Message.USER_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.USER_LIST_SUCCESS;
 import static com.us.aivstep.constant.Message.USER_STATUS_UPDATE_SUCCESS;
 
+import com.us.aivstep.configs.AuthUtil;
 import com.us.aivstep.dto.user.UpdateUserStatusRequest;
 import com.us.aivstep.dto.user.UserListResponse;
 import com.us.aivstep.dto.user.UserProfileResponse;
@@ -43,6 +45,28 @@ public class UserController {
 
     public UserController(UserService userService) {
         this.userService = userService;
+    }
+
+    /**
+     * Retrieves profile of the currently authenticated user (same as GET /api/v1/auth/me).
+     */
+    @Operation(summary = "Get current user profile",
+        description = "Retrieves profile information for the currently authenticated user")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Profile retrieved successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = UserProfileResponse.class))),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing token",
+            content = @Content)
+    })
+    @GetMapping("/me")
+    public ResponseEntity<?> getCurrentUserProfile() {
+        Long userId = AuthUtil.getCurrentUserId();
+        UserProfileResponse userProfile = userService.getProfile(userId);
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", PROFILE_VIEW_SUCCESS);
+        response.put("data", userProfile);
+        return ResponseEntity.ok(response);
     }
 
     /**

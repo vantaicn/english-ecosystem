@@ -27,5 +27,5 @@ public class CheckoutResponse {
     private Map<String, String> formParams;
     private String currency;
     private String orderAmount;
-    private Integer diamondAmount;
+    private Integer tokenAmount;
 }
