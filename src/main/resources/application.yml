@@ -73,3 +73,12 @@ sepay:
   error-url: ${SEPAY_ERROR_URL:http://localhost:3000/payment/error}
   cancel-url: ${SEPAY_CANCEL_URL:http://localhost:3000/payment/cancel}
   ipn-secret-key: ${SEPAY_IPN_SECRET_KEY:}
+
+# PayOS payment gateway (payos.vn, VND)
+payos:
+  base-url: ${PAYOS_BASE_URL:https://api-merchant.payos.vn}
+  client-id: ${PAYOS_CLIENT_ID:}
+  api-key: ${PAYOS_API_KEY:}
+  checksum-key: ${PAYOS_CHECKSUM_KEY:}
+  return-url: ${PAYOS_RETURN_URL:http://localhost:3000/payment/success}
+  cancel-url: ${PAYOS_CANCEL_URL:http://localhost:3000/payment/cancel}
