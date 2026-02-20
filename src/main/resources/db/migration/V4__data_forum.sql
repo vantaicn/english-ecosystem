@@ -57,9 +57,9 @@ $$
         -- SECTION 2: POST 1 (VSTEP Listening Note-taking) BY USER 2
         -----------------------------------------------------------------------------------
         RAISE NOTICE 'Inserting Post 1 and its interactions...';
-        INSERT INTO posts (author_id, topic_id, content, status, slug, like_count, dislike_count, comment_count,
+        INSERT INTO posts (author_id, topic_id, title, content, status, slug, like_count, dislike_count, comment_count,
                            view_count)
-        VALUES (2, topic_vstep_listening_id,
+        VALUES (2, topic_vstep_listening_id, ' Hoi dap',
                 'Chào mọi người, mình thấy phần take-notes khi nghe rất quan trọng. Mọi người có tips nào hay không? Mình thường dùng viết tắt và vẽ sơ đồ mindmap nhỏ...',
                 'PUBLISHED', 'chien-thuat-take-notes-hieu-qua', 3, 0, 3, 250)
         RETURNING id INTO post_1_id;
@@ -89,9 +89,9 @@ $$
         -- SECTION 3: POST 2 (VSTEP Listening Part 3) BY USER 8 - MORE INTERACTIONS
         -----------------------------------------------------------------------------------
         RAISE NOTICE 'Inserting Post 2 and its interactions...';
-        INSERT INTO posts (author_id, topic_id, content, status, slug, like_count, dislike_count, comment_count,
+        INSERT INTO posts (author_id, topic_id, title, content, status, slug, like_count, dislike_count, comment_count,
                            view_count)
-        VALUES (8, topic_vstep_listening_id,
+        VALUES (8, topic_vstep_listening_id, 'title-1',
                 'VSTEP Listening Part 3 khó quá, có ai giống mình không? Phần hội thoại dài thực sự là ác mộng với mình. Tốc độ nói nhanh và nhiều thông tin gây nhiễu. Mọi người ôn phần này như thế nào ạ?',
                 'PUBLISHED', 'vstep-listening-part-3-kho', 3, 0, 4, 195)
         RETURNING id INTO post_2_id;
@@ -135,8 +135,8 @@ $$
         -----------------------------------------------------------------------------------
         RAISE NOTICE 'Inserting Post 3...';
         -- No changes here for brevity, but counts are updated in a real scenario
-        INSERT INTO posts (author_id, topic_id, content, status, slug, like_count, comment_count, view_count)
-        VALUES (5, topic_flyer_exp_id,
+        INSERT INTO posts (author_id, topic_id, title, content, status, slug, like_count, comment_count, view_count)
+        VALUES (5, topic_flyer_exp_id, 'title-2',
                 'Phần này khá dài. Kinh nghiệm của mình là dành 20 phút đầu cho các part dễ ăn điểm trước, sau đó mới làm các part khó hơn. Mọi người thì sao?',
                 'PUBLISHED', 'quan-ly-thoi-gian-flyer-rw', 4, 2, 210)
         RETURNING id INTO post_3_id;
@@ -159,8 +159,8 @@ $$
         -- SECTION 5: POST 4 (Flyer Achievement) BY USER 3
         -----------------------------------------------------------------------------------
         RAISE NOTICE 'Inserting Post 4...';
-        INSERT INTO posts (author_id, topic_id, content, status, slug, like_count, comment_count, view_count)
-        VALUES (3, topic_flyer_exp_id,
+        INSERT INTO posts (author_id, topic_id, title, content, status, slug, like_count, comment_count, view_count)
+        VALUES (3, topic_flyer_exp_id, 'title-3',
                 'Sau 3 tháng ôn luyện cùng con, cuối cùng bé nhà mình cũng đạt được 15 khiên Flyer. Vui quá nên chia sẻ để mọi người cùng có động lực!',
                 'PUBLISHED', 'khoe-thanh-tich-15-khien', 5, 1, 300)
         RETURNING id INTO post_4_id;
@@ -179,9 +179,9 @@ $$
         -- SECTION 6: POST 5 (General Discussion) - HEAVILY ENHANCED
         -----------------------------------------------------------------------------------
         RAISE NOTICE 'Inserting Post 5 and its enhanced interactions...';
-        INSERT INTO posts (author_id, topic_id, content, status, slug, like_count, dislike_count, comment_count,
+        INSERT INTO posts (author_id, topic_id, title, content, status, slug, like_count, dislike_count, comment_count,
                            view_count)
-        VALUES (1, topic_general_id,
+        VALUES (1, topic_general_id, 'title-4',
                 'Chào cả nhà, mình đang muốn tìm thêm các nguồn học tiếng Anh uy tín, đặc biệt là về từ vựng và phát âm. Mọi người có gợi ý nào không ạ? Cảm ơn nhiều.',
                 'PUBLISHED', 'xin-review-app-hoc-tieng-anh', 5, 1, 12, 450)
         RETURNING id INTO post_5_id;
