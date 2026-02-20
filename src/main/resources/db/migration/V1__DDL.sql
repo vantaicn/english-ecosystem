@@ -359,21 +359,27 @@ COMMENT ON COLUMN token_transactions.payment_transaction_id IS 'Khóa ngoại (c
 COMMENT ON COLUMN token_transactions.balance_after IS 'Số dư token của người dùng ngay sau khi giao dịch này hoàn tất.';
 COMMENT ON COLUMN token_transactions.created_at IS 'Thời điểm giao dịch token được ghi nhận trong hệ thống.';
 
-CREATE TABLE settings (
+CREATE TABLE settings
+(
                           id                     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                           name VARCHAR(255),
-                          value JSONB
+                          value JSONB,
+                          created_at             TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                          updated_at    TIMESTAMP
 );
 COMMENT ON TABLE settings IS 'Lưu trữ các cấu hình hệ thống dưới dạng key-value (JSONB).';
 COMMENT ON COLUMN settings.id IS 'ID định danh cấu hình hệ thống dưới dạng key-value (JSONB).';
 COMMENT ON COLUMN settings.name IS 'Tên định danh của cấu hình.';
 COMMENT ON COLUMN settings.value IS 'Giá trị cấu hình lưu dưới dạng JSON để linh hoạt giá trị.';
 
-CREATE TABLE feature_groups (
+CREATE TABLE feature_groups
+(
                                 id                     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                                 group_code VARCHAR(50) UNIQUE NOT NULL,
                                 name VARCHAR(255) NOT NULL,
-                                description TEXT
+                                description TEXT,
+                                created_at             TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                                updated_at    TIMESTAMP
 );
 COMMENT ON TABLE feature_groups IS 'Phân nhóm các tính năng của hệ thống (VD: "Học tập", "Cộng đồng", "AI").';
 COMMENT ON COLUMN feature_groups.id IS 'ID định danh nhóm tính năng của hệ thống.';
@@ -389,7 +395,9 @@ CREATE TABLE feature_list (
                               is_plus BOOLEAN DEFAULT false,
                               token_demand INTEGER DEFAULT 0,
                               is_active BOOLEAN DEFAULT true,
-                              role user_role_t
+                              role user_role_t,
+                              created_at             TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                              updated_at    TIMESTAMP
 );
 COMMENT ON TABLE feature_list IS 'Danh sách các tính năng chi tiết của hệ thống.';
 COMMENT ON COLUMN feature_list.id IS 'ID định danh duy nhất cho mỗi tính năng.';
