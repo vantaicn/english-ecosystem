@@ -7,7 +7,7 @@
 DO
 $$
     BEGIN
-        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'user_role_t') THEN CREATE TYPE user_role_t AS ENUM ('ADMIN', 'USER', 'COLLABORATOR');
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'user_role_t') THEN CREATE TYPE user_role_t AS ENUM ('ADMIN', 'USER');
         END IF;
     END
 $$;
@@ -203,9 +203,16 @@ $$;
 DO
 $$
 BEGIN
-        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'token_definition_type') THEN CREATE TYPE token_definition_type AS ENUM ('AWARD', 'LEADERBOARD', 'STREAK', 'RECHARGE');
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'token_definition_t') THEN CREATE TYPE token_definition_t AS ENUM ('AWARD', 'LEADERBOARD', 'STREAK', 'RECHARGE');
 END IF;
 END
+$$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'chat_role_t') THEN CREATE TYPE chat_role_t AS ENUM ('USER', 'AI');
+        END IF;
+    END
 $$;
 -- ================================================================================= --
 -- SECTION 2: CORE TABLES
@@ -219,9 +226,8 @@ CREATE TABLE IF NOT EXISTS users
     id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     username       VARCHAR(255) UNIQUE NOT NULL,
     email          VARCHAR(255) UNIQUE NOT NULL,
-    password_hash  VARCHAR(1000)       NOT NULL,
+    password       VARCHAR(1000)       NOT NULL,
     phone          VARCHAR(11) UNIQUE,
-    salt           VARCHAR(50),
     avatar_url     VARCHAR(255),
     google_id      VARCHAR(255) UNIQUE,
     facebook_id    VARCHAR(255) UNIQUE,
@@ -229,8 +235,8 @@ CREATE TABLE IF NOT EXISTS users
     longest_streak INTEGER   DEFAULT 0,
     token_amount   INTEGER   DEFAULT 0,
     last_login_at  TIMESTAMP,
-    role           user_role_t,
-    status         user_status_t,
+    role           user_role_t DEFAULT 'USER',
+    status         user_status_t DEFAULT 'ACTIVE',
     created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at     TIMESTAMP
 );
@@ -238,9 +244,8 @@ COMMENT ON TABLE users IS 'Lưu trữ thông tin tài khoản của người dù
 COMMENT ON COLUMN users.id IS 'ID định danh duy nhất cho mỗi người dùng.';
 COMMENT ON COLUMN users.username IS 'Tên đăng nhập duy nhất của người dùng.';
 COMMENT ON COLUMN users.email IS 'Địa chỉ email duy nhất của người dùng.';
-COMMENT ON COLUMN users.password_hash IS 'Mật khẩu đã được băm (hashed).';
+COMMENT ON COLUMN users.password IS 'Mật khẩu đã được băm (hashed).';
 COMMENT ON COLUMN users.phone IS 'Số điện thoại duy nhất của người dùng (tùy chọn).';
-COMMENT ON COLUMN users.salt IS 'Chuỗi ngẫu nhiên dùng để tăng cường bảo mật cho mật khẩu đã băm.';
 COMMENT ON COLUMN users.avatar_url IS 'URL đến ảnh đại diện của người dùng.';
 COMMENT ON COLUMN users.google_id IS 'ID Google duy nhất dùng cho đăng nhập bằng Google.';
 COMMENT ON COLUMN users.facebook_id IS 'ID Facebook duy nhất dùng cho đăng nhập bằng Facebook.';
@@ -248,7 +253,7 @@ COMMENT ON COLUMN users.streak IS 'Số ngày học liên tiếp hiện tại.';
 COMMENT ON COLUMN users.longest_streak IS 'Chuỗi ngày học liên tiếp dài nhất từng đạt được.';
 COMMENT ON COLUMN users.token_amount IS 'Số lượng token hiện tại mà người dùng sở hữu.';
 COMMENT ON COLUMN users.last_login_at IS 'Thời điểm đăng nhập lần cuối.';
-COMMENT ON COLUMN users.role IS 'Vai trò của người dùng trong hệ thống (ADMIN, USER, COLLABORATOR).';
+COMMENT ON COLUMN users.role IS 'Vai trò của người dùng trong hệ thống (ADMIN, USER).';
 COMMENT ON COLUMN users.status IS 'Trạng thái tài khoản (ACTIVE, DEACTIVE).';
 COMMENT ON COLUMN users.created_at IS 'Thời điểm tài khoản được tạo.';
 COMMENT ON COLUMN users.updated_at IS 'Thời điểm thông tin tài khoản được cập nhật lần cuối.';
@@ -256,10 +261,10 @@ COMMENT ON COLUMN users.updated_at IS 'Thời điểm thông tin tài khoản đ
 --Tạo bảng lưu lịch sử tin nhắn với chatbot
 CREATE TABLE chat_histories (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    role VARCHAR(255),
+    role chat_role_t,
     user_id INTEGER NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    message TEXT,
+    message TEXT NOT NULL,
     image_path   VARCHAR(255),
     prompt_tokens INTEGER,
     completion_tokens INTEGER,
@@ -281,10 +286,10 @@ CREATE TABLE token_definition (
     code VARCHAR(255) UNIQUE NOT NULL,
     is_active BOOLEAN DEFAULT true,
     description TEXT,
-    token_amount INT,
+    token_amount INT DEFAULT 0,
     current_price            DECIMAL(12, 2),
     currency         currency_type_t,
-    type token_definition_type
+    type token_definition_t
 
 );
 COMMENT ON TABLE token_definition IS 'Định nghĩa các gói nạp token hoặc các sự kiện tích lũy token.';
@@ -362,7 +367,7 @@ CREATE TABLE settings (
 COMMENT ON TABLE settings IS 'Lưu trữ các cấu hình hệ thống dưới dạng key-value (JSONB).';
 COMMENT ON COLUMN settings.id IS 'ID định danh cấu hình hệ thống dưới dạng key-value (JSONB).';
 COMMENT ON COLUMN settings.name IS 'Tên định danh của cấu hình.';
-COMMENT ON COLUMN settings.value IS 'Giá trị cấu hình lưu dưới dạng JSON để linh hoạt kiểu dữ liệu.';
+COMMENT ON COLUMN settings.value IS 'Giá trị cấu hình lưu dưới dạng JSON để linh hoạt giá trị.';
 
 CREATE TABLE feature_groups (
                                 id                     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -395,7 +400,7 @@ COMMENT ON COLUMN feature_list.description IS 'Mô tả chi tiết về chức n
 COMMENT ON COLUMN feature_list.is_plus IS 'Đánh dấu tính năng dành riêng cho tài khoản Plus (true: Có, false: Không).';
 COMMENT ON COLUMN feature_list.token_demand IS 'Số lượng token tiêu tốn cho mỗi lần sử dụng tính năng này.';
 COMMENT ON COLUMN feature_list.is_active IS 'Trạng thái kích hoạt của tính năng trên hệ thống.';
-COMMENT ON COLUMN feature_list.role IS 'Vai trò tối thiểu (ADMIN, USER, COLLABORATOR) để sử dụng tính năng.';
+COMMENT ON COLUMN feature_list.role IS 'Vai trò tối thiểu (ADMIN, USER) để sử dụng tính năng.';
 
 
 -- Bảng lưu trữ các chủ đề chung
@@ -419,7 +424,7 @@ CREATE TABLE IF NOT EXISTS grammars
     name          VARCHAR(255) NOT NULL,
     content       TEXT         NOT NULL,
     example       TEXT,
-    label content_label_t,
+    label         content_label_t,
     created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at    TIMESTAMP,
     is_deleted    BOOLEAN DEFAULT FALSE
@@ -501,9 +506,9 @@ COMMENT ON COLUMN vocabularies.is_deleted IS 'Trạng thái xóa.';
 CREATE TABLE IF NOT EXISTS tests
 (
     id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name          VARCHAR(255),
+    name          VARCHAR(255) NOT NULL,
     attempt_count INTEGER DEFAULT 0,
-    test_label    test_label_t
+    test_label    test_label_t NOT NULL
 );
 COMMENT ON TABLE tests IS 'Lưu trữ thông tin về các đề thi gốc (VSTEP, Flyer).';
 COMMENT ON COLUMN tests.id IS 'ID định danh duy nhất cho mỗi đề thi.';
@@ -515,6 +520,7 @@ COMMENT ON COLUMN tests.test_label IS 'Nhãn để phân loại loại bài thi 
 CREATE TABLE IF NOT EXISTS posts
 (
     id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    title         TEXT    NOT NULL UNIQUE,
     content       TEXT    NOT NULL,
     topic_id      INTEGER NOT NULL,
     author_id     INTEGER NOT NULL,
@@ -531,6 +537,7 @@ CREATE TABLE IF NOT EXISTS posts
 );
 COMMENT ON TABLE posts IS 'Lưu trữ các bài đăng trên diễn đàn hoặc blog.';
 COMMENT ON COLUMN posts.id IS 'ID định danh duy nhất cho mỗi bài đăng.';
+COMMENT ON COLUMN posts.content IS 'Tiêu đề của bài đăng.';
 COMMENT ON COLUMN posts.content IS 'Nội dung của bài đăng.';
 COMMENT ON COLUMN posts.topic_id IS 'Khóa ngoại tham chiếu đến chủ đề của bài đăng.';
 COMMENT ON COLUMN posts.author_id IS 'ID của người tạo bài đăng.';
@@ -763,8 +770,8 @@ CREATE TABLE IF NOT EXISTS grammar_exercises
     answer        TEXT NOT NULL,
     extension     TEXT,
     explanation   TEXT,
-    level         exercise_level_t,
-    question_type grammar_exercises_type_t,
+    level         exercise_level_t NOT NULL,
+    question_type grammar_exercises_type_t NOT NULL,
     topic_id      INTEGER,
     grammar_id    INTEGER,
     CONSTRAINT fk_grammar_exercises_topics FOREIGN KEY (topic_id) REFERENCES topics (id),
@@ -790,8 +797,8 @@ CREATE TABLE IF NOT EXISTS pronunciation_exercises
     ipa              TEXT NOT NULL,
     meaning          TEXT NOT NULL,
     topic_id         INTEGER,
-    level            exercise_level_t,
-    type             pronunciation_exercise_type_t,
+    level            exercise_level_t NOT NULL,
+    type             pronunciation_exercise_type_t NOT NULL,
     pronunciation_id INTEGER,
     CONSTRAINT fk_pronunciation_exercises_topics FOREIGN KEY (topic_id) REFERENCES topics (id),
     CONSTRAINT fk_pronunciation_exercises_pronunciations FOREIGN KEY (pronunciation_id) REFERENCES pronunciations (id)
@@ -816,9 +823,9 @@ CREATE TABLE IF NOT EXISTS listening_exercises
     transcript    TEXT NOT NULL,
     question      TEXT, -- NULL nếu là câu DICTATION
     answer        TEXT,
-    level         exercise_level_t,
+    level         exercise_level_t NOT NULL,
     topic_id      INTEGER,
-    question_type listening_exercises_type_t,
+    question_type listening_exercises_type_t NOT NULL,
     CONSTRAINT fk_listening_exercises_topics FOREIGN KEY (topic_id) REFERENCES topics (id)
 );
 COMMENT ON TABLE listening_exercises IS 'Lưu các bài tập nghe ngắn, độc lập.';
@@ -893,7 +900,7 @@ CREATE TABLE IF NOT EXISTS listening_exercise_histories
     id                    INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     learner_id            INTEGER NOT NULL,
     learned_at            TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    user_answer           VARCHAR(255),
+    user_answer           TEXT,
     listening_exercise_id INTEGER NOT NULL,
     CONSTRAINT fk_listening_ex_histories_users FOREIGN KEY (learner_id) REFERENCES users (id),
     CONSTRAINT fk_listening_ex_histories_exercise FOREIGN KEY (listening_exercise_id) REFERENCES listening_exercises (id)

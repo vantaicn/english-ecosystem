@@ -55,7 +55,6 @@ INSERT INTO feature_groups (group_code, name, description) VALUES
                                                                ('COMMUNITY', 'Diễn đàn & Tương tác', 'Hệ thống bài đăng, bình luận và bảng xếp hạng'),
                                                                ('SYSTEM_ACCOUNT', 'Tài khoản, Hệ thống & Tiền tệ', 'Quản lý tài khoản, thanh toán, cài đặt và thống kê'),
                                                                ('SMART_TOOLS', 'Tiện ích ứng dụng', 'Các công cụ hỗ trợ thông minh như RAG Chatbot, dịch ngữ cảnh'),
-                                                               ('CTV_PORTAL', 'Cổng Cộng tác viên (CTV)', 'Dành cho CTV quản lý và đóng góp nội dung học tập'),
                                                                ('ADMIN_PORTAL', 'Hệ thống Quản lý (ADMIN)', 'Quản trị nội dung, người dùng, giao dịch và thống kê hệ thống');
 
 INSERT INTO feature_list (code, group_code, name, description, role, is_plus) VALUES
@@ -135,10 +134,6 @@ INSERT INTO feature_list (code, group_code, name, description, role, is_plus) VA
 ('AI_CHATBOT_RAG', 'SMART_TOOLS', 'Chatbot AI (RAG)', 'Chat hỏi đáp dựa trên nội dung file vector hóa', 'USER', true),
 ('CONTEXT_TRANSLATION', 'SMART_TOOLS', 'Dịch từ vựng ngữ cảnh', 'Bôi đen từ để xem nghĩa và thêm nhanh vào sổ tay', 'USER', true),
 ('STRUCTURE_CHECKER', 'SMART_TOOLS', 'Kiểm tra cấu trúc câu', 'Bôi đen đoạn văn để xem cấu trúc và giải thích', 'USER', true),
-
--- II. NHÓM TÍNH NĂNG CỘNG TÁC VIÊN (COLLABORATOR)
-('CTV_ADD_CONTENT', 'CTV_PORTAL', 'Thêm nội dung học mới', 'Nhập liệu đề thi, từ vựng, ngữ pháp theo form', 'COLLABORATOR', false),
-('CTV_MANAGE_CONTENT', 'CTV_PORTAL', 'Quản lý nội dung cá nhân', 'Sửa hoặc xóa các nội dung chưa được duyệt', 'COLLABORATOR', false),
 
 -- III. NHÓM TÍNH NĂNG QUẢN LÝ (ADMIN)
 ('ADMIN_REVIEW_CTV', 'ADMIN_PORTAL', 'Duyệt nội dung CTV', 'Sử dụng AI review và đưa ra quyết định duyệt/từ chối', 'ADMIN', false),
@@ -236,5 +231,5 @@ FROM payment_transactions pt
 WHERE pt.status = 'SUCCESS'
   AND NOT EXISTS (SELECT 1 FROM token_transactions tt WHERE tt.payment_transaction_id = pt.id);
 INSERT INTO sync_logs (sync_key, last_sync_at)
-VALUES ('main_ingestion_chatbot', CURRENT_TIMESTAMP)
+VALUES ('main_ingestion_chatbot', '1900-01-01')
 ON CONFLICT DO NOTHING;

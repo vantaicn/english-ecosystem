@@ -35,10 +35,9 @@ public class User {
     @Column(unique = true, nullable = false)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(nullable = false)
     private String password;
     private String phone;
-    private String salt;
 
     @Column(name = "google_id", length = 255)
     private String ggId;
@@ -173,7 +172,6 @@ public class User {
             user.setEmail(email);
             user.setPassword(password);
             user.setPhone(phone);
-            user.setSalt(salt);
             user.setGgId(ggId);
             user.setFbId(fbId);
             user.setStreak(streak);
