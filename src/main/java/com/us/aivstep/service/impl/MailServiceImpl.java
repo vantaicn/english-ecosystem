@@ -25,7 +25,7 @@ public class MailServiceImpl implements MailService {
 
     @Override
     @Async
-    public void sendEmail(String to, String subject, String type, String body) {
+    public void sendEmail(String to, String type, String subject, String body) {
         MimeMessage mimeMessage = javaMailSender.createMimeMessage();
 
         try {
