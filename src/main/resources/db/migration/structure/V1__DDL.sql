@@ -14,7 +14,7 @@ $$;
 DO
 $$
     BEGIN
-        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'user_status_t') THEN CREATE TYPE user_status_t AS ENUM ('ACTIVE', 'DEACTIVE');
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'user_status_t') THEN CREATE TYPE user_status_t AS ENUM ('UNVERIFIED', 'ACTIVE', 'DEACTIVE');
         END IF;
     END
 $$;
@@ -207,6 +207,13 @@ $$
         END IF;
     END
 $$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'verification_url_status') THEN CREATE TYPE verification_url_status AS ENUM ('UNUSED', 'USED', 'EXPIRED');
+        END IF;
+    END
+$$;
 -- ================================================================================= --
 -- SECTION 2: CORE TABLES
 -- Các bảng cốt lõi của hệ thống, không có hoặc có rất ít phụ thuộc.
@@ -227,6 +234,7 @@ CREATE TABLE IF NOT EXISTS users
     streak         INTEGER   DEFAULT 0,
     longest_streak INTEGER   DEFAULT 0,
     token_amount   INTEGER   DEFAULT 0,
+    verification_code VARCHAR(50) UNIQUE,
     last_login_at  TIMESTAMP,
     role           user_role_t DEFAULT 'USER',
     status         user_status_t DEFAULT 'ACTIVE',
@@ -245,9 +253,10 @@ COMMENT ON COLUMN users.facebook_id IS 'ID Facebook duy nhất dùng cho đăng 
 COMMENT ON COLUMN users.streak IS 'Số ngày học liên tiếp hiện tại.';
 COMMENT ON COLUMN users.longest_streak IS 'Chuỗi ngày học liên tiếp dài nhất từng đạt được.';
 COMMENT ON COLUMN users.token_amount IS 'Số lượng token hiện tại mà người dùng sở hữu.';
+COMMENT ON COLUMN users.verification_code IS 'Code dùng để xác thực tài khoản.';
 COMMENT ON COLUMN users.last_login_at IS 'Thời điểm đăng nhập lần cuối.';
 COMMENT ON COLUMN users.role IS 'Vai trò của người dùng trong hệ thống (ADMIN, USER).';
-COMMENT ON COLUMN users.status IS 'Trạng thái tài khoản (ACTIVE, DEACTIVE).';
+COMMENT ON COLUMN users.status IS 'Trạng thái tài khoản (UNVERIFIED, ACTIVE, DEACTIVE).';
 COMMENT ON COLUMN users.created_at IS 'Thời điểm tài khoản được tạo.';
 COMMENT ON COLUMN users.updated_at IS 'Thời điểm thông tin tài khoản được cập nhật lần cuối.';
 

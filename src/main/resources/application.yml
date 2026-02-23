@@ -18,6 +18,17 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${USERNAME_MAIL_SERVER}
+    password: ${PASSWORD_MAIL_SERVER}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 server:
   port: ${SERVER_PORT}
@@ -86,3 +97,4 @@ payos:
 # Testing module
 testing:
     enabled: ${TESTING_ENABLED:false}
+
