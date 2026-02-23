@@ -14,4 +14,6 @@ public interface AuthService {
     TokenResponse refreshToken(String refreshToken);
 
     void verification(String code);
+
+    void forgotPassword(String email);
 }

@@ -209,4 +209,10 @@ public class AuthController {
             )
         );
     }
+
+    @PostMapping("/forgot-password/{email}")
+    public ResponseEntity<?> forgot(@PathVariable String email) {
+        authService.forgotPassword(email);
+        return ResponseEntity.ok().build();
+    }
 }

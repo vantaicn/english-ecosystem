@@ -19,11 +19,10 @@ public class Message {
     public static final String AVATAR_UPDATE_SUCCESS = "avatar.update.success";
     public static final String USER_STATUS_UPDATE_SUCCESS = "user.status.update.success";
     public static final String USER_DETAIL_SUCCESS = "user.detail.success";
-    public static final String USER_VERIFIED = "user.verified";
     public static final String USER_VERIFIED_SUCCESS = "user.verified.success";
     public static final String USER_UNVERIFIED_NOT_EXPIRED = "user.unverified.not.expired";
     public static final String USER_UNVERIFIED_EXPIRED = "user.unverified.expired";
-    public static final String VERIFICATION_CODE_NOT_FOUND = "user.unverified.expired";
+    public static final String VERIFICATION_CODE_NOT_FOUND = "user.verification.code.not.found";
 
     // VSTEP Test Messages
     public static final String TEST_NOT_FOUND = "test.not.found";
