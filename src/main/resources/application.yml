@@ -82,3 +82,7 @@ payos:
   checksum-key: ${PAYOS_CHECKSUM_KEY:}
   return-url: ${PAYOS_RETURN_URL:http://localhost:3000/payment/success}
   cancel-url: ${PAYOS_CANCEL_URL:http://localhost:3000/payment/cancel}
+
+# Testing module
+testing:
+    enabled: ${TESTING_ENABLED:false}
