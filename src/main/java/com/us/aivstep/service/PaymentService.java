@@ -178,7 +178,6 @@ public class PaymentService {
 
             TokenTransaction tt = TokenTransaction.builder()
                 .receiverId(userId)
-                .giverUser(null)
                 .amount(tokenAmount)
                 .transactionType(TokenTransactionType.RECHARGE)
                 .paymentTransactionId(pt.getId())
@@ -341,7 +340,6 @@ public class PaymentService {
 
         TokenTransaction tt = TokenTransaction.builder()
             .receiverId(userId)
-            .giverUser(null)
             .amount(tokenAmount)
             .transactionType(TokenTransactionType.RECHARGE)
             .paymentTransactionId(pt.getId())
