@@ -75,6 +75,7 @@ public class AuthServiceImpl implements AuthService {
 
 
         mailService.sendEmail(req.getEmail(),
+            "verification",
             "Xác minh email của bạn cho VSER",
             geneVerificationMailBody(req.getFullname(), VERIFICATION_URL + user.getVerificationCode(),
                 "",
@@ -157,6 +158,7 @@ public class AuthServiceImpl implements AuthService {
         userRepo.save(user);
 
         mailService.sendEmail(user.getEmail(),
+            "new password",
             "Mật khẩu mới cho tài khoản VSER",
             geneForgotPasswordMailBody(user.getEmail(), user.getEmail(),
                 "",
