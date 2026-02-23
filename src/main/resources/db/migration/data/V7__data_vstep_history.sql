@@ -217,7 +217,7 @@ $$
         -- ================================================================================= --
 
         -- -------------------------
-        -- Speaking Answers (part_history_id = v_section_history_id_1)
+        -- Speaking Answers (section_history_id = v_section_history_id_1)
         -- -------------------------
         v_speaking_answers_part1_json :=
                 'For indoor games, I regularly play chess. It''s very common in my hometown. For outdoor sports, I often play basketball with my friends on weekends. To keep fit, I exercise about three times a week. I prefer exercising alone because I can focus better. I think jogging is the best exercise because it is simple and good for the heart.';
@@ -225,7 +225,7 @@ $$
 - Đánh giá: Rất tốt (8.5/10).
 - Điểm mạnh: Luôn mở rộng câu trả lời, không chỉ trả lời "Yes/No". Cung cấp lý do (e.g., "because I can focus better") và ví dụ cụ thể, giúp câu trả lời tự nhiên và đầy đủ thông tin. Từ vựng/ngữ pháp chính xác.
 - Điểm yếu: (Không thể đánh giá dựa trên transcript). Cần được đánh giá thêm về Phát âm và Độ trôi chảy (fluency) khi nói trực tiếp.';
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_speaking_answers_part1_json, 8.5, v_speaking_review_part1, 'S', v_section_history_id_1);
 
         v_speaking_answers_part2_json :=
@@ -234,7 +234,7 @@ $$
 - Đánh giá: Tốt (8.5/10).
 - Điểm mạnh: Lập luận rất logic. Chọn 1 giải pháp rõ ràng và đưa ra 2 lý do thuyết phục (native speakers -> improve pronunciation; modern methods -> engaging) để hỗ trợ. Cấu trúc câu trả lời mạch lạc.
 - Điểm yếu: (Không thể đánh giá dựa trên transcript). Cần được đánh giá thêm về Phát âm và Độ trôi chảy.';
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_speaking_answers_part2_json, 8.5, v_speaking_review_part2, 'S', v_section_history_id_1);
 
         v_speaking_answers_part3_json :=
@@ -246,17 +246,17 @@ $$
   2. Từ vựng: Sử dụng từ vựng C1 rất ấn tượng và chính xác (critical thinking, perseverance, pursue my goals, shaped my career path).
   3. Ngữ pháp: Dùng cấu trúc phức (not only... but also) hiệu quả.
 - Điểm yếu: (Không thể đánh giá dựa trên transcript). Cần được đánh giá thêm về Phát âm và Độ trôi chảy.';
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_speaking_answers_part3_json, 9.5, v_speaking_review_part3, 'S', v_section_history_id_1);
 
         -- -------------------------
-        -- Listening Answers (part_history_id = v_section_history_id_2)
+        -- Listening Answers (section_history_id = v_section_history_id_2)
         -- -------------------------
         v_listening_part1_json := '{"1": "B", "2": "C", "3": "C", "4": "C", "5": "A", "6": "B", "7": "C", "8": "A"}';
         v_listening_review_p1 := 'Part 1: Đúng 7/8 câu.
 - Điểm mạnh: Nghe hiểu rất tốt thông tin chi tiết, cụ thể (như thời gian, đồ vật, địa điểm) trong các đoạn hội thoại ngắn.
 - Điểm yếu: Sai câu 5 (Đáp án đúng: C / Bạn chọn: A). Có thể do nhầm lẫn giữa các mốc thời gian được nhắc đến trong bài.';
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_listening_part1_json, 8.75, v_listening_review_p1, 'L', v_section_history_id_2);
 
         v_listening_part2_json :=
@@ -264,7 +264,7 @@ $$
         v_listening_review_p2 := 'Part 2: Đúng 10/12 câu.
 - Điểm mạnh: Khả năng theo dõi và nắm bắt ý chính của các đoạn hội thoại dài tốt.
 - Điểm yếu: Sai 2 câu (Q10, Q18). Các lỗi sai này liên quan đến việc suy luận thái độ, cảm xúc của người nói (Q10) và nghe hiểu lý do chi tiết (Q18). Cần cẩn thận hơn với các câu hỏi "why" và "how does... feel".';
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_listening_part2_json, 8.33, v_listening_review_p2, 'L', v_section_history_id_2);
 
         v_listening_part3_json :=
@@ -272,18 +272,18 @@ $$
         v_listening_review_p3 := 'Part 3: Đúng 13/15 câu.
 - Điểm mạnh: Kỹ năng nghe hiểu các bài giảng, bài nói (monologue) tốt. Có thể nắm bắt ý chính và các chi tiết học thuật.
 - Điểm yếu: Sai 2 câu (Q25, Q30). Lỗi sai liên quan đến việc nghe hiểu lý do (Q25) và xác định thông tin cụ thể (Q30) khi thông tin bị nhiễu hoặc được diễn giải (paraphrase).';
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_listening_part3_json, 8.67, v_listening_review_p3, 'L', v_section_history_id_2);
 
         -- -------------------------
-        -- Reading Answers (part_history_id = v_section_history_id_3)
+        -- Reading Answers (section_history_id = v_section_history_id_3)
         -- -------------------------
         v_reading_passage1_json :=
                 '{"1": "B", "2": "A", "3": "B", "4": "B", "5": "C", "6": "B", "7": "C", "8": "D", "9": "C", "10": "A"}';
         v_reading_review_p1 := 'Passage 1: Đúng 8/10 câu.
 - Điểm mạnh: Khả năng đọc hiểu tốt, nắm bắt ý chính (main idea) và thông tin chi tiết (scanning for details) hiệu quả.
 - Điểm yếu: Sai 2 câu (Q5, Q10). Lỗi sai liên quan đến việc tìm thông tin chi tiết (Q5 - "one-fourth") và câu hỏi suy luận (inference) về thái độ/hàm ý của tác giả (Q10).';
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_reading_passage1_json, 8.0, v_reading_review_p1, 'R', v_section_history_id_3);
 
         v_reading_passage2_json :=
@@ -291,7 +291,7 @@ $$
         v_reading_review_p2 := 'Passage 2: Đúng 9/10 câu.
 - Điểm mạnh: Đọc hiểu chi tiết và cấu trúc bài tốt, trả lời đúng các câu hỏi về mục đích, tham chiếu (referencing).
 - Điểm yếu: Sai câu 19 (Đáp án đúng: A / Bạn chọn: B). Đây là câu hỏi từ vựng (sequestering). Cần trau dồi thêm từ vựng học thuật trong ngữ cảnh.';
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_reading_passage2_json, 9.0, v_reading_review_p2, 'R', v_section_history_id_3);
 
         v_reading_passage3_json :=
@@ -299,7 +299,7 @@ $$
         v_reading_review_p3 := 'Passage 3: Đúng 9/10 câu.
 - Điểm mạnh: Hiểu rõ bài đọc về chủ đề trừu tượng (nghệ thuật), trả lời tốt các câu hỏi suy luận (Q28, Q30).
 - Điểm yếu: Sai câu 27 (Đáp án đúng: B / Bạn chọn: A). Đây là câu hỏi diễn giải lại thông tin (paraphrasing). Cần đọc kỹ và so sánh các lựa chọn cẩn thận hơn.';
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_reading_passage3_json, 9.0, v_reading_review_p3, 'R', v_section_history_id_3);
 
         v_reading_passage4_json :=
@@ -307,11 +307,11 @@ $$
         v_reading_review_p4 := 'Passage 4: Đúng 9/10 câu.
 - Điểm mạnh: Theo dõi lập luận của tác giả trong bài viết khoa học tốt, trả lời đúng các câu hỏi về nguyên nhân - kết quả.
 - Điểm yếu: Sai câu 38 (Đáp án đúng: C / Bạn chọn: A). Đây là câu hỏi loại trừ (EXCEPT). Có thể đã đọc lướt hoặc hiểu nhầm ý của lựa chọn A.';
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_reading_passage4_json, 9.0, v_reading_review_p4, 'R', v_section_history_id_3);
 
         -- -------------------------
-        -- Writing Answers (part_history_id = v_section_history_id_4)
+        -- Writing Answers (section_history_id = v_section_history_id_4)
         -- -------------------------
         v_writing_answers_part1_json :=
                 'Dear Susan,\n\nI am writing to you to say sorry because I cannot make our meeting next Sunday. I have an unexpected business trip that I cannot postpone. I feel very bad about this.\n\nHow about we meet on the Sunday after that? I will be back by then. We could go to the new coffee shop near your place. Please let me know if that works for you.\n\nLooking forward to seeing you soon.\n\nBest,\nUser';
@@ -321,7 +321,7 @@ $$
   2. Organization: Bố cục email rõ ràng, văn phong thân mật, phù hợp, rất mạch lạc.
   3. Vocabulary & Grammar: Sử dụng từ vựng chính xác, tự nhiên (e.g., "cannot make our meeting", "unexpected business trip", "if that works for you"). Ngữ pháp chắc chắn, không có lỗi.
 - Điểm yếu: Không có điểm yếu rõ ràng. Bài viết rất tốt.';
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_writing_answers_part1_json, 9.5, v_writing_review_task1, 'W', v_section_history_id_4);
 
         v_writing_answers_part2_json :=
@@ -332,7 +332,7 @@ $$
   2. Task Fulfillment: Phân tích sâu sắc và cân bằng cả hai mặt ưu/nhược điểm.
   3. Vocabulary: Từ vựng học thuật phong phú và dùng chính xác (significant opportunities, considerable challenges, city dwellers, major drawback, traffic congestion).
 - Điểm yếu: Không có điểm yếu rõ ràng. Bài viết thể hiện trình độ B2-C1.';
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_writing_answers_part2_json, 9.0, v_writing_review_task2, 'W', v_section_history_id_4);
 
 
@@ -408,56 +408,56 @@ $$
         -- ================================================================================= --
 
         -- Speaking (Test 2, ID 5)
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('I play chess. I play basketball. I exercise two times. Alone. Jogging.', 7.0,
                 'Part 1: Tốt (7.0). Trả lời đúng câu hỏi nhưng hơi ngắn, cần mở rộng thêm.',
                 'S', v_section_history_id_5);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('I think foreign center is good. Because native speakers.', 7.5,
                 'Part 2: Khá (7.5). Có lập luận, nhưng cần thêm lý do hỗ trợ.', 'S',
                 v_section_history_id_5);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('My mother. She is a good person. She taught me many things. I love her.', 8.0,
                 'Part 3: Khá (8.0). Cảm xúc tốt, nhưng từ vựng còn đơn giản, chưa phát triển sâu.', 'S',
                 v_section_history_id_5);
 
         -- Listening (Test 2, ID 6)
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('{"1": "A", "2": "C", "3": "A", "4": "C", "5": "A", "6": "B", "7": "C", "8": "A"}', 6.25,
                 'Part 1: Đúng 5/8 câu. Sai Q1, Q3. Cần cẩn thận hơn với thông tin chi tiết.', 'L',
                 v_section_history_id_6);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('{"9": "A", "10": "A", "11": "C", "12": "B", "13": "A", "14": "B", "15": "C", "16": "D", "17": "A", "18": "A", "19": "A", "20": "D"}',
                 5.0, 'Part 2: Yếu (5.0). Đúng 6/12 câu. Sai nhiều câu suy luận (Q10, Q12, Q18, Q19).', 'L',
                 v_section_history_id_6);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('{"21": "B", "22": "A", "23": "C", "24": "A", "25": "A", "26": "C", "27": "C", "28": "B", "29": "A", "30": "C", "31": "B", "32": "D", "33": "A", "34": "D", "35": "A"}',
                 6.67, 'Part 3: Trung bình (6.67). Đúng 10/15 câu. Mất dấu bài giảng ở đoạn cuối.', 'L',
                 v_section_history_id_6);
 
         -- Reading (Test 2, ID 7)
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('{"1": "B", "2": "A", "3": "A", "4": "B", "5": "C", "6": "A", "7": "C", "8": "D", "9": "C", "10": "A"}',
                 6.0, 'Passage 1: Đúng 6/10 câu. Sai Q3, Q6 (chi tiết) và Q10 (suy luận).', 'R',
                 v_section_history_id_7);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('{"11": "A", "12": "D", "13": "A", "14": "B", "15": "C", "16": "A", "17": "D", "18": "C", "19": "A", "20": "D"}',
                 10.0, 'Passage 2: Đúng 10/10 câu. Xuất sắc. Nắm rõ ý bài đọc.', 'R', v_section_history_id_7);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('{"21": "A", "22": "C", "23": "D", "24": "B", "25": "C", "26": "D", "27": "B", "28": "A", "29": "C", "30": "D"}',
                 10.0, 'Passage 3: Đúng 10/10 câu. Rất tốt.', 'R', v_section_history_id_7);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('{"31": "A", "32": "B", "33": "A", "34": "B", "35": "C", "36": "A", "37": "D", "38": "C", "39": "D", "40": "B"}',
                 7.0, 'Passage 4: Đúng 7/10 câu. Sai Q35, Q36 (từ vựng) và Q38 (loại trừ).', 'R',
                 v_section_history_id_7);
 
         -- Writing (Test 2, ID 8)
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('Dear Susan, Sorry. I cannot meet you next Sunday. I am busy. How about Monday? Let me know. User',
                 8.0,
                 'Task 1 (Email): Tốt (8.0). Đủ 3 ý chính. Tuy nhiên, văn phong hơi cộc lốc, câu ngắn.',
                 'W', v_section_history_id_8);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('Living in big city is good and bad. Good is many jobs. Bad is traffic jam. I like city.', 7.0,
                 'Task 2 (Essay): Trung bình (7.0). Có nêu được ưu/nhược điểm nhưng lập luận còn yếu, chưa phát triển. Từ vựng B1/B2.',
                 'W', v_section_history_id_8);
@@ -536,48 +536,48 @@ $$
         -- (Tái sử dụng một số JSON, chỉ thay đổi review và ID)
 
         -- Speaking (Test 3, ID 9)
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_speaking_answers_part1_json, 7.5, 'Part 1: Tốt (7.5). Mở rộng ý tốt hơn lần trước.', 'S',
                 v_section_history_id_9);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_speaking_answers_part2_json, 7.0, 'Part 2: Khá (7.0). Lập luận được, nhưng thiếu 1 lý do.', 'S',
                 v_section_history_id_9);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_speaking_answers_part3_json, 8.0, 'Part 3: Tốt (8.0). Phát triển ý tốt, dùng từ vựng B2.', 'S',
                 v_section_history_id_9);
 
         -- Listening (Test 3, ID 10)
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('{"1": "B", "2": "C", "3": "C", "4": "C", "5": "C", "6": "B", "7": "C", "8": "A"}', 10.0,
                 'Part 1: Đúng 8/8 câu. Rất tốt.', 'L', v_section_history_id_10);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('{"9": "A", "10": "A", "11": "C", "12": "D", "13": "A", "14": "B", "15": "A", "16": "D", "17": "A", "18": "D", "19": "A", "20": "D"}',
                 6.67, 'Part 2: Trung bình (6.67). Đúng 8/12 câu. Vẫn sai 4 câu (Q10, Q15, Q19).', 'L',
                 v_section_history_id_10);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('{"21": "B", "22": "C", "23": "C", "24": "A", "25": "B", "26": "D", "27": "C", "28": "B", "29": "A", "30": "D", "31": "B", "32": "D", "33": "D", "34": "D", "35": "C"}',
                 8.67, 'Part 3: Tốt (8.67). Đúng 13/15 câu. Sai Q30.', 'L', v_section_history_id_10);
 
         -- Reading (Test 3, ID 11)
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_reading_passage1_json, 8.0, 'Passage 1: Đúng 8/10 câu. Sai Q5, Q10 (giống lần 1).', 'R',
                 v_section_history_id_11);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('{"11": "A", "12": "D", "13": "A", "14": "B", "15": "C", "16": "A", "17": "D", "18": "C", "19": "A", "20": "D"}',
                 10.0, 'Passage 2: Đúng 10/10 câu. Rất tốt.', 'R', v_section_history_id_11);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_reading_passage3_json, 8.0, 'Passage 3: Đúng 8/10 câu. Sai Q27 (giống lần 1) và Q22.', 'R',
                 v_section_history_id_11);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_reading_passage4_json, 8.0, 'Passage 4: Đúng 8/10 câu. Sai Q38 (giống lần 1) và Q31.', 'R',
                 v_section_history_id_11);
 
         -- Writing (Test 3, ID 12)
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_writing_answers_part1_json, 8.0,
                 'Task 1 (Email): Tốt (8.0). Nội dung giống lần 1 nhưng có 1 lỗi ngữ pháp nhỏ.', 'W',
                 v_section_history_id_12);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_writing_answers_part2_json, 8.0,
                 'Task 2 (Essay): Tốt (8.0). Bố cục 4 đoạn, dùng từ nối tốt. Lập luận ổn.', 'W',
                 v_section_history_id_12);
@@ -616,27 +616,27 @@ $$
         -- ================================================================================= --
 
         -- Answers for Individual Reading (ID 13)
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_reading_passage1_json, 8.0, 'Passage 1 (Luyện riêng): Đúng 8/10 câu.', 'R',
                 v_section_history_id_13);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_reading_passage2_json, 9.0, 'Passage 2 (Luyện riêng): Đúng 9/10 câu. Sai Q19 (từ vựng).', 'R',
                 v_section_history_id_13);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_reading_passage3_json, 7.0, 'Passage 3 (Luyện riêng): Đúng 7/10 câu. Sai Q22, Q27, Q29.', 'R',
                 v_section_history_id_13);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_reading_passage4_json, 8.0, 'Passage 4 (Luyện riêng): Đúng 8/10 câu. Sai Q38, Q36.', 'R',
                 v_section_history_id_13);
 
         -- Answers for Individual Speaking (ID 14)
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_speaking_answers_part1_json, 8.0, 'Part 1 (Luyện riêng): Tốt (8.0). Mở rộng ý tốt.', 'S',
                 v_section_history_id_14);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES (v_speaking_answers_part2_json, 7.5, 'Part 2 (Luyện riêng): Khá (7.5). Lập luận ổn.', 'S',
                 v_section_history_id_14);
-        INSERT INTO user_vstep_part_answers (answer, score, review, type, part_history_id)
+        INSERT INTO user_vstep_part_answers (answer, score, review, type, section_history_id)
         VALUES ('My teacher. She is very kind. She helped me learn Math. I like her very much.', 7.0,
                 'Part 3 (Luyện riêng): Trung bình (7.0). Ý đơn giản, từ vựng B1/B2.', 'S',
                 v_section_history_id_14);
