@@ -243,6 +243,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         if (skill == EVstepSkill.L) {
             // Process ALL Listening parts
             List<VstepListeningPart> allParts = section.getListeningParts();
+            allParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
             for (int i = 0; i < allParts.size(); i++) {
                 VstepListeningPart part = allParts.get(i);
                 int partNumber = i + 1;
@@ -273,6 +274,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         } else if (skill == EVstepSkill.R) {
             // Process ALL Reading parts
             List<VstepReadingPart> allParts = section.getReadingParts();
+            allParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
             for (int i = 0; i < allParts.size(); i++) {
                 VstepReadingPart part = allParts.get(i);
                 int partNumber = i + 1;
@@ -496,10 +498,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                     );
                     
                     // Build audio access URL
-                    audioAccessUrl = String.format("/api/audio/speaking/%d/%d/%s", 
-                        userId, 
-                        history.getId(), 
-                        audioFilePath.substring(audioFilePath.lastIndexOf("/") + 1));
+                    audioAccessUrl = "uploads/" + audioFilePath;
                     
                     log.info("Stored audio file: {} with access URL: {}", audioFilePath, audioAccessUrl);
                 } catch (IOException e) {
@@ -1004,6 +1003,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         switch (skill) {
             case L -> {
                 List<VstepListeningPart> allParts = section.getListeningParts();
+                allParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (int i = 0; i < allParts.size(); i++) {
                     VstepListeningPart part = allParts.get(i);
                     UserVstepPartAnswer userAnswer = userAnswersByPartId.get(part.getId());
@@ -1016,6 +1016,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             }
             case R -> {
                 List<VstepReadingPart> allParts = section.getReadingParts();
+                allParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (int i = 0; i < allParts.size(); i++) {
                     VstepReadingPart part = allParts.get(i);
                     UserVstepPartAnswer userAnswer = userAnswersByPartId.get(part.getId());
@@ -1028,6 +1029,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             }
             case W -> {
                 List<VstepWritingPart> allParts = section.getWritingParts();
+                allParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (int i = 0; i < allParts.size(); i++) {
                     VstepWritingPart part = allParts.get(i);
                     UserVstepPartAnswer userAnswer = userAnswersByPartId.get(part.getId());
@@ -1040,6 +1042,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             }
             case S -> {
                 List<VstepSpeakingPart> allParts = section.getSpeakingParts();
+                allParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (int i = 0; i < allParts.size(); i++) {
                     VstepSpeakingPart part = allParts.get(i);
                     UserVstepPartAnswer userAnswer = userAnswersByPartId.get(part.getId());
@@ -1134,6 +1137,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         switch (skill) {
             case L -> {
                 List<VstepListeningPart> parts = section.getListeningParts();
+                parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (int i = 0; i < parts.size(); i++) {
                     int partNum = i + 1;
                     if (shouldIncludePart(partNum, partNumbers)) {
@@ -1143,6 +1147,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             }
             case R -> {
                 List<VstepReadingPart> parts = section.getReadingParts();
+                parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (int i = 0; i < parts.size(); i++) {
                     int partNum = i + 1;
                     if (shouldIncludePart(partNum, partNumbers)) {
@@ -1152,6 +1157,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             }
             case W -> {
                 List<VstepWritingPart> parts = section.getWritingParts();
+                parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (int i = 0; i < parts.size(); i++) {
                     int partNum = i + 1;
                     if (shouldIncludePart(partNum, partNumbers)) {
@@ -1161,6 +1167,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             }
             case S -> {
                 List<VstepSpeakingPart> parts = section.getSpeakingParts();
+                parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (int i = 0; i < parts.size(); i++) {
                     int partNum = i + 1;
                     if (shouldIncludePart(partNum, partNumbers)) {

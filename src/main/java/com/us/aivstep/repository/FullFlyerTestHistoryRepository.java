@@ -22,4 +22,10 @@ public interface FullFlyerTestHistoryRepository extends JpaRepository<FullFlyerT
      */
     Page<FullFlyerTestHistory> findByUserIdAndTestIdOrderByStartTimeDesc(
             Long userId, Long testId, Pageable pageable);
+
+    /**
+     * Find full test histories by user ID, test ID, and status.
+     */
+    java.util.List<FullFlyerTestHistory> findByUserIdAndTestIdAndStatus(
+            Long userId, Long testId, com.us.aivstep.enums.vstep.ETestStatus status);
 }

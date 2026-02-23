@@ -298,6 +298,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         if (skill == EFlyerSkill.L) {
             // Process ALL Listening parts
             List<FlyerListeningPart> allParts = listeningPartRepository.findBySectionId(section.getId());
+            allParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
             for (FlyerListeningPart part : allParts) {
                 SubmitFlyerSectionPracticeRequest.PartAnswerRequest submission = 
                     submissionMap.get(part.getId());
@@ -322,6 +323,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         } else if (skill == EFlyerSkill.RW) {
             // Process ALL Reading & Writing parts
             List<FlyerReadingWritingPart> allParts = readingWritingPartRepository.findBySectionId(section.getId());
+            allParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
             for (FlyerReadingWritingPart part : allParts) {
                 SubmitFlyerSectionPracticeRequest.PartAnswerRequest submission = 
                     submissionMap.get(part.getId());
@@ -346,6 +348,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         } else {
             // Speaking - process only submitted parts (no auto-scoring)
             List<FlyerSpeakingPart> allParts = speakingPartRepository.findBySectionId(section.getId());
+            allParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
             log.info("Speaking submit - DB parts count={}, partIds={}", allParts.size(), 
                 allParts.stream().map(p -> p.getId() + "(#" + p.getPartNumber() + ")").collect(Collectors.toList()));
             log.info("Speaking submit - Submitted partIds={}", submissionMap.keySet());
@@ -750,6 +753,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         switch (skill) {
             case L -> {
                 List<FlyerListeningPart> allParts = listeningPartRepository.findBySectionId(section.getId());
+                allParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (FlyerListeningPart part : allParts) {
                     UserFlyerPartAnswer userAnswer = userAnswersByPartId.get(part.getId());
                     FlyerSectionPracticeResultResponse.PartResultDetail detail = 
@@ -761,6 +765,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             }
             case RW -> {
                 List<FlyerReadingWritingPart> allParts = readingWritingPartRepository.findBySectionId(section.getId());
+                allParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (FlyerReadingWritingPart part : allParts) {
                     UserFlyerPartAnswer userAnswer = userAnswersByPartId.get(part.getId());
                     FlyerSectionPracticeResultResponse.PartResultDetail detail = 
@@ -772,6 +777,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             }
             case S -> {
                 List<FlyerSpeakingPart> allParts = speakingPartRepository.findBySectionId(section.getId());
+                allParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (FlyerSpeakingPart part : allParts) {
                     UserFlyerPartAnswer userAnswer = userAnswersByPartId.get(part.getId());
                     FlyerSectionPracticeResultResponse.PartResultDetail detail = 
@@ -860,6 +866,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         switch (skill) {
             case L -> {
                 List<FlyerListeningPart> parts = listeningPartRepository.findBySectionId(section.getId());
+                parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (FlyerListeningPart part : parts) {
                     if (shouldIncludePart(part.getPartNumber(), partNumbers)) {
                         summaries.add(buildListeningPartSummary(part));
@@ -869,6 +876,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             case RW -> {
                 List<FlyerReadingWritingPart> parts = 
                     readingWritingPartRepository.findBySectionId(section.getId());
+                parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (FlyerReadingWritingPart part : parts) {
                     if (shouldIncludePart(part.getPartNumber(), partNumbers)) {
                         summaries.add(buildReadingWritingPartSummary(part));
@@ -877,6 +885,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             }
             case S -> {
                 List<FlyerSpeakingPart> parts = speakingPartRepository.findBySectionId(section.getId());
+                parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
                 for (FlyerSpeakingPart part : parts) {
                     if (shouldIncludePart(part.getPartNumber(), partNumbers)) {
                         summaries.add(buildSpeakingPartSummary(part));
@@ -1994,7 +2003,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             int scoredCount = 0;
             
             // Each section score is now the shield value (1-5)
-            // Full test score = average shields across sections
+            // Full test score = sum of shields across sections (max 15)
             for (FlyerSectionHistory sh : sectionHistories) {
                 if (sh.getScore() != null) {
                     totalScore = totalScore.add(sh.getScore());
@@ -2002,16 +2011,15 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                 }
             }
             
-            BigDecimal avgScore = scoredCount > 0 
-                ? totalScore.divide(BigDecimal.valueOf(scoredCount), 2, RoundingMode.HALF_UP) 
-                : null;
+            // Use total score instead of average for Flyers
+            BigDecimal finalScore = scoredCount > 0 ? totalScore : null;
             
             fullTest.setStatus(ETestStatus.COMPLETED);
             fullTest.setEndTime(LocalDateTime.now());
-            fullTest.setScore(avgScore);
+            fullTest.setScore(finalScore);
             fullTestHistoryRepository.save(fullTest);
             
-            log.info("Auto-completed full Flyer test: id={}, score={}", fullTest.getId(), avgScore);
+            log.info("Auto-completed full Flyer test: id={}, score={}", fullTest.getId(), finalScore);
             return true;
         }
         

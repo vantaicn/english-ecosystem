@@ -11,6 +11,10 @@ import com.us.aivstep.dto.flyer.FlyerTestListResponse;
 import com.us.aivstep.dto.flyer.FlyerTestOverviewResponse;
 import com.us.aivstep.dto.flyer.UpdateFlyerTestRequest;
 import com.us.aivstep.entity.FlyerSection;
+import com.us.aivstep.entity.FullFlyerTestHistory;
+import com.us.aivstep.dto.flyer.FlyerTestHistorySummary;
+import com.us.aivstep.dto.flyer.FlyerSectionScoreSummary;
+import com.us.aivstep.enums.vstep.ETestStatus;
 import com.us.aivstep.entity.Test;
 import com.us.aivstep.enums.vstep.ETestLabel;
 import com.us.aivstep.repository.FlyerListeningPartRepository;
@@ -19,6 +23,8 @@ import com.us.aivstep.repository.FlyerReadingWritingPartRepository;
 import com.us.aivstep.repository.FlyerSectionRepository;
 import com.us.aivstep.repository.FlyerSpeakingPartRepository;
 import com.us.aivstep.repository.TestRepository;
+import com.us.aivstep.repository.FullFlyerTestHistoryRepository;
+import com.us.aivstep.repository.FlyerSectionHistoryRepository;
 import com.us.aivstep.service.FlyerTestService;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +49,8 @@ public class FlyerTestServiceImpl implements FlyerTestService {
     private final FlyerReadingWritingPartRepository readingWritingPartRepository;
     private final FlyerSpeakingPartRepository speakingPartRepository;
     private final FlyerQuestionRepository questionRepository;
+    private final FullFlyerTestHistoryRepository fullFlyerTestHistoryRepository;
+    private final FlyerSectionHistoryRepository flyerSectionHistoryRepository;
 
     @Autowired
     public FlyerTestServiceImpl(TestRepository testRepository,
@@ -50,13 +58,17 @@ public class FlyerTestServiceImpl implements FlyerTestService {
                                 FlyerListeningPartRepository listeningPartRepository,
                                 FlyerReadingWritingPartRepository readingWritingPartRepository,
                                 FlyerSpeakingPartRepository speakingPartRepository,
-                                FlyerQuestionRepository questionRepository) {
+                                FlyerQuestionRepository questionRepository,
+                                FullFlyerTestHistoryRepository fullFlyerTestHistoryRepository,
+                                FlyerSectionHistoryRepository flyerSectionHistoryRepository) {
         this.testRepository = testRepository;
         this.flyerSectionRepository = flyerSectionRepository;
         this.listeningPartRepository = listeningPartRepository;
         this.readingWritingPartRepository = readingWritingPartRepository;
         this.speakingPartRepository = speakingPartRepository;
         this.questionRepository = questionRepository;
+        this.fullFlyerTestHistoryRepository = fullFlyerTestHistoryRepository;
+        this.flyerSectionHistoryRepository = flyerSectionHistoryRepository;
     }
 
     /**
@@ -165,12 +177,43 @@ public class FlyerTestServiceImpl implements FlyerTestService {
             })
             .collect(Collectors.toList());
 
+        // Fetch user's COMPLETED test histories for this test
+        List<FullFlyerTestHistory> histories = fullFlyerTestHistoryRepository.findByUserIdAndTestIdAndStatus(
+            userId, testId, ETestStatus.COMPLETED);
+        List<FlyerTestHistorySummary> historySummaries = histories.stream()
+            .map(history -> {
+                // Get section histories for this full test history
+                List<com.us.aivstep.entity.FlyerSectionHistory> sectionHistories = 
+                    flyerSectionHistoryRepository.findByFullTestHistoryId(history.getId());
+                
+                // Map section histories to SectionScoreSummary
+                List<FlyerSectionScoreSummary> sectionScores = sectionHistories.stream()
+                    .map(sectionHistory -> FlyerSectionScoreSummary.builder()
+                        .sectionId(sectionHistory.getSection().getId())
+                        .sectionName(sectionHistory.getSection().getName())
+                        .skill(sectionHistory.getSection().getSkill())
+                        .score(sectionHistory.getScore())
+                        .build())
+                    .collect(Collectors.toList());
+                
+                return FlyerTestHistorySummary.builder()
+                    .id(history.getId())
+                    .startTime(history.getStartTime())
+                    .endTime(history.getEndTime())
+                    .score(history.getScore())
+                    .status(history.getStatus())
+                    .sectionScores(sectionScores)
+                    .build();
+            })
+            .collect(Collectors.toList());
+
         return FlyerTestDetailResponse.builder()
             .id(test.getId())
             .name(test.getName())
             .testLabel(test.getTestLabel())
             .attemptCount(test.getAttemptCount())
             .sections(sectionSummaries)
+            .userHistories(historySummaries)
             .build();
     }
 
