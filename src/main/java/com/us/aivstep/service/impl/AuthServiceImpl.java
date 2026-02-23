@@ -171,199 +171,215 @@ public class AuthServiceImpl implements AuthService {
     private String geneVerificationMailBody(String fullname, String verifyUrl, String helpUrl, String privacyUrl, Date expireTime) {
         return """
             <!DOCTYPE html>
-            <html lang="vi">
+                   <html lang="vi">
             
-            <head>
-                <meta charset="UTF-8" />
-                <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-                <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-                <title>Xác minh email – VSER</title>
-                <style>
-                    * {
-                        margin: 0;
-                        padding: 0;
-                        box-sizing: border-box;
-                    }
+                   <head>
+                       <meta charset="UTF-8" />
+                       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                       <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+                       <title>Xác minh email – VSER</title>
+                       <style>
+                           @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
             
-                    body {
-                        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
-                        background: #e8f4fd;
-                        -webkit-text-size-adjust: 100%;
-                    }
+                           body,
+                           table,
+                           td,
+                           p,
+                           a,
+                           span {
+                               font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+                               -webkit-text-size-adjust: 100%;
+                               -ms-text-size-adjust: 100%;
+                           }
             
-                    table {
-                        border-collapse: collapse;
-                    }
+                           body {
+                               margin: 0;
+                               padding: 0;
+                               background: #e8f4fd;
+                           }
             
-                    img {
-                        border: 0;
-                        display: block;
-                    }
+                           table {
+                               border-collapse: collapse;
+                               mso-table-lspace: 0pt;
+                               mso-table-rspace: 0pt;
+                           }
             
-                    a {
-                        text-decoration: none;
-                    }
+                           img {
+                               border: 0;
+                               display: block;
+                               outline: none;
+                               -ms-interpolation-mode: bicubic;
+                           }
             
-                    @media only screen and (max-width:580px) {
-                        .wrap {
-                            padding: 24px 12px !important;
-                        }
+                           a {
+                               text-decoration: none;
+                           }
             
-                        .card {
-                            padding: 32px 24px 36px !important;
-                        }
+                           @media only screen and (max-width:580px) {
+                               .wrap {
+                                   padding: 24px 12px !important;
+                               }
             
-                        .logo {
-                            width: 52px !important;
-                            height: 52px !important;
-                        }
+                               .card {
+                                   padding: 32px 24px 36px !important;
+                               }
             
-                        .cta-td {
-                            padding: 14px 36px !important;
-                            font-size: 15px !important;
-                        }
-                    }
-                </style>
-            </head>
+                               .logo {
+                                   width: 52px !important;
+                                   height: 52px !important;
+                               }
             
-            <body style="margin:0;padding:0;background:#e8f4fd;">
+                               .cta-td {
+                                   padding: 14px 36px !important;
+                                   font-size: 15px !important;
+                               }
+                           }
+                       </style>
+                   </head>
             
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e8f4fd;">
-                    <tr>
-                        <td class="wrap" align="center" style="padding:48px 16px;">
+                   <body
+                       style="margin:0;padding:0;background:#e8f4fd;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
             
-                            <table role="presentation" width="560" cellpadding="0" cellspacing="0"
-                                style="max-width:560px;width:100%;">
+                       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e8f4fd;">
+                           <tr>
+                               <td class="wrap" align="center" style="padding:48px 16px;">
             
-                                <tr>
-                                    <td style="border-radius:16px 16px 0 0;overflow:hidden;
-                             background:linear-gradient(135deg,#1e40af 0%,#3b82f6 40%,#06b6d4 75%,#a855f7 100%);">
+                                   <table role="presentation" width="560" cellpadding="0" cellspacing="0"
+                                       style="max-width:560px;width:100%;">
             
-                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                                            <tr>
-                                                <td align="center" style="padding:40px 40px 44px;">
-                                                    <div style="display:inline-block;background:rgba(255,255,255,0.95);
-                                      border-radius:50%;padding:14px;
-                                      box-shadow:0 8px 32px rgba(0,0,0,0.20),0 0 0 4px rgba(255,255,255,0.3);
-                                      margin-bottom:20px;">
-                                                        <img src="https://res.cloudinary.com/dszu0fyxg/image/upload/v1771836689/logo_rarzsz.png"
-                                                            alt="VSER" width="72" height="72"
-                                                            style="width:72px;height:72px;display:block;" />
-                                                    </div>
-                                                    <p style="color:#fff;font-size:11px;font-weight:500;
-                                     letter-spacing:4px;text-transform:uppercase;
-                                     margin:0 0 6px;opacity:0.75;">Xác minh tài khoản</p>
-                                                    <p style="color:#fff;font-size:28px;font-weight:800;
-                                     letter-spacing:0.5px;margin:0;line-height:1.2;">
-                                                        Xác nhận email của bạn
-                                                    </p>
-                                                </td>
-                                            </tr>
-                                        </table>
+                                       <!-- ── HEADER BANNER ── -->
+                                       <tr>
+                                           <td style="border-radius:16px 16px 0 0;overflow:hidden;
+                                    background:linear-gradient(135deg,#1e40af 0%,#3b82f6 40%,#06b6d4 75%,#a855f7 100%);">
             
-                                    </td>
-                                </tr>
+                                               <!-- Hero area -->
+                                               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                                                   <tr>
+                                                       <td align="center" style="padding:40px 40px 44px;">
+                                                           <div style="display:inline-block;background:rgba(255,255,255,0.95);
+                                             border-radius:50%;padding:14px;
+                                             box-shadow:0 8px 32px rgba(0,0,0,0.20),0 0 0 4px rgba(255,255,255,0.3);
+                                             margin-bottom:20px;">
+                                                               <img src="https://res.cloudinary.com/dszu0fyxg/image/upload/v1771836689/logo_rarzsz.png"
+                                                                   alt="VSER" width="72" height="72"
+                                                                   style="width:72px;height:72px;display:block;" />
+                                                           </div>
+                                                           <p
+                                                               style="color:#fff;font-size:11px;font-weight:500;letter-spacing:4px;text-transform:uppercase;margin:0 0 6px;opacity:0.75;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+                                                               Xác minh tài khoản</p>
+                                                           <p
+                                                               style="color:#fff;font-size:28px;font-weight:800;letter-spacing:0.5px;margin:0;line-height:1.2;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+                                                               Xác nhận email của bạn
+                                                           </p>
+                                                       </td>
+                                                   </tr>
+                                               </table>
             
-                                <tr>
-                                    <td class="card" style="background:#ffffff;
-                           padding:44px 52px 48px;
-                           border-left:1px solid rgba(59,130,246,0.12);
-                           border-right:1px solid rgba(59,130,246,0.12);
-                           border-bottom:none;
-                           box-shadow:0 4px 0 rgba(30,64,175,0.06);">
+                                           </td>
+                                       </tr>
             
-                                        <p style="font-size:15px;color:#111827;margin:0 0 8px;">
-                                            Xin chào <strong>""" + " " + fullname + """
-                                        </strong>,
-                                        </p>
-                                        <p style="font-size:14.5px;color:#6b7280;line-height:1.75;margin:0 0 36px;">
-                                            Cảm ơn bạn đã đăng ký <strong style="color:#1d4ed8;">VSER</strong> — nền tảng luyện thi
-                                            VSTEP &amp; FLYERS cùng AI. Vui lòng xác minh địa chỉ email để kích hoạt tài khoản.
-                                        </p>
+                                       <!-- ── BODY ── -->
+                                       <tr>
+                                           <td class="card" style="background:#ffffff;
+                                  padding:44px 52px 48px;
+                                  border-left:1px solid rgba(59,130,246,0.12);
+                                  border-right:1px solid rgba(59,130,246,0.12);
+                                  border-bottom:none;
+                                  box-shadow:0 4px 0 rgba(30,64,175,0.06);">
             
-                                        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 40px;">
-                                            <tr>
-                                                <td class="cta-td" align="center" style="background:linear-gradient(135deg,#2563eb 0%,#06b6d4 100%);
-                                 border-radius:10px;
-                                 box-shadow:0 6px 24px rgba(37,99,235,0.40);
-                                 padding:16px 52px;
-                                 font-size:16px;font-weight:700;color:#ffffff;
-                                 letter-spacing:0.2px;white-space:nowrap;">
-                                                    <a href=\"""" + verifyUrl + """
-                                                \" style="color:#ffffff;text-decoration:none;font-size:16px;
-                                               font-weight:700;white-space:nowrap;">
-                                                                    Xác minh địa chỉ Email &nbsp;→
-                                                                </a>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
+                                               <p
+                                                   style="font-size:15px;color:#111827;margin:0 0 8px;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+                                                   Xin chào <strong>""" + fullname + """
+                                               </strong>,
+                                               </p>
+                                               <p
+                                                   style="font-size:14.5px;color:#6b7280;line-height:1.75;margin:0 0 36px;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+                                                   Cảm ơn bạn đã đăng ký <strong style="color:#1d4ed8;">VSER</strong> — nền tảng luyện thi
+                                                   VSTEP &amp; FLYERS cùng AI. Vui lòng xác minh địa chỉ email để kích hoạt tài khoản.
+                                               </p>
             
-                                                    <!-- Divider -->
-                                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                                                        <tr>
-                                                            <td style="border-top:1px solid #f1f5f9;padding-bottom:24px;"></td>
-                                                        </tr>
-                                                    </table>
+                                               <!-- CTA button -->
+                                               <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 40px;">
+                                                   <tr>
+                                                       <td class="cta-td" align="center" style="background:linear-gradient(135deg,#2563eb 0%,#06b6d4 100%);
+                                        border-radius:10px;
+                                        box-shadow:0 6px 24px rgba(37,99,235,0.40);
+                                        padding:16px 52px;
+                                        font-size:16px;font-weight:700;color:#ffffff;
+                                        letter-spacing:0.2px;white-space:nowrap;">
+                                                           <a href=\"""" + verifyUrl + """
+                                                               " style="color:#ffffff;text-decoration:none;font-size:16px;font-weight:700;white-space:nowrap;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+                                                               Xác minh địa chỉ Email &nbsp;→
+                                                           </a>
+                                                       </td>
+                                                   </tr>
+                                               </table>
             
-                                                    <!-- Fallback -->
-                                                    <p style="font-size:13px;color:#6b7280;margin:0 0 8px;">
-                                                        Hoặc, bạn có thể dán liên kết sau vào trình duyệt:
-                                                    </p>
-                                                    <p style="font-size:12px;word-break:break-all;
-                                           color:#2563eb;background:#eff6ff;
-                                           border:1px solid #bfdbfe;border-radius:8px;
-                                           padding:11px 14px;margin:0 0 28px;line-height:1.6;">
-                                                        <a href=\" """ + verifyUrl + """  
-                                                                \" style="color:#2563eb;">\" """ + verifyUrl + """ 
-                                        \" </a>
-                                        </p>
+                                               <!-- Divider -->
+                                               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                                                   <tr>
+                                                       <td style="border-top:1px solid #f1f5f9;padding-bottom:24px;"></td>
+                                                   </tr>
+                                               </table>
             
-                                        <p style="font-size:13px;color:#9ca3af;line-height:1.7;margin:0;">
-                                            Liên kết này sẽ hết hạn sau <strong style="color:#374151;"> """ + expireTime.toString() + """
-                                            </strong>.
-                                            Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.
-                                        </p>
-                                    </td>
-                                </tr>
+                                               <!-- Fallback -->
+                                               <p
+                                                   style="font-size:13px;color:#6b7280;margin:0 0 8px;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+                                                   Hoặc, bạn có thể dán liên kết sau vào trình duyệt:
+                                               </p>
+                                               <p
+                                                   style="font-size:12px;word-break:break-all;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:11px 14px;margin:0 0 28px;line-height:1.6;font-family:'Courier New',Courier,monospace;">
+                                                   <a href=\"""" + verifyUrl + """
+                                               " style="color:#2563eb;">""" + verifyUrl + """
+                                               </a>
+                                               </p>
             
-                                <!-- ── FOOTER ── -->
-                                <tr>
-                                    <td style="background:#1e293b;border-radius:0 0 16px 16px;padding:22px 32px;
-                           border-left:1px solid rgba(59,130,246,0.12);
-                           border-right:1px solid rgba(59,130,246,0.12);
-                           border-bottom:1px solid rgba(59,130,246,0.12);
-                           box-shadow:0 16px 48px rgba(30,64,175,0.09);">
-                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                                            <tr>
-                                                <td>
-                                                    <p style="font-size:12px;color:rgba(255,255,255,0.5);margin:0 0 4px;">
-                                                        © 2025 VSER. All rights reserved.
-                                                    </p>
-                                                    <p style="font-size:11px;color:rgba(255,255,255,0.35);margin:0;">VSTEP &amp;
-                                                        FLYERS · AI-powered English Learning</p>
-                                                </td>
-                                                <td align="right">
-                                                    <a href=\"""" + helpUrl + """
-                                                        \" style="font-size:11px;color:rgba(255,255,255,0.45);margin-left:14px;">Hỗ
-                                                        trợ</a>
-                                                    <a href=\"""" + privacyUrl + """
-                                                        \" style="font-size:11px;color:rgba(255,255,255,0.45);margin-left:14px;">Quyền
-                                                        riêng tư</a>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
+                                               <p
+                                                   style="font-size:13px;color:#9ca3af;line-height:1.7;margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+                                                   Liên kết này sẽ hết hạn sau <strong style="color:#374151;">24 giờ</strong>.
+                                                   Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.
+                                               </p>
+                                           </td>
+                                       </tr>
             
-                            </table>
+                                       <!-- ── FOOTER ── -->
+                                       <tr>
+                                           <td style="background:#1e293b;border-radius:0 0 16px 16px;padding:22px 32px;
+                                  border-left:1px solid rgba(59,130,246,0.12);
+                                  border-right:1px solid rgba(59,130,246,0.12);
+                                  border-bottom:1px solid rgba(59,130,246,0.12);
+                                  box-shadow:0 16px 48px rgba(30,64,175,0.09);">
+                                               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                                                   <tr>
+                                                       <td>
+                                                           <p style="font-size:12px;color:rgba(255,255,255,0.5);margin:0 0 4px;">
+                                                               © 2025 VSER. All rights reserved.
+                                                           </p>
+                                                           <p style="font-size:11px;color:rgba(255,255,255,0.35);margin:0;">VSTEP &amp;
+                                                               FLYERS · AI-powered English Learning</p>
+                                                       </td>
+                                                       <td align="right">
+                                                           <a href=\"""" + helpUrl + """
+                                                               " style="font-size:11px;color:rgba(255,255,255,0.45);margin-left:14px;">Hỗ
+                                                               trợ</a>
+                                                           <a href=\"""" + privacyUrl + """
+                                                               " style="font-size:11px;color:rgba(255,255,255,0.45);margin-left:14px;">Quyền
+                                                               riêng tư</a>
+                                                       </td>
+                                                   </tr>
+                                               </table>
+                                           </td>
+                                       </tr>
             
-                        </td>
-                    </tr>
-                </table>
+                                   </table>
             
-            </body>
+                               </td>
+                           </tr>
+                       </table>
             
-            </html>
+                   </body>
+            
+                   </html>
             """;
     }
 
@@ -378,95 +394,40 @@ public class AuthServiceImpl implements AuthService {
                 <meta http-equiv="X-UA-Compatible" content="IE=edge" />
                 <title>Đặt lại mật khẩu – VSER</title>
                 <style>
-                    * {
-                        margin: 0;
-                        padding: 0;
-                        box-sizing: border-box;
+                    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+            
+                    body,
+                    table,
+                    td,
+                    p,
+                    a,
+                    span {
+                        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+                        -webkit-text-size-adjust: 100%;
+                        -ms-text-size-adjust: 100%;
                     }
             
                     body {
-                        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+                        margin: 0;
+                        padding: 0;
                         background: #e8f4fd;
-                        -webkit-text-size-adjust: 100%;
                     }
             
                     table {
                         border-collapse: collapse;
+                        mso-table-lspace: 0pt;
+                        mso-table-rspace: 0pt;
                     }
             
                     img {
                         border: 0;
                         display: block;
+                        outline: none;
+                        -ms-interpolation-mode: bicubic;
                     }
             
                     a {
                         text-decoration: none;
-                    }
-            
-                    /* ── Password reveal widget ── */
-                    .pwd-box {
-                        background: #f8fafc;
-                        border: 1.5px solid #bfdbfe;
-                        border-radius: 10px;
-                        overflow: hidden;
-                        margin: 0 0 32px;
-                    }
-            
-                    .pwd-box summary {
-                        display: flex;
-                        align-items: center;
-                        gap: 10px;
-                        padding: 14px 18px;
-                        cursor: pointer;
-                        user-select: none;
-                        font-size: 13px;
-                        font-weight: 600;
-                        color: #2563eb;
-                        background: #eff6ff;
-                        list-style: none;
-                        border-bottom: 1.5px solid transparent;
-                        transition: background 0.15s;
-                    }
-            
-                    .pwd-box summary::-webkit-details-marker {
-                        display: none;
-                    }
-            
-                    .pwd-box summary::before {
-                        content: '';
-                        display: inline-block;
-                        width: 18px;
-                        height: 18px;
-                        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center/contain no-repeat;
-                        flex-shrink: 0;
-                    }
-            
-                    .pwd-box[open] summary {
-                        background: #eff6ff;
-                        border-bottom: 1.5px solid #bfdbfe;
-                    }
-            
-                    .pwd-box[open] summary::before {
-                        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24'/%3E%3Cline x1='1' y1='1' x2='23' y2='23'/%3E%3C/svg%3E");
-                    }
-            
-                    .pwd-hidden-hint {
-                        padding: 16px 18px;
-                        text-align: center;
-                        letter-spacing: 6px;
-                        font-size: 20px;
-                        color: #94a3b8;
-                    }
-            
-                    .pwd-value {
-                        padding: 16px 18px;
-                        text-align: center;
-                        font-family: 'Courier New', Courier, monospace;
-                        font-size: 22px;
-                        font-weight: 700;
-                        letter-spacing: 3px;
-                        color: #1e40af;
-                        word-break: break-all;
                     }
             
                     @media only screen and (max-width:580px) {
@@ -491,7 +452,8 @@ public class AuthServiceImpl implements AuthService {
                 </style>
             </head>
             
-            <body style="margin:0;padding:0;background:#e8f4fd;">
+            <body
+                style="margin:0;padding:0;background:#e8f4fd;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
             
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e8f4fd;">
                     <tr>
@@ -516,11 +478,11 @@ public class AuthServiceImpl implements AuthService {
                                                             alt="VSER" width="72" height="72"
                                                             style="width:72px;height:72px;display:block;" />
                                                     </div>
-                                                    <p style="color:#fff;font-size:11px;font-weight:500;
-                                     letter-spacing:4px;text-transform:uppercase;
-                                     margin:0 0 6px;opacity:0.70;">Quên mật khẩu</p>
-                                                    <p style="color:#fff;font-size:28px;font-weight:800;
-                                     letter-spacing:0.5px;margin:0;line-height:1.2;">
+                                                    <p
+                                                        style="color:#fff;font-size:11px;font-weight:500;letter-spacing:4px;text-transform:uppercase;margin:0 0 6px;opacity:0.70;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+                                                        Quên mật khẩu</p>
+                                                    <p
+                                                        style="color:#fff;font-size:28px;font-weight:800;letter-spacing:0.5px;margin:0;line-height:1.2;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
                                                         Mật khẩu đã được đặt lại
                                                     </p>
                                                 </td>
@@ -539,15 +501,18 @@ public class AuthServiceImpl implements AuthService {
                            border-bottom:none;
                            box-shadow:0 4px 0 rgba(30,64,175,0.06);">
             
-                                        <p style="font-size:15px;color:#111827;margin:0 0 8px;">
+                                        <p
+                                            style="font-size:15px;color:#111827;margin:0 0 8px;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
                                             Xin chào <strong>""" + fullname + """
                                         </strong>,
                                         </p>
-                                        <p style="font-size:14.5px;color:#6b7280;line-height:1.75;margin:0 0 32px;">
+                                        <p
+                                            style="font-size:14.5px;color:#6b7280;line-height:1.75;margin:0 0 32px;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
                                             Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản
                                             <strong style="color:#1d4ed8;">VSER</strong> của bạn.
                                             Mật khẩu đã được đặt lại về mật khẩu mặc định bên dưới.
-                                            Vui lòng đăng nhập và <strong style="color:#111827;">đổi mật khẩu ngay</strong> để bảo vệ tài khoản.
+                                            Vui lòng đăng nhập và <strong style="color:#111827;">đổi mật khẩu ngay</strong> để bảo
+                                            vệ tài khoản.
                                         </p>
             
                                         <!-- Login info block -->
@@ -555,7 +520,7 @@ public class AuthServiceImpl implements AuthService {
                                             style="margin:0 0 32px;">
                                             <tr>
                                                 <td style="background:#f8fafc;border:1.5px solid #e2e8f0;
-                                   border-radius:10px;padding:20px 22px;">
+                                   padding:20px 22px;">
                                                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                                                         <tr>
                                                             <td style="padding-bottom:14px;border-bottom:1px solid #e2e8f0;">
@@ -574,25 +539,16 @@ public class AuthServiceImpl implements AuthService {
                                                                     Mật khẩu tạm thời
                                                                 </p>
             
-                                                                <!-- Password reveal using <details> / <summary> -->
-                                                                <details class="pwd-box">
-                                                                    <summary>
-                                                                        <span>Nhấn để hiện mật khẩu</span>
-                                                                    </summary>
-                                                                    <!-- Hidden placeholder shown before open -->
-                                                                    <p class="pwd-value">""" + newPassword + """
-                                                                </p>
-                                                                </details>
-            
-                                                                <!-- Fallback for email clients that don't support <details> -->
-                                                                <!--[if mso]>
-                                                                <p style="font-family:'Courier New',Courier,monospace;
-                                                                           font-size:20px;font-weight:700;letter-spacing:3px;
-                                                                           color:#1e40af;text-align:center;
-                                                                           background:#eff6ff;border:1.5px solid #bfdbfe;
-                                                                           border-radius:10px;padding:16px;">""" + newPassword + """
-                                                                </p>
-                                                                <![endif]-->
+                                                                <!-- Password box (static – works in all email clients) -->
+                                                                <div style="background:#eff6ff;border:1.5px solid #bfdbfe;
+                                                                            border-radius:10px;padding:16px 18px;
+                                                                            text-align:center;">
+                                                                    <p style="font-family:'Courier New',Courier,monospace;
+                                                                               font-size:22px;font-weight:700;
+                                                                               letter-spacing:3px;color:#1e40af;
+                                                                               margin:0;word-break:break-all;">""" + newPassword + """
+                                                                    </p>
+                                                                </div>
                                                             </td>
                                                         </tr>
                                                     </table>
@@ -610,8 +566,7 @@ public class AuthServiceImpl implements AuthService {
                                  font-size:16px;font-weight:700;color:#ffffff;
                                  letter-spacing:0.2px;white-space:nowrap;">
                                                     <a href="http://194.233.77.39:3000/auth/login"
-                                                        style="color:#ffffff;text-decoration:none;font-size:16px;
-                                   font-weight:700;white-space:nowrap;">
+                                                        style="color:#ffffff;text-decoration:none;font-size:16px;font-weight:700;white-space:nowrap;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
                                                         Đăng nhập ngay &nbsp;→
                                                     </a>
                                                 </td>
@@ -630,31 +585,32 @@ public class AuthServiceImpl implements AuthService {
                                             style="margin:0 0 28px;">
                                             <tr>
                                                 <td style="background:linear-gradient(135deg,#f0f9ff 0%,#e0f2fe 100%);
-                                   border:1.5px solid #bae6fd;border-radius:12px;padding:20px 22px;">
+                                   border:1.5px solid #bae6fd;padding:20px 22px;">
                                                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                                                         <tr>
                                                             <!-- Icon -->
-                                                            <td width="44" valign="middle" style="padding-right:14px;">
-                                                                <div style="width:40px;height:40px;
-                                             background:linear-gradient(135deg,#0284c7,#06b6d4);
-                                             border-radius:10px;
-                                             display:flex;align-items:center;justify-content:center;
-                                             text-align:center;line-height:40px;font-size:20px;">
-                                                                    🌐
-                                                                </div>
+                                                            <td width="40" valign="middle" align="center"
+                                                                style="width:40px;min-width:40px;background:linear-gradient(135deg,#0284c7,#06b6d4);border-radius:10px;text-align:center;font-size:18px;line-height:1;padding:11px 0;">
+                                                                🌐
+                                                            </td>
+                                                            <!-- Spacer -->
+                                                            <td width="14"
+                                                                style="width:14px;min-width:14px;font-size:0;line-height:0;">&nbsp;
                                                             </td>
                                                             <!-- Text -->
                                                             <td valign="middle">
-                                                                <p style="font-size:13px;font-weight:700;color:#0c4a6e;
-                                             margin:0 0 2px;">Cổng đăng nhập VSER</p>
-                                                                <p style="font-size:12px;color:#0369a1;margin:0;">
+                                                                <p
+                                                                    style="font-size:13px;font-weight:700;color:#0c4a6e;margin:0 0 2px;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+                                                                    Cổng đăng nhập VSER</p>
+                                                                <p
+                                                                    style="font-size:12px;color:#0369a1;margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
                                                                     Truy cập nền tảng học tiếng Anh AI của bạn
                                                                 </p>
                                                             </td>
                                                             <!-- Ghost button -->
-                                                            <td align="right" valign="middle" style="padding-left:12px;white-space:nowrap;">
-                                                                <a href="http://194.233.77.39:3000/auth/login"
-                                                                    style="display:inline-block;
+                                                            <td align="right" valign="middle"
+                                                                style="padding-left:12px;white-space:nowrap;">
+                                                                <a href="http://194.233.77.39:3000/auth/login" style="display:inline-block;
                                                font-size:12px;font-weight:700;color:#0284c7;
                                                background:#ffffff;
                                                border:1.5px solid #0284c7;
@@ -675,8 +631,9 @@ public class AuthServiceImpl implements AuthService {
                                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0;">
                                             <tr>
                                                 <td style="background:#fff7ed;border:1.5px solid #fed7aa;
-                                   border-radius:10px;padding:14px 16px;">
-                                                    <p style="font-size:13px;color:#92400e;line-height:1.7;margin:0;">
+                                   padding:14px 16px;">
+                                                    <p
+                                                        style="font-size:13px;color:#92400e;line-height:1.7;margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
                                                         ⚠️&nbsp; Nếu bạn <strong>không</strong> yêu cầu đặt lại mật khẩu,
                                                         tài khoản của bạn có thể đang bị truy cập trái phép.
                                                         Hãy liên hệ hỗ trợ ngay lập tức.
@@ -725,7 +682,6 @@ public class AuthServiceImpl implements AuthService {
             </body>
             
             </html>
-            
             """;
     }
 }
