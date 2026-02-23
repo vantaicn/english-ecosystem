@@ -14,7 +14,7 @@ $$;
 DO
 $$
     BEGIN
-        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'user_status_t') THEN CREATE TYPE user_status_t AS ENUM ('ACTIVE', 'DEACTIVE');
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'user_status_t') THEN CREATE TYPE user_status_t AS ENUM ('UNVERIFIED', 'ACTIVE', 'DEACTIVE');
         END IF;
     END
 $$;
@@ -43,13 +43,6 @@ DO
 $$
     BEGIN
         IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'notification_status_t') THEN CREATE TYPE notification_status_t AS ENUM ('UNREAD', 'READ', 'DELETED');
-        END IF;
-    END
-$$;
-DO
-$$
-    BEGIN
-        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'activity_status_t') THEN CREATE TYPE activity_status_t AS ENUM ('FORUM', 'TEST', 'LEARN', 'PRACTICE', 'SYSTEM');
         END IF;
     END
 $$;
@@ -214,6 +207,13 @@ $$
         END IF;
     END
 $$;
+DO
+$$
+    BEGIN
+        IF NOT EXISTS(SELECT 1 FROM pg_type WHERE typname = 'verification_url_status') THEN CREATE TYPE verification_url_status AS ENUM ('UNUSED', 'USED', 'EXPIRED');
+        END IF;
+    END
+$$;
 -- ================================================================================= --
 -- SECTION 2: CORE TABLES
 -- Các bảng cốt lõi của hệ thống, không có hoặc có rất ít phụ thuộc.
@@ -224,7 +224,7 @@ $$;
 CREATE TABLE IF NOT EXISTS users
 (
     id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    username       VARCHAR(255) UNIQUE NOT NULL,
+    fullname       VARCHAR(255) NOT NULL,
     email          VARCHAR(255) UNIQUE NOT NULL,
     password       VARCHAR(1000)       NOT NULL,
     phone          VARCHAR(11) UNIQUE,
@@ -234,6 +234,7 @@ CREATE TABLE IF NOT EXISTS users
     streak         INTEGER   DEFAULT 0,
     longest_streak INTEGER   DEFAULT 0,
     token_amount   INTEGER   DEFAULT 0,
+    verification_code VARCHAR(50) UNIQUE,
     last_login_at  TIMESTAMP,
     role           user_role_t DEFAULT 'USER',
     status         user_status_t DEFAULT 'ACTIVE',
@@ -242,7 +243,7 @@ CREATE TABLE IF NOT EXISTS users
 );
 COMMENT ON TABLE users IS 'Lưu trữ thông tin tài khoản của người dùng.';
 COMMENT ON COLUMN users.id IS 'ID định danh duy nhất cho mỗi người dùng.';
-COMMENT ON COLUMN users.username IS 'Tên đăng nhập duy nhất của người dùng.';
+COMMENT ON COLUMN users.fullname IS 'Họ và tên của người dùng.';
 COMMENT ON COLUMN users.email IS 'Địa chỉ email duy nhất của người dùng.';
 COMMENT ON COLUMN users.password IS 'Mật khẩu đã được băm (hashed).';
 COMMENT ON COLUMN users.phone IS 'Số điện thoại duy nhất của người dùng (tùy chọn).';
@@ -252,28 +253,38 @@ COMMENT ON COLUMN users.facebook_id IS 'ID Facebook duy nhất dùng cho đăng 
 COMMENT ON COLUMN users.streak IS 'Số ngày học liên tiếp hiện tại.';
 COMMENT ON COLUMN users.longest_streak IS 'Chuỗi ngày học liên tiếp dài nhất từng đạt được.';
 COMMENT ON COLUMN users.token_amount IS 'Số lượng token hiện tại mà người dùng sở hữu.';
+COMMENT ON COLUMN users.verification_code IS 'Code dùng để xác thực tài khoản.';
 COMMENT ON COLUMN users.last_login_at IS 'Thời điểm đăng nhập lần cuối.';
 COMMENT ON COLUMN users.role IS 'Vai trò của người dùng trong hệ thống (ADMIN, USER).';
-COMMENT ON COLUMN users.status IS 'Trạng thái tài khoản (ACTIVE, DEACTIVE).';
+COMMENT ON COLUMN users.status IS 'Trạng thái tài khoản (UNVERIFIED, ACTIVE, DEACTIVE).';
 COMMENT ON COLUMN users.created_at IS 'Thời điểm tài khoản được tạo.';
 COMMENT ON COLUMN users.updated_at IS 'Thời điểm thông tin tài khoản được cập nhật lần cuối.';
+
+CREATE TABLE conversation
+(
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    title TEXT NOT NULL,
+    user_id INTEGER NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_conversation_user FOREIGN KEY (user_id) REFERENCES users (id)
+);
 
 --Tạo bảng lưu lịch sử tin nhắn với chatbot
 CREATE TABLE chat_histories (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     role chat_role_t,
-    user_id INTEGER NOT NULL,
+    conversation_id INTEGER NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     message TEXT NOT NULL,
     image_path   VARCHAR(255),
     prompt_tokens INTEGER,
     completion_tokens INTEGER,
-    FOREIGN KEY (user_id) REFERENCES users (id)
+    FOREIGN KEY (conversation_id) REFERENCES conversation (id)
 );
 COMMENT ON TABLE chat_histories IS 'Lưu trữ chi tiết lịch sử trò chuyện giữa người dùng và Chatbot AI.';
 COMMENT ON COLUMN chat_histories.id IS 'ID định danh duy nhất cho mỗi tin nhắn.';
 COMMENT ON COLUMN chat_histories.role IS 'Vai trò của thực thể gửi tin nhắn (USER, AI).';
-COMMENT ON COLUMN chat_histories.user_id IS 'ID người dùng tham gia cuộc hội thoại.';
+COMMENT ON COLUMN chat_histories.conversation_id IS 'ID cuộc hội thoại mà tin nhắn thuộc về.';
 COMMENT ON COLUMN chat_histories.message IS 'Nội dung tin nhắn văn bản.';
 COMMENT ON COLUMN chat_histories.image_path IS 'Đường dẫn lưu trữ hình ảnh nếu hội thoại có kèm ảnh phân tích.';
 COMMENT ON COLUMN chat_histories.prompt_tokens IS 'Số lượng token đầu vào tính theo cơ chế của mô hình AI.';
@@ -338,21 +349,18 @@ CREATE TABLE token_transactions
 (
     id                     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     receiver_id            INT                        NOT NULL,
-    giver_user             INT,
     amount                 INT                        NOT NULL,
     transaction_type       token_transaction_type_t   NOT NULL,
     payment_transaction_id INT,
     balance_after          INT                        NOT NULL,
     created_at             TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (receiver_id) REFERENCES users (id),
-    FOREIGN KEY (giver_user) REFERENCES users (id),
     FOREIGN KEY (payment_transaction_id) REFERENCES payment_transactions (id)
 );
 
 COMMENT ON TABLE token_transactions IS 'Hoạt động như một sổ cái (ledger), ghi lại TẤT CẢ các thay đổi (cộng/trừ) token.';
 COMMENT ON COLUMN token_transactions.id IS 'ID định danh duy nhất cho mỗi giao dịch token.';
 COMMENT ON COLUMN token_transactions.receiver_id IS 'ID người dùng thực hiện giao dịch token và là người nhận token.';
-COMMENT ON COLUMN token_transactions.giver_user IS 'ID người dùng thực hiện giao dịch token và là người cho token.';
 COMMENT ON COLUMN token_transactions.amount IS 'Số lượng token thay đổi (Dương: nạp/thưởng, Âm: tiêu dùng).';
 COMMENT ON COLUMN token_transactions.transaction_type IS 'Loại giao dịch token (GIVE, REWARD, RECHARGE).';
 COMMENT ON COLUMN token_transactions.payment_transaction_id IS 'Khóa ngoại (chỉ có giá trị khi nạp) liên kết đến giao dịch tiền thật tương ứng.';
@@ -685,28 +693,6 @@ COMMENT ON COLUMN notifications.message IS 'Nội dung chi tiết của thông b
 COMMENT ON COLUMN notifications.url IS 'URL liên kết (nếu có) để người dùng nhấp vào.';
 COMMENT ON COLUMN notifications.type IS 'Loại thông báo (''FORUM'', ''TEST'', ''LEARN'', ''PRACTICE'', ''SYSTEM'').';
 COMMENT ON COLUMN notifications.status IS 'Trạng thái của thông báo (UNREAD, READ, DELETED).';
-
-
--- Bảng lịch sử hoạt động
-CREATE TABLE IF NOT EXISTS activity_histories
-(
-    id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    user_id       INTEGER NOT NULL,
-    status        activity_status_t NOT NULL,
-    url           VARCHAR(255),
-    title         VARCHAR(255),
-    message       TEXT NOT NULL,
-    created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_activity_histories_users FOREIGN KEY (user_id) REFERENCES users (id)
-);
-COMMENT ON TABLE activity_histories IS 'Ghi lại các hoạt động quan trọng của người dùng trên hệ thống.';
-COMMENT ON COLUMN activity_histories.id IS 'ID định danh duy nhất cho mỗi hoạt động.';
-COMMENT ON COLUMN activity_histories.user_id IS 'ID của người dùng thực hiện hoạt động.';
-COMMENT ON COLUMN activity_histories.status IS 'Loại hoạt động (''SUCCESS'', ''FAILED'', ''CANCELLED'').';
-COMMENT ON COLUMN activity_histories.url IS 'URL liên quan đến hoạt động.';
-COMMENT ON COLUMN activity_histories.title IS 'Tiêu đề tóm tắt hoạt động.';
-COMMENT ON COLUMN activity_histories.message IS 'Mô tả chi tiết về hoạt động.';
-COMMENT ON COLUMN activity_histories.created_at IS 'Thời điểm hoạt động diễn ra.';
 
 
 -- Sổ tay cá nhân
@@ -1126,7 +1112,7 @@ CREATE TABLE IF NOT EXISTS full_vstep_test_histories
 (
     id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     start_time TIMESTAMP NOT NULL,
-    end_time   TIMESTAMP NOT NULL,
+    end_time   TIMESTAMP,
     score      NUMERIC,
     review     TEXT,
     status     test_status_t NOT NULL,
@@ -1150,7 +1136,7 @@ CREATE TABLE IF NOT EXISTS vstep_section_histories
 (
     id                   INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     start_time           TIMESTAMP NOT NULL,
-    end_time             TIMESTAMP NOT NULL,
+    end_time             TIMESTAMP,
     score                NUMERIC(5, 2),
     review               TEXT,
     status               test_status_t NOT NULL,
@@ -1181,8 +1167,9 @@ CREATE TABLE IF NOT EXISTS user_vstep_part_answers
     score           NUMERIC(5, 2),
     review          TEXT,
     type            vstep_test_part_skill_t,
-    part_history_id INTEGER NOT NULL,
-    CONSTRAINT fk_user_answers_vstep_section_histories FOREIGN KEY (part_history_id) REFERENCES vstep_section_histories (id)
+    section_history_id INTEGER NOT NULL,
+    part_id INTEGER,
+    CONSTRAINT fk_user_vstep_part_answers_section_histories FOREIGN KEY (section_history_id) REFERENCES vstep_section_histories (id)
 );
 COMMENT ON TABLE user_vstep_part_answers IS 'Lưu các câu trả lời chi tiết của người dùng cho một lượt làm bài thi VSTEP.';
 COMMENT ON COLUMN user_vstep_part_answers.id IS 'ID định danh duy nhất cho mỗi câu trả lời.';
@@ -1190,8 +1177,15 @@ COMMENT ON COLUMN user_vstep_part_answers.answer IS 'Nội dung câu trả lời
 COMMENT ON COLUMN user_vstep_part_answers.score IS 'Kết quả đạt được với câu trả lời này(thang điểm 10).';
 COMMENT ON COLUMN user_vstep_part_answers.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
 COMMENT ON COLUMN user_vstep_part_answers.type IS 'Part này thuộc phần kỹ năng nào (S, L, R, W).';
-COMMENT ON COLUMN user_vstep_part_answers.part_history_id IS 'ID của lượt làm bài mà câu trả lời này thuộc về.';
-
+COMMENT ON COLUMN user_vstep_part_answers.section_history_id IS 'ID của lượt làm section mà câu trả lời này thuộc về (tham chiếu đến vstep_section_histories).';
+COMMENT ON COLUMN user_vstep_part_answers.part_id IS
+    'ID của part cụ thể mà câu trả lời này thuộc về.
+    Kết hợp với cột type để xác định bảng part tương ứng:
+    - type = ''L'' → vstep_listening_parts
+    - type = ''R'' → vstep_reading_parts
+    - type = ''W'' → vstep_writing_parts
+    - type = ''S'' → vstep_speaking_parts
+    Có thể NULL nếu answer không cần tham chiếu đến part cụ thể.';
 -- ================================================================================= --
 -- SECTION 7: FLYER TEST STRUCTURE & HISTORIES
 -- Các bảng định nghĩa cấu trúc của một bài thi Flyer và lịch sử làm bài của người dùng.
@@ -1385,8 +1379,9 @@ CREATE TABLE IF NOT EXISTS user_flyer_part_answers
     score           NUMERIC(5, 2),
     review          TEXT,
     type            flyer_test_part_skill_t NOT NULL,
-    part_history_id INTEGER NOT NULL,
-    CONSTRAINT fk_user_answers_flyer_section_histories FOREIGN KEY (part_history_id) REFERENCES flyer_section_histories (id)
+    section_history_id INTEGER NOT NULL,
+    part_id INTEGER,
+    CONSTRAINT fk_user_flyer_part_answers_section_histories FOREIGN KEY (section_history_id) REFERENCES flyer_section_histories (id)
 );
 COMMENT ON TABLE user_flyer_part_answers IS 'Lưu các câu trả lời chi tiết của người dùng cho một lượt làm bài thi Flyer.';
 COMMENT ON COLUMN user_flyer_part_answers.id IS 'ID định danh duy nhất cho mỗi câu trả lời.';
@@ -1394,7 +1389,14 @@ COMMENT ON COLUMN user_flyer_part_answers.answer IS 'Nội dung câu trả lời
 COMMENT ON COLUMN user_flyer_part_answers.score IS 'Kết quả đạt được với câu trả lời này(thang điểm 10).';
 COMMENT ON COLUMN user_flyer_part_answers.review IS 'Kết quả đạt được đánh giá chi tiết bởi AI.';
 COMMENT ON COLUMN user_flyer_part_answers.type IS 'Part này thuộc phần kỹ năng nào (S, L, RW).';
-COMMENT ON COLUMN user_flyer_part_answers.part_history_id IS 'ID của lượt làm bài mà câu trả lời này thuộc về.';
+COMMENT ON COLUMN user_flyer_part_answers.section_history_id IS 'ID của lượt làm section mà câu trả lời này thuộc về (tham chiếu đến flyer_section_histories).';
+COMMENT ON COLUMN user_flyer_part_answers.part_id IS
+    'ID của part cụ thể mà câu trả lời này thuộc về.
+    Kết hợp với cột type để xác định bảng part tương ứng:
+    - type = ''L'' → flyer_listening_parts
+    - type = ''RW'' → flyer_reading_writing_parts
+    - type = ''S'' → flyer_speaking_parts
+    Có thể NULL nếu answer không cần tham chiếu đến part cụ thể.';
 
 CREATE TABLE IF NOT EXISTS sync_logs (
     sync_key VARCHAR(50) PRIMARY KEY,

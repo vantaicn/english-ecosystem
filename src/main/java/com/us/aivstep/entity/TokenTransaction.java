@@ -41,9 +41,6 @@ public class TokenTransaction {
     @JoinColumn(name = "receiver_id", insertable = false, updatable = false)
     private User receiver;
 
-    @Column(name = "giver_user")
-    private Long giverUser;
-
     @Column(nullable = false)
     private Integer amount;
 

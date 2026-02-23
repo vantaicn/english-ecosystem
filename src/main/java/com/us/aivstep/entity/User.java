@@ -63,6 +63,9 @@ public class User {
     @Column(name = "last_login_at", length = 255)
     private Instant lastLogin;
 
+    @Column(name = "verification_code")
+    private String verificationCode;
+
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "user_role_t")
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
@@ -85,7 +88,6 @@ public class User {
         private String email;
         private String password;
         private String phone;
-        private String salt;
         private String ggId;
         private String fbId;
         private Integer streak = 0;
@@ -94,6 +96,7 @@ public class User {
         private Instant lastLogin;
         private ERole role;
         private EStatus status;
+        private String verificationCode;
         private String avatarUrl;
 
         public UserBuilder fullname(String fullname) {
@@ -113,11 +116,6 @@ public class User {
 
         public UserBuilder phone(String phone) {
             this.phone = phone;
-            return this;
-        }
-
-        public UserBuilder salt(String salt) {
-            this.salt = salt;
             return this;
         }
 
@@ -161,6 +159,11 @@ public class User {
             return this;
         }
 
+        public UserBuilder verificationCode(String verificationCode) {
+            this.verificationCode = verificationCode;
+            return this;
+        }
+
         public UserBuilder avatarUrl(String avatarUrl) {
             this.avatarUrl = avatarUrl;
             return this;
@@ -180,6 +183,7 @@ public class User {
             user.setLastLogin(lastLogin);
             user.setRole(role);
             user.setStatus(status);
+            user.setVerificationCode(verificationCode);
             user.setAvatarUrl(avatarUrl);
             return user;
         }

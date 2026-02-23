@@ -4,6 +4,7 @@ import static com.us.aivstep.constant.Message.LOGIN_SUCCESS;
 import static com.us.aivstep.constant.Message.PROFILE_VIEW_SUCCESS;
 import static com.us.aivstep.constant.Message.REGISTER_SUCCESS;
 import static com.us.aivstep.constant.Message.TOKEN_REFRESH_SUCCESS;
+import static com.us.aivstep.constant.Message.USER_VERIFIED_SUCCESS;
 
 import com.us.aivstep.configs.AuthUtil;
 import com.us.aivstep.dto.auth.LoginRequest;
@@ -30,6 +31,7 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -86,6 +88,10 @@ public class AuthController {
             content = @Content(mediaType = "application/json",
                 schema = @Schema(implementation = LoginResponse.class))),
         @ApiResponse(responseCode = "401", description = "Invalid credentials",
+            content = @Content),
+        @ApiResponse(responseCode = "405", description = "Verification code is not expire but do not verify",
+            content = @Content),
+        @ApiResponse(responseCode = "406", description = "Verification code is expired",
             content = @Content)
     })
     @PostMapping("/login")
@@ -179,5 +185,34 @@ public class AuthController {
         response.put("message", PROFILE_VIEW_SUCCESS);
         response.put("data", userProfile);
         return ResponseEntity.ok(response);
+    }
+
+    @Operation(
+        summary = "Verify user account",
+        description = "Verifies user account using verification code"
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "User verified successfully"),
+        @ApiResponse(responseCode = "406", description = "Verification code is expired"),
+        @ApiResponse(responseCode = "400", description = "Invalid or expired verification code"),
+    })
+    @PostMapping("/{code}")
+    public ResponseEntity<?> verifyAccount(
+        @PathVariable String code
+    ) {
+        authService.verification(code);
+
+        return ResponseEntity.ok(
+            Map.of(
+                "message", USER_VERIFIED_SUCCESS,
+                "data", ""
+            )
+        );
+    }
+
+    @PostMapping("/forgot-password/{email}")
+    public ResponseEntity<?> forgot(@PathVariable String email) {
+        authService.forgotPassword(email);
+        return ResponseEntity.ok().build();
     }
 }
