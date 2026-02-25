@@ -1,15 +1,20 @@
 package com.us.aivstep.controller;
 
 import static com.us.aivstep.constant.Message.PAYMENT_CHECKOUT_SUCCESS;
+import static com.us.aivstep.constant.Message.PAYMENT_HISTORY_SUCCESS;
+import static com.us.aivstep.constant.Message.PAYMENT_PACKAGES_SUCCESS;
 
 import com.us.aivstep.config.SepayProperties;
 import com.us.aivstep.configs.AuthUtil;
 import com.us.aivstep.dto.payment.CheckoutRequest;
 import com.us.aivstep.dto.payment.CheckoutResponse;
+import com.us.aivstep.dto.payment.PaymentHistoryResponse;
 import com.us.aivstep.dto.payment.PayosWebhookPayload;
 import com.us.aivstep.dto.payment.SepayIpnPayload;
+import com.us.aivstep.dto.payment.TokenPackageResponse;
 import com.us.aivstep.service.PaymentService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -17,14 +22,17 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -36,6 +44,37 @@ public class PaymentController {
 
     private final PaymentService paymentService;
     private final SepayProperties sepayProperties;
+
+    @Operation(summary = "Get payment history", description = "Returns paginated payment history for the authenticated user (from payment_transactions).")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Payment history retrieved", content = @Content),
+        @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content)
+    })
+    @GetMapping("/history")
+    public ResponseEntity<?> getPaymentHistory(
+        @Parameter(description = "Page number (1-based)", example = "1") @RequestParam(defaultValue = "1") Integer page,
+        @Parameter(description = "Page size", example = "10") @RequestParam(defaultValue = "10") Integer size) {
+        Long userId = AuthUtil.getCurrentUserId();
+        PaymentHistoryResponse data = paymentService.getPaymentHistory(userId, page, size);
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", PAYMENT_HISTORY_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Get token packages", description = "Returns token packages (token_definition where type = RECHARGE and is_active = true) for checkout.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Token packages retrieved", content = @Content),
+        @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content)
+    })
+    @GetMapping("/packages")
+    public ResponseEntity<?> getTokenPackages() {
+        List<TokenPackageResponse> data = paymentService.getTokenPackages();
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", PAYMENT_PACKAGES_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
 
     @Operation(summary = "Create SePAY checkout", description = "Create PENDING payment and return payment URL for VND recharge pack. User must be authenticated.")
     @ApiResponses(value = {
