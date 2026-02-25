@@ -138,6 +138,8 @@ public class Message {
 
     // Payment messages
     public static final String PAYMENT_CHECKOUT_SUCCESS = "payment.checkout.success";
+    public static final String PAYMENT_HISTORY_SUCCESS = "payment.history.success";
+    public static final String PAYMENT_PACKAGES_SUCCESS = "payment.packages.success";
 
     // Notification messages
     public static final String NOTIFICATION_LIST_SUCCESS = "notification.list.success";

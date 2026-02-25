@@ -4,7 +4,10 @@ import com.us.aivstep.config.PayosProperties;
 import com.us.aivstep.config.SepayProperties;
 import com.us.aivstep.dto.payment.CheckoutRequest;
 import com.us.aivstep.dto.payment.CheckoutResponse;
+import com.us.aivstep.dto.payment.PaymentHistoryItemResponse;
+import com.us.aivstep.dto.payment.PaymentHistoryResponse;
 import com.us.aivstep.dto.payment.PayosCreatePaymentRequest;
+import com.us.aivstep.dto.payment.TokenPackageResponse;
 import com.us.aivstep.dto.payment.PayosCreatePaymentResponse;
 import com.us.aivstep.dto.payment.PayosWebhookPayload;
 import com.us.aivstep.dto.payment.SepayIpnPayload;
@@ -23,13 +26,18 @@ import com.us.aivstep.repository.UserRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
@@ -355,5 +363,32 @@ public class PaymentService {
 
         log.info("PayOS webhook processed: orderCode={}, userId={}, tokens={}, balanceAfter={}",
             orderCode, userId, tokenAmount, balanceAfter);
+    }
+
+    /**
+     * Get paginated payment history for the current user.
+     */
+    public PaymentHistoryResponse getPaymentHistory(Long userId, int page, int size) {
+        Pageable pageable = PageRequest.of(page < 1 ? 0 : page - 1, size <= 0 ? 10 : Math.min(size, 100));
+        Page<PaymentTransaction> pageResult = paymentTransactionRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable);
+        List<PaymentHistoryItemResponse> items = pageResult.getContent().stream()
+            .map(PaymentHistoryItemResponse::fromEntity)
+            .collect(Collectors.toList());
+        return PaymentHistoryResponse.builder()
+            .items(items)
+            .totalElements(pageResult.getTotalElements())
+            .totalPages(pageResult.getTotalPages())
+            .currentPage(pageResult.getNumber() + 1)
+            .pageSize(pageResult.getSize())
+            .build();
+    }
+
+    /**
+     * Get token packages (token_definition where type = RECHARGE and is_active = true).
+     */
+    public List<TokenPackageResponse> getTokenPackages() {
+        return tokenDefinitionRepository.findByTypeAndIsActiveTrue(TokenDefinitionType.RECHARGE).stream()
+            .map(TokenPackageResponse::fromEntity)
+            .collect(Collectors.toList());
     }
 }
