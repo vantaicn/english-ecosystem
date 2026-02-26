@@ -8,6 +8,7 @@ import com.us.aivstep.dto.payment.PaymentHistoryItemResponse;
 import com.us.aivstep.dto.payment.PaymentHistoryResponse;
 import com.us.aivstep.dto.payment.PayosCreatePaymentRequest;
 import com.us.aivstep.dto.payment.TokenPackageResponse;
+import com.us.aivstep.dto.payment.WalletSummaryResponse;
 import com.us.aivstep.dto.payment.PayosCreatePaymentResponse;
 import com.us.aivstep.dto.payment.PayosWebhookPayload;
 import com.us.aivstep.dto.payment.SepayIpnPayload;
@@ -390,5 +391,25 @@ public class PaymentService {
         return tokenDefinitionRepository.findByTypeAndIsActiveTrue(TokenDefinitionType.RECHARGE).stream()
             .map(TokenPackageResponse::fromEntity)
             .collect(Collectors.toList());
+    }
+
+    /**
+     * Wallet summary: tổng tiền đã nạp (SUCCESS), số token hiện có (balance_after cuối), tổng token đã dùng (GIVE).
+     */
+    public WalletSummaryResponse getWalletSummary(Long userId) {
+        BigDecimal totalDeposited = paymentTransactionRepository.sumAmountByUserIdAndStatus(userId, PaymentStatus.SUCCESS);
+        if (totalDeposited == null) {
+            totalDeposited = BigDecimal.ZERO;
+        }
+        int currentTokenBalance = tokenTransactionRepository.findFirstByReceiverIdOrderByCreatedAtDescIdDesc(userId)
+            .map(TokenTransaction::getBalanceAfter)
+            .orElse(0);
+        Long spent = tokenTransactionRepository.sumAbsAmountByReceiverIdAndTransactionType(userId, TokenTransactionType.GIVE);
+        int totalTokensSpent = spent != null ? spent.intValue() : 0;
+        return WalletSummaryResponse.builder()
+            .totalDeposited(totalDeposited)
+            .currentTokenBalance(currentTokenBalance)
+            .totalTokensSpent(totalTokensSpent)
+            .build();
     }
 }

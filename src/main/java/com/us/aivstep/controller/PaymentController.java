@@ -3,6 +3,7 @@ package com.us.aivstep.controller;
 import static com.us.aivstep.constant.Message.PAYMENT_CHECKOUT_SUCCESS;
 import static com.us.aivstep.constant.Message.PAYMENT_HISTORY_SUCCESS;
 import static com.us.aivstep.constant.Message.PAYMENT_PACKAGES_SUCCESS;
+import static com.us.aivstep.constant.Message.PAYMENT_WALLET_SUMMARY_SUCCESS;
 
 import com.us.aivstep.config.SepayProperties;
 import com.us.aivstep.configs.AuthUtil;
@@ -12,6 +13,7 @@ import com.us.aivstep.dto.payment.PaymentHistoryResponse;
 import com.us.aivstep.dto.payment.PayosWebhookPayload;
 import com.us.aivstep.dto.payment.SepayIpnPayload;
 import com.us.aivstep.dto.payment.TokenPackageResponse;
+import com.us.aivstep.dto.payment.WalletSummaryResponse;
 import com.us.aivstep.service.PaymentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -44,6 +46,21 @@ public class PaymentController {
 
     private final PaymentService paymentService;
     private final SepayProperties sepayProperties;
+
+    @Operation(summary = "Get wallet summary", description = "Returns total deposited (sum payment_transactions SUCCESS), current token balance (last token_transactions.balance_after), total tokens spent (sum |amount| where type=GIVE).")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Wallet summary retrieved", content = @Content),
+        @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content)
+    })
+    @GetMapping("/summary")
+    public ResponseEntity<?> getWalletSummary() {
+        Long userId = AuthUtil.getCurrentUserId();
+        WalletSummaryResponse data = paymentService.getWalletSummary(userId);
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", PAYMENT_WALLET_SUMMARY_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
 
     @Operation(summary = "Get payment history", description = "Returns paginated payment history for the authenticated user (from payment_transactions).")
     @ApiResponses(value = {
