@@ -47,7 +47,7 @@ public class PaymentController {
     private final PaymentService paymentService;
     private final SepayProperties sepayProperties;
 
-    @Operation(summary = "Get wallet summary", description = "Returns total deposited (sum payment_transactions SUCCESS), current token balance (last token_transactions.balance_after), total tokens spent (sum |amount| where type=SPENDING).")
+    @Operation(summary = "Get wallet summary", description = "Returns total deposited (sum payment_transactions SUCCESS), current token balance (last token_transactions.balance_after), total tokens spent (sum |amount| where type=GIVE).")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Wallet summary retrieved", content = @Content),
         @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content)

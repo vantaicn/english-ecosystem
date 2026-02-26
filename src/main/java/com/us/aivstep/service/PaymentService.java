@@ -394,7 +394,7 @@ public class PaymentService {
     }
 
     /**
-     * Wallet summary: tổng tiền đã nạp (SUCCESS), số token hiện có (balance_after cuối), tổng token đã dùng (SPENDING).
+     * Wallet summary: tổng tiền đã nạp (SUCCESS), số token hiện có (balance_after cuối), tổng token đã dùng (GIVE).
      */
     public WalletSummaryResponse getWalletSummary(Long userId) {
         BigDecimal totalDeposited = paymentTransactionRepository.sumAmountByUserIdAndStatus(userId, PaymentStatus.SUCCESS);
@@ -404,7 +404,7 @@ public class PaymentService {
         int currentTokenBalance = tokenTransactionRepository.findFirstByReceiverIdOrderByCreatedAtDescIdDesc(userId)
             .map(TokenTransaction::getBalanceAfter)
             .orElse(0);
-        Long spent = tokenTransactionRepository.sumAbsAmountByReceiverIdAndTransactionType(userId, TokenTransactionType.SPENDING);
+        Long spent = tokenTransactionRepository.sumAbsAmountByReceiverIdAndTransactionType(userId, TokenTransactionType.GIVE);
         int totalTokensSpent = spent != null ? spent.intValue() : 0;
         return WalletSummaryResponse.builder()
             .totalDeposited(totalDeposited)

@@ -26,7 +26,7 @@ public class WalletSummaryResponse {
     private Integer currentTokenBalance;
 
     /**
-     * Tổng số token đã sử dụng (tổng |amount| các record có transaction_type = SPENDING).
+     * Tổng số token đã sử dụng (tổng |amount| các record có transaction_type = GIVE).
      */
     @JsonProperty("total_tokens_spent")
     private Integer totalTokensSpent;
