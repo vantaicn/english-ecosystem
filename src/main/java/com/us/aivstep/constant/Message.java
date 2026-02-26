@@ -140,6 +140,7 @@ public class Message {
     public static final String PAYMENT_CHECKOUT_SUCCESS = "payment.checkout.success";
     public static final String PAYMENT_HISTORY_SUCCESS = "payment.history.success";
     public static final String PAYMENT_PACKAGES_SUCCESS = "payment.packages.success";
+    public static final String PAYMENT_WALLET_SUMMARY_SUCCESS = "payment.wallet.summary.success";
 
     // Notification messages
     public static final String NOTIFICATION_LIST_SUCCESS = "notification.list.success";
