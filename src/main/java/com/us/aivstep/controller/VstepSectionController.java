@@ -1,6 +1,7 @@
 package com.us.aivstep.controller;
 
 import com.us.aivstep.constant.Message;
+import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
 import com.us.aivstep.dto.vstep.UpdateVstepSectionRequest;
@@ -18,12 +19,14 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -34,7 +37,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * REST Controller for VSTEP Section management.
@@ -77,6 +82,47 @@ public class VstepSectionController {
             @Valid @RequestBody CreateVstepSectionRequest request
     ) {
         CreateVstepSectionResponse response = vstepSectionService.createVstepSection(request);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", response.getMessage());
+        body.put("data", response.getSection());
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+    
+    /**
+     * Create a new VSTEP Listening section with full data.
+     * Includes parts, transcripts, and multiple choice questions.
+     * Audio files are uploaded as multipart form data.
+     * Admin only endpoint.
+     *
+     * @param request the listening section creation request (JSON part)
+     * @param audioFiles list of audio files for each part (one per part, in order)
+     * @return response containing created section details
+     */
+    @PostMapping(value = "/listening", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Create a new VSTEP Listening section with full data",
+            description = "Creates a new Listening section with parts, transcripts, and MCQ questions. "
+                    + "Send as multipart/form-data with 'data' (JSON) and 'audioFiles' (audio files for each part).",
+            responses = {
+                @ApiResponse(
+                        responseCode = "201",
+                        description = "Listening section created successfully",
+                        content = @Content(schema = @Schema(implementation = CreateVstepSectionResponse.class))
+                    ),
+                @ApiResponse(responseCode = "400", description = "Invalid request body"),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
+                @ApiResponse(responseCode = "404", description = "Test not found (if testId provided)")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> createListeningSection(
+            @Valid @RequestPart("data") CreateListeningSectionRequest request,
+            @RequestPart("audioFiles") List<MultipartFile> audioFiles
+    ) {
+        CreateVstepSectionResponse response = vstepSectionService.createListeningSection(request, audioFiles);
         
         Map<String, Object> body = new HashMap<>();
         body.put("message", response.getMessage());

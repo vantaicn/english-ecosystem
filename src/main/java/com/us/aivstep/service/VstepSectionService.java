@@ -1,5 +1,6 @@
 package com.us.aivstep.service;
 
+import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
 import com.us.aivstep.dto.vstep.UpdateVstepSectionRequest;
@@ -8,6 +9,7 @@ import com.us.aivstep.dto.vstep.VstepSectionListResponse;
 import com.us.aivstep.enums.vstep.EVstepSkill;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Service interface for VSTEP Section operations.
@@ -21,6 +23,15 @@ public interface VstepSectionService {
      * @return response containing created section details
      */
     CreateVstepSectionResponse createVstepSection(CreateVstepSectionRequest request);
+    
+    /**
+     * Create a new VSTEP Listening section with full data (parts, transcripts, questions).
+     *
+     * @param request the listening section creation request
+     * @param audioFiles list of audio files for each part (index matches part order)
+     * @return response containing created section details
+     */
+    CreateVstepSectionResponse createListeningSection(CreateListeningSectionRequest request, List<MultipartFile> audioFiles);
     
     /**
      * Get all VSTEP sections with optional filters.

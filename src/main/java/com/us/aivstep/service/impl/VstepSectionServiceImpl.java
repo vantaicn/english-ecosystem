@@ -1,6 +1,7 @@
 package com.us.aivstep.service.impl;
 
 import com.us.aivstep.constant.Message;
+import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
 import com.us.aivstep.dto.vstep.ListeningPartDetailResponse;
@@ -12,6 +13,7 @@ import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
 import com.us.aivstep.dto.vstep.VstepSectionListResponse;
 import com.us.aivstep.dto.vstep.VstepSectionOverviewResponse;
 import com.us.aivstep.dto.vstep.WritingPartDetailResponse;
+import com.us.aivstep.entity.MultipleChoiceQuestion;
 import com.us.aivstep.entity.Test;
 import com.us.aivstep.entity.VstepListeningPart;
 import com.us.aivstep.entity.VstepReadingPart;
@@ -19,6 +21,8 @@ import com.us.aivstep.entity.VstepSection;
 import com.us.aivstep.entity.VstepSpeakingPart;
 import com.us.aivstep.entity.VstepWritingPart;
 import com.us.aivstep.enums.vstep.EVstepSkill;
+import com.us.aivstep.enums.vstep.EMcqType;
+import com.us.aivstep.repository.MultipleChoiceQuestionRepository;
 import com.us.aivstep.repository.TestRepository;
 import com.us.aivstep.repository.VstepListeningPartRepository;
 import com.us.aivstep.repository.VstepListeningPartTranscriptRepository;
@@ -60,6 +64,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     private final VstepWritingPartRepository writingPartRepository;
     private final VstepSpeakingPartRepository speakingPartRepository;
     private final com.us.aivstep.repository.VstepSectionHistoryRepository sectionHistoryRepository;
+    private final MultipleChoiceQuestionRepository multipleChoiceQuestionRepository;
     
     @Override
     @Transactional
@@ -88,6 +93,179 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .message(Message.SECTION_CREATE_SUCCESS)
                 .section(mapToDetailResponseWithoutParts(savedSection))
                 .build();
+    }
+    
+    @Override
+    @Transactional
+    public CreateVstepSectionResponse createListeningSection(
+            CreateListeningSectionRequest request, List<org.springframework.web.multipart.MultipartFile> audioFiles) {
+        log.info("Creating VSTEP Listening section with {} parts", request.getParts().size());
+        
+        // Validate: number of audio files should match number of parts
+        if (audioFiles == null || audioFiles.size() != request.getParts().size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, 
+                    "Number of audio files (" + (audioFiles != null ? audioFiles.size() : 0) 
+                    + ") must match number of parts (" + request.getParts().size() + ")");
+        }
+        
+        // 1. Create VstepSection with skill = L
+        VstepSection.VstepSectionBuilder sectionBuilder = VstepSection.builder()
+                .skill(EVstepSkill.L)
+                .durationMinutes(request.getDurationMinutes())
+                .name(request.getName());
+        
+        // Attach to test if testId is provided
+        if (request.getTestId() != null) {
+            Test test = testRepository.findById(request.getTestId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.TEST_NOT_FOUND));
+            sectionBuilder.test(test);
+        }
+        
+        VstepSection section = sectionBuilder.build();
+        VstepSection savedSection = vstepSectionRepository.save(section);
+        log.info("Created Listening section with ID: {}", savedSection.getId());
+        
+        int totalQuestions = 0;
+        
+        // 2. Process each part
+        List<CreateListeningSectionRequest.ListeningPartRequest> partRequests = request.getParts();
+        for (int i = 0; i < partRequests.size(); i++) {
+            CreateListeningSectionRequest.ListeningPartRequest partRequest = partRequests.get(i);
+            org.springframework.web.multipart.MultipartFile audioFile = audioFiles.get(i);
+            
+            // 2a. Save audio file to disk
+            String audioUrl = saveAudioFile(audioFile, savedSection.getId(), partRequest.getPartNumber());
+            
+            // 2b. Save transcript paragraphs and collect their IDs
+            Long paragraph1Id = null;
+            Long paragraph2Id = null;
+            Long paragraph3Id = null;
+            
+            if (partRequest.getTranscripts() != null && !partRequest.getTranscripts().isEmpty()) {
+                List<CreateListeningSectionRequest.TranscriptRequest> transcripts = partRequest.getTranscripts();
+                
+                if (transcripts.size() > 3) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, 
+                            "Each part can have at most 3 transcript paragraphs");
+                }
+                
+                if (transcripts.size() >= 1) {
+                    VstepListeningPartTranscript t1 = VstepListeningPartTranscript.builder()
+                            .topic(transcripts.get(0).getTopic())
+                            .transcript(transcripts.get(0).getTranscript())
+                            .build();
+                    paragraph1Id = transcriptRepository.save(t1).getId();
+                }
+                if (transcripts.size() >= 2) {
+                    VstepListeningPartTranscript t2 = VstepListeningPartTranscript.builder()
+                            .topic(transcripts.get(1).getTopic())
+                            .transcript(transcripts.get(1).getTranscript())
+                            .build();
+                    paragraph2Id = transcriptRepository.save(t2).getId();
+                }
+                if (transcripts.size() >= 3) {
+                    VstepListeningPartTranscript t3 = VstepListeningPartTranscript.builder()
+                            .topic(transcripts.get(2).getTopic())
+                            .transcript(transcripts.get(2).getTranscript())
+                            .build();
+                    paragraph3Id = transcriptRepository.save(t3).getId();
+                }
+            }
+            
+            // 2c. Create VstepListeningPart
+            VstepListeningPart listeningPart = VstepListeningPart.builder()
+                    .partNumber(partRequest.getPartNumber())
+                    .audioUrl(audioUrl)
+                    .paragraph1(paragraph1Id)
+                    .paragraph2(paragraph2Id)
+                    .paragraph3(paragraph3Id)
+                    .section(savedSection)
+                    .build();
+            
+            VstepListeningPart savedPart = listeningPartRepository.save(listeningPart);
+            log.info("Created Listening part {} with ID: {}", partRequest.getPartNumber(), savedPart.getId());
+            
+            // 2d. Create MultipleChoiceQuestions
+            if (partRequest.getQuestions() != null && !partRequest.getQuestions().isEmpty()) {
+                List<MultipleChoiceQuestion> questions = new ArrayList<>();
+                
+                for (CreateListeningSectionRequest.QuestionRequest qRequest : partRequest.getQuestions()) {
+                    MultipleChoiceQuestion question = MultipleChoiceQuestion.builder()
+                            .question(qRequest.getQuestion())
+                            .optionA(qRequest.getOptionA())
+                            .optionB(qRequest.getOptionB())
+                            .optionC(qRequest.getOptionC())
+                            .optionD(qRequest.getOptionD())
+                            .correctAnswer(qRequest.getCorrectAnswer())
+                            .explanation(qRequest.getExplanation())
+                            .questionNumber(qRequest.getQuestionNumber())
+                            .type(EMcqType.L)
+                            .listeningPart(savedPart)
+                            .build();
+                    questions.add(question);
+                }
+                
+                multipleChoiceQuestionRepository.saveAll(questions);
+                totalQuestions += questions.size();
+                log.info("Created {} questions for part {}", questions.size(), partRequest.getPartNumber());
+            }
+        }
+        
+        log.info("Listening section created successfully - ID: {}, parts: {}, questions: {}", 
+                savedSection.getId(), request.getParts().size(), totalQuestions);
+        
+        // Build response
+        VstepSectionDetailResponse sectionDetail = VstepSectionDetailResponse.builder()
+                .id(savedSection.getId())
+                .skill(savedSection.getSkill())
+                .durationMinutes(savedSection.getDurationMinutes())
+                .name(savedSection.getName())
+                .testId(savedSection.getTest() != null ? savedSection.getTest().getId() : null)
+                .testName(savedSection.getTest() != null ? savedSection.getTest().getName() : null)
+                .isStandalone(savedSection.getTest() == null)
+                .totalParts(request.getParts().size())
+                .totalQuestions(totalQuestions)
+                .build();
+        
+        return CreateVstepSectionResponse.builder()
+                .message(Message.LISTENING_SECTION_CREATE_SUCCESS)
+                .section(sectionDetail)
+                .build();
+    }
+    
+    /**
+     * Save an audio file to disk.
+     * Path format: uploads/audios/vstep_tests/section{sectionId}/p{partNumber}.mp3
+     *
+     * @param audioFile the audio file to save
+     * @param sectionId the section ID
+     * @param partNumber the part number
+     * @return the relative path to the saved file
+     */
+    private String saveAudioFile(org.springframework.web.multipart.MultipartFile audioFile, Long sectionId, String partNumber) {
+        try {
+            String dirPath = "uploads/audios/vstep_tests/section" + sectionId;
+            java.nio.file.Path directory = java.nio.file.Paths.get(dirPath);
+            java.nio.file.Files.createDirectories(directory);
+            
+            // Get file extension from original filename, default to .mp3
+            String originalFilename = audioFile.getOriginalFilename();
+            String extension = ".mp3";
+            if (originalFilename != null && originalFilename.contains(".")) {
+                extension = originalFilename.substring(originalFilename.lastIndexOf("."));
+            }
+            
+            String fileName = "p" + partNumber + extension;
+            java.nio.file.Path filePath = directory.resolve(fileName);
+            audioFile.transferTo(filePath.toFile());
+            
+            String savedPath = dirPath + "/" + fileName;
+            log.info("Saved audio file to: {}", savedPath);
+            return savedPath;
+        } catch (java.io.IOException e) {
+            log.error("Failed to save audio file for section {} part {}", sectionId, partNumber, e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save audio file: " + e.getMessage());
+        }
     }
     
     @Override

@@ -39,6 +39,7 @@ public class Message {
     public static final String SECTION_CREATE_SUCCESS = "section.create.success";
     public static final String SECTION_UPDATE_SUCCESS = "section.update.success";
     public static final String SECTION_DELETE_SUCCESS = "section.delete.success";
+    public static final String LISTENING_SECTION_CREATE_SUCCESS = "listening.section.create.success";
     
     // VSTEP Practice Messages
     public static final String PRACTICE_START_SUCCESS = "practice.start.success";
