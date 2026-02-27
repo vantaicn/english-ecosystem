@@ -41,6 +41,9 @@ public class Post {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(columnDefinition = "TEXT", nullable = false, unique = true)
+    private String title;
+
     @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
 

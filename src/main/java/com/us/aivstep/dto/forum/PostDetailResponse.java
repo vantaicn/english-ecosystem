@@ -14,6 +14,7 @@ import lombok.Data;
 @Data
 public class PostDetailResponse {
     private Long id;
+    private String title;
     private String content;
     
     @JsonProperty("topic_id")
@@ -114,6 +115,7 @@ public class PostDetailResponse {
     public static PostDetailResponse fromEntity(Post post) {
         PostDetailResponse response = new PostDetailResponse();
         response.setId(post.getId());
+        response.setTitle(post.getTitle());
         response.setContent(post.getContent());
         response.setTopicId(post.getTopicId());
         response.setAuthorId(post.getAuthorId());

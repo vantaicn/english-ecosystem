@@ -100,6 +100,7 @@ public class ForumServiceImpl implements ForumService {
 
         // Create new post
         Post post = Post.builder()
+            .title(request.getTitle())
             .content(request.getContent())
             .topicId(request.getTopicId())
             .authorId(authorId)
