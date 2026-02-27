@@ -2,6 +2,8 @@ package com.us.aivstep.service.impl;
 
 import com.us.aivstep.constant.Message;
 import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
+import com.us.aivstep.dto.vstep.CreateReadingSectionRequest;
+import com.us.aivstep.dto.vstep.CreateWritingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
 import com.us.aivstep.dto.vstep.ListeningPartDetailResponse;
@@ -15,6 +17,7 @@ import com.us.aivstep.dto.vstep.VstepSectionOverviewResponse;
 import com.us.aivstep.dto.vstep.WritingPartDetailResponse;
 import com.us.aivstep.entity.MultipleChoiceQuestion;
 import com.us.aivstep.entity.Test;
+import com.us.aivstep.entity.Topic;
 import com.us.aivstep.entity.VstepListeningPart;
 import com.us.aivstep.entity.VstepReadingPart;
 import com.us.aivstep.entity.VstepSection;
@@ -24,6 +27,7 @@ import com.us.aivstep.enums.vstep.EVstepSkill;
 import com.us.aivstep.enums.vstep.EMcqType;
 import com.us.aivstep.repository.MultipleChoiceQuestionRepository;
 import com.us.aivstep.repository.TestRepository;
+import com.us.aivstep.repository.TopicRepository;
 import com.us.aivstep.repository.VstepListeningPartRepository;
 import com.us.aivstep.repository.VstepListeningPartTranscriptRepository;
 import com.us.aivstep.repository.VstepReadingPartRepository;
@@ -31,6 +35,7 @@ import com.us.aivstep.repository.VstepSectionRepository;
 import com.us.aivstep.repository.VstepSpeakingPartRepository;
 import com.us.aivstep.repository.VstepWritingPartRepository;
 import com.us.aivstep.entity.VstepListeningPartTranscript;
+import com.us.aivstep.enums.forum.TopicType;
 import com.us.aivstep.service.VstepSectionService;
 import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
@@ -65,6 +70,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     private final VstepSpeakingPartRepository speakingPartRepository;
     private final com.us.aivstep.repository.VstepSectionHistoryRepository sectionHistoryRepository;
     private final MultipleChoiceQuestionRepository multipleChoiceQuestionRepository;
+    private final TopicRepository topicRepository;
     
     @Override
     @Transactional
@@ -266,6 +272,155 @@ public class VstepSectionServiceImpl implements VstepSectionService {
             log.error("Failed to save audio file for section {} part {}", sectionId, partNumber, e);
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save audio file: " + e.getMessage());
         }
+    }
+    
+    @Override
+    @Transactional
+    public CreateVstepSectionResponse createReadingSection(CreateReadingSectionRequest request) {
+        log.info("Creating VSTEP Reading section with {} parts", request.getParts().size());
+        
+        // 1. Create VstepSection with skill = R
+        VstepSection.VstepSectionBuilder sectionBuilder = VstepSection.builder()
+                .skill(EVstepSkill.R)
+                .durationMinutes(request.getDurationMinutes())
+                .name(request.getName());
+        
+        if (request.getTestId() != null) {
+            Test test = testRepository.findById(request.getTestId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.TEST_NOT_FOUND));
+            sectionBuilder.test(test);
+        }
+        
+        VstepSection section = sectionBuilder.build();
+        VstepSection savedSection = vstepSectionRepository.save(section);
+        log.info("Created Reading section with ID: {}", savedSection.getId());
+        
+        int totalQuestions = 0;
+        
+        // 2. Process each part
+        for (CreateReadingSectionRequest.ReadingPartRequest partRequest : request.getParts()) {
+            
+            // 2a. Create VstepReadingPart
+            VstepReadingPart readingPart = VstepReadingPart.builder()
+                    .partNumber(partRequest.getPartNumber())
+                    .topic(partRequest.getTopic())
+                    .passage(partRequest.getPassage())
+                    .section(savedSection)
+                    .build();
+            
+            VstepReadingPart savedPart = readingPartRepository.save(readingPart);
+            log.info("Created Reading part {} with ID: {}", partRequest.getPartNumber(), savedPart.getId());
+            
+            // 2b. Create MultipleChoiceQuestions
+            if (partRequest.getQuestions() != null && !partRequest.getQuestions().isEmpty()) {
+                List<MultipleChoiceQuestion> questions = new ArrayList<>();
+                
+                for (CreateReadingSectionRequest.QuestionRequest qRequest : partRequest.getQuestions()) {
+                    MultipleChoiceQuestion question = MultipleChoiceQuestion.builder()
+                            .question(qRequest.getQuestion())
+                            .optionA(qRequest.getOptionA())
+                            .optionB(qRequest.getOptionB())
+                            .optionC(qRequest.getOptionC())
+                            .optionD(qRequest.getOptionD())
+                            .correctAnswer(qRequest.getCorrectAnswer())
+                            .explanation(qRequest.getExplanation())
+                            .questionNumber(qRequest.getQuestionNumber())
+                            .type(EMcqType.R)
+                            .readingPart(savedPart)
+                            .build();
+                    questions.add(question);
+                }
+                
+                multipleChoiceQuestionRepository.saveAll(questions);
+                totalQuestions += questions.size();
+                log.info("Created {} questions for part {}", questions.size(), partRequest.getPartNumber());
+            }
+        }
+        
+        log.info("Reading section created successfully - ID: {}, parts: {}, questions: {}",
+                savedSection.getId(), request.getParts().size(), totalQuestions);
+        
+        VstepSectionDetailResponse sectionDetail = VstepSectionDetailResponse.builder()
+                .id(savedSection.getId())
+                .skill(savedSection.getSkill())
+                .durationMinutes(savedSection.getDurationMinutes())
+                .name(savedSection.getName())
+                .testId(savedSection.getTest() != null ? savedSection.getTest().getId() : null)
+                .testName(savedSection.getTest() != null ? savedSection.getTest().getName() : null)
+                .isStandalone(savedSection.getTest() == null)
+                .totalParts(request.getParts().size())
+                .totalQuestions(totalQuestions)
+                .build();
+        
+        return CreateVstepSectionResponse.builder()
+                .message(Message.READING_SECTION_CREATE_SUCCESS)
+                .section(sectionDetail)
+                .build();
+    }
+    
+    @Override
+    @Transactional
+    public CreateVstepSectionResponse createWritingSection(CreateWritingSectionRequest request) {
+        log.info("Creating VSTEP Writing section with {} parts", request.getParts().size());
+        
+        // 1. Create VstepSection with skill = W
+        VstepSection.VstepSectionBuilder sectionBuilder = VstepSection.builder()
+                .skill(EVstepSkill.W)
+                .durationMinutes(request.getDurationMinutes())
+                .name(request.getName());
+        
+        if (request.getTestId() != null) {
+            Test test = testRepository.findById(request.getTestId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.TEST_NOT_FOUND));
+            sectionBuilder.test(test);
+        }
+        
+        VstepSection section = sectionBuilder.build();
+        VstepSection savedSection = vstepSectionRepository.save(section);
+        log.info("Created Writing section with ID: {}", savedSection.getId());
+        
+        // 2. Process each part
+        for (CreateWritingSectionRequest.WritingPartRequest partRequest : request.getParts()) {
+            
+            // 2a. Create Topic
+            Topic topic = Topic.builder()
+                    .name(partRequest.getTopicName())
+                    .type(TopicType.QUESTION)
+                    .build();
+            Topic savedTopic = topicRepository.save(topic);
+            
+            // 2b. Create VstepWritingPart
+            VstepWritingPart writingPart = VstepWritingPart.builder()
+                    .partNumber(partRequest.getPartNumber())
+                    .description(partRequest.getDescription())
+                    .sample(partRequest.getSample())
+                    .topicId(savedTopic.getId())
+                    .section(savedSection)
+                    .build();
+            
+            writingPartRepository.save(writingPart);
+            log.info("Created Writing part {} with ID: {}", partRequest.getPartNumber(), writingPart.getId());
+        }
+        
+        log.info("Writing section created successfully - ID: {}, parts: {}",
+                savedSection.getId(), request.getParts().size());
+        
+        VstepSectionDetailResponse sectionDetail = VstepSectionDetailResponse.builder()
+                .id(savedSection.getId())
+                .skill(savedSection.getSkill())
+                .durationMinutes(savedSection.getDurationMinutes())
+                .name(savedSection.getName())
+                .testId(savedSection.getTest() != null ? savedSection.getTest().getId() : null)
+                .testName(savedSection.getTest() != null ? savedSection.getTest().getName() : null)
+                .isStandalone(savedSection.getTest() == null)
+                .totalParts(request.getParts().size())
+                .totalQuestions(0)
+                .build();
+        
+        return CreateVstepSectionResponse.builder()
+                .message(Message.WRITING_SECTION_CREATE_SUCCESS)
+                .section(sectionDetail)
+                .build();
     }
     
     @Override

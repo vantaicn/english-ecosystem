@@ -2,6 +2,8 @@ package com.us.aivstep.controller;
 
 import com.us.aivstep.constant.Message;
 import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
+import com.us.aivstep.dto.vstep.CreateReadingSectionRequest;
+import com.us.aivstep.dto.vstep.CreateWritingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
 import com.us.aivstep.dto.vstep.UpdateVstepSectionRequest;
@@ -123,6 +125,80 @@ public class VstepSectionController {
             @RequestPart("audioFiles") List<MultipartFile> audioFiles
     ) {
         CreateVstepSectionResponse response = vstepSectionService.createListeningSection(request, audioFiles);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", response.getMessage());
+        body.put("data", response.getSection());
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+    
+    /**
+     * Create a new VSTEP Reading section with full data.
+     * Includes parts with passages and multiple choice questions.
+     * Admin only endpoint.
+     *
+     * @param request the reading section creation request
+     * @return response containing created section details
+     */
+    @PostMapping("/reading")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Create a new VSTEP Reading section with full data",
+            description = "Creates a new Reading section with parts (topic + passage) and MCQ questions. Admin only.",
+            responses = {
+                @ApiResponse(
+                        responseCode = "201",
+                        description = "Reading section created successfully",
+                        content = @Content(schema = @Schema(implementation = CreateVstepSectionResponse.class))
+                    ),
+                @ApiResponse(responseCode = "400", description = "Invalid request body"),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
+                @ApiResponse(responseCode = "404", description = "Test not found (if testId provided)")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> createReadingSection(
+            @Valid @RequestBody CreateReadingSectionRequest request
+    ) {
+        CreateVstepSectionResponse response = vstepSectionService.createReadingSection(request);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", response.getMessage());
+        body.put("data", response.getSection());
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+    
+    /**
+     * Create a new VSTEP Writing section with full data.
+     * Includes parts with task descriptions and sample answers.
+     * Admin only endpoint.
+     *
+     * @param request the writing section creation request
+     * @return response containing created section details
+     */
+    @PostMapping("/writing")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Create a new VSTEP Writing section with full data",
+            description = "Creates a new Writing section with parts (task description + sample answer). Admin only.",
+            responses = {
+                @ApiResponse(
+                        responseCode = "201",
+                        description = "Writing section created successfully",
+                        content = @Content(schema = @Schema(implementation = CreateVstepSectionResponse.class))
+                    ),
+                @ApiResponse(responseCode = "400", description = "Invalid request body"),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
+                @ApiResponse(responseCode = "404", description = "Test not found (if testId provided)")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> createWritingSection(
+            @Valid @RequestBody CreateWritingSectionRequest request
+    ) {
+        CreateVstepSectionResponse response = vstepSectionService.createWritingSection(request);
         
         Map<String, Object> body = new HashMap<>();
         body.put("message", response.getMessage());

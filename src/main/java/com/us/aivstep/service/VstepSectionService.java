@@ -1,6 +1,8 @@
 package com.us.aivstep.service;
 
 import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
+import com.us.aivstep.dto.vstep.CreateReadingSectionRequest;
+import com.us.aivstep.dto.vstep.CreateWritingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
 import com.us.aivstep.dto.vstep.UpdateVstepSectionRequest;
@@ -32,6 +34,22 @@ public interface VstepSectionService {
      * @return response containing created section details
      */
     CreateVstepSectionResponse createListeningSection(CreateListeningSectionRequest request, List<MultipartFile> audioFiles);
+    
+    /**
+     * Create a new VSTEP Reading section with full data (parts with passages and questions).
+     *
+     * @param request the reading section creation request
+     * @return response containing created section details
+     */
+    CreateVstepSectionResponse createReadingSection(CreateReadingSectionRequest request);
+    
+    /**
+     * Create a new VSTEP Writing section with full data (parts with tasks and sample answers).
+     *
+     * @param request the writing section creation request
+     * @return response containing created section details
+     */
+    CreateVstepSectionResponse createWritingSection(CreateWritingSectionRequest request);
     
     /**
      * Get all VSTEP sections with optional filters.
