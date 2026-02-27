@@ -638,14 +638,7 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
         
         // Fetch questions by partId directly (much simpler!)
         List<MultipleChoiceQuestion> questions = mcqRepository.findAll().stream()
-            .filter(q -> {
-                if (skill == EVstepSkill.L && q.getListeningPart() != null) {
-                    return q.getListeningPart().getId().equals(partId);
-                } else if (skill == EVstepSkill.R && q.getReadingPart() != null) {
-                    return q.getReadingPart().getId().equals(partId);
-                }
-                return false;
-            })
+            .filter(q -> q.getPartId() != null && q.getPartId().equals(partId))
             .toList();
         
         if (questions.isEmpty()) {

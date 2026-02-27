@@ -1,6 +1,11 @@
 package com.us.aivstep.controller;
 
 import com.us.aivstep.constant.Message;
+import com.us.aivstep.dto.vstep.AssembleVstepTestRequest;
+import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
+import com.us.aivstep.dto.vstep.CreateReadingSectionRequest;
+import com.us.aivstep.dto.vstep.CreateSpeakingSectionRequest;
+import com.us.aivstep.dto.vstep.CreateWritingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
 import com.us.aivstep.dto.vstep.UpdateVstepSectionRequest;
@@ -18,12 +23,14 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -34,7 +41,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * REST Controller for VSTEP Section management.
@@ -81,6 +90,194 @@ public class VstepSectionController {
         Map<String, Object> body = new HashMap<>();
         body.put("message", response.getMessage());
         body.put("data", response.getSection());
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+    
+    /**
+     * Create a new VSTEP Listening section with full data.
+     * Includes parts, transcripts, and multiple choice questions.
+     * Audio files are uploaded as multipart form data.
+     * Admin only endpoint.
+     *
+     * @param request the listening section creation request (JSON part)
+     * @param audioFiles list of audio files for each part (one per part, in order)
+     * @return response containing created section details
+     */
+    @PostMapping(value = "/listening", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Create a new VSTEP Listening section with full data",
+            description = "Creates a new Listening section with parts, transcripts, and MCQ questions. "
+                    + "Send as multipart/form-data with 'data' (JSON) and 'audioFiles' (audio files for each part).",
+            responses = {
+                @ApiResponse(
+                        responseCode = "201",
+                        description = "Listening section created successfully",
+                        content = @Content(schema = @Schema(implementation = CreateVstepSectionResponse.class))
+                    ),
+                @ApiResponse(responseCode = "400", description = "Invalid request body"),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
+                @ApiResponse(responseCode = "404", description = "Test not found (if testId provided)")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> createListeningSection(
+            @RequestPart("data") String requestJson,
+            @RequestPart(value = "audioFiles", required = false) List<MultipartFile> audioFiles
+    ) throws com.fasterxml.jackson.core.JsonProcessingException {
+        com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        CreateListeningSectionRequest request = objectMapper.readValue(requestJson, CreateListeningSectionRequest.class);
+        
+        CreateVstepSectionResponse response = vstepSectionService.createListeningSection(request, audioFiles);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", response.getMessage());
+        body.put("data", response.getSection());
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+    
+    /**
+     * Create a new VSTEP Reading section with full data.
+     * Includes parts with passages and multiple choice questions.
+     * Admin only endpoint.
+     *
+     * @param request the reading section creation request
+     * @return response containing created section details
+     */
+    @PostMapping("/reading")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Create a new VSTEP Reading section with full data",
+            description = "Creates a new Reading section with parts (topic + passage) and MCQ questions. Admin only.",
+            responses = {
+                @ApiResponse(
+                        responseCode = "201",
+                        description = "Reading section created successfully",
+                        content = @Content(schema = @Schema(implementation = CreateVstepSectionResponse.class))
+                    ),
+                @ApiResponse(responseCode = "400", description = "Invalid request body"),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
+                @ApiResponse(responseCode = "404", description = "Test not found (if testId provided)")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> createReadingSection(
+            @Valid @RequestBody CreateReadingSectionRequest request
+    ) {
+        CreateVstepSectionResponse response = vstepSectionService.createReadingSection(request);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", response.getMessage());
+        body.put("data", response.getSection());
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+    
+    /**
+     * Create a new VSTEP Writing section with full data.
+     * Includes parts with task descriptions and sample answers.
+     * Admin only endpoint.
+     *
+     * @param request the writing section creation request
+     * @return response containing created section details
+     */
+    @PostMapping("/writing")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Create a new VSTEP Writing section with full data",
+            description = "Creates a new Writing section with parts (task description + sample answer). Admin only.",
+            responses = {
+                @ApiResponse(
+                        responseCode = "201",
+                        description = "Writing section created successfully",
+                        content = @Content(schema = @Schema(implementation = CreateVstepSectionResponse.class))
+                    ),
+                @ApiResponse(responseCode = "400", description = "Invalid request body"),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
+                @ApiResponse(responseCode = "404", description = "Test not found (if testId provided)")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> createWritingSection(
+            @Valid @RequestBody CreateWritingSectionRequest request
+    ) {
+        CreateVstepSectionResponse response = vstepSectionService.createWritingSection(request);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", response.getMessage());
+        body.put("data", response.getSection());
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+    
+    /**
+     * Create a new VSTEP Speaking section with full data.
+     * Includes parts with task descriptions, sample transcripts, and optional audio.
+     * Admin only endpoint.
+     *
+     * @param request the speaking section creation request
+     * @return response containing created section details
+     */
+    @PostMapping("/speaking")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Create a new VSTEP Speaking section with full data",
+            description = "Creates a new Speaking section with parts (name + description + sample transcript). Admin only.",
+            responses = {
+                @ApiResponse(
+                        responseCode = "201",
+                        description = "Speaking section created successfully",
+                        content = @Content(schema = @Schema(implementation = CreateVstepSectionResponse.class))
+                    ),
+                @ApiResponse(responseCode = "400", description = "Invalid request body"),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
+                @ApiResponse(responseCode = "404", description = "Test not found (if testId provided)")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> createSpeakingSection(
+            @Valid @RequestBody CreateSpeakingSectionRequest request
+    ) {
+        CreateVstepSectionResponse response = vstepSectionService.createSpeakingSection(request);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", response.getMessage());
+        body.put("data", response.getSection());
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+    
+    /**
+     * Assemble a full VSTEP test from 4 existing standalone sections.
+     * Links the Listening, Reading, Writing, and Speaking sections to a new test.
+     * Admin only endpoint.
+     *
+     * @param request contains test name and section IDs
+     * @return response containing assembled test details
+     */
+    @PostMapping("/assemble")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Assemble a full VSTEP test from 4 existing sections",
+            description = "Creates a new test and links 4 standalone sections (L, R, W, S) to it. Admin only.",
+            responses = {
+                @ApiResponse(responseCode = "201", description = "Test assembled successfully"),
+                @ApiResponse(responseCode = "400", description = "Invalid request or section already linked"),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
+                @ApiResponse(responseCode = "404", description = "One or more sections not found")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> assembleFullTest(
+            @Valid @RequestBody AssembleVstepTestRequest request
+    ) {
+        Map<String, Object> result = vstepSectionService.assembleFullTest(request);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", "Full VSTEP test assembled successfully");
+        body.put("data", result);
         
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }

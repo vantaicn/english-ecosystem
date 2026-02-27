@@ -47,7 +47,8 @@ public class VstepReadingPart {
     @JoinColumn(name = "section_id", nullable = false)
     private VstepSection section;
     
-    @OneToMany(mappedBy = "readingPart", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "part_id", referencedColumnName = "id", insertable = false, updatable = false)
     @org.hibernate.annotations.SQLRestriction("type = 'R'")
     @Builder.Default
     private List<MultipleChoiceQuestion> questions = new ArrayList<>();
@@ -57,7 +58,7 @@ public class VstepReadingPart {
      */
     public void addQuestion(MultipleChoiceQuestion question) {
         questions.add(question);
-        question.setReadingPart(this);
+        question.setPartId(this.getId());
     }
     
     /**
@@ -65,6 +66,6 @@ public class VstepReadingPart {
      */
     public void removeQuestion(MultipleChoiceQuestion question) {
         questions.remove(question);
-        question.setReadingPart(null);
+        question.setPartId(null);
     }
 }

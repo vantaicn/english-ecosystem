@@ -185,8 +185,12 @@ public class VstepTestServiceImpl implements VstepTestService {
                 int totalParts = (int) (listeningPartsCount + readingPartsCount 
                         + writingPartsCount + speakingPartsCount);
                 
-                // Count questions for this section
-                long questionsCount = questionRepository.countBySectionId(section.getId());
+                // Count questions for this section (sum from listening + reading parts)
+                long listeningQuestions = listeningPartRepository.findBySectionId(section.getId())
+                        .stream().mapToLong(p -> questionRepository.countByPartId(p.getId())).sum();
+                long readingQuestions = readingPartRepository.findBySectionId(section.getId())
+                        .stream().mapToLong(p -> questionRepository.countByPartId(p.getId())).sum();
+                long questionsCount = listeningQuestions + readingQuestions;
                 
                 return VstepSectionSummary.builder()
                     .id(section.getId())
