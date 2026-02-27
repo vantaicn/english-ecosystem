@@ -12,12 +12,18 @@ public class CustomUserDetails implements UserDetails {
     private final String username;
     private final String password;
     private final String role;
+    private final boolean enabled;
 
     public CustomUserDetails(Long id, String username, String password, String role) {
+        this(id, username, password, role, true);
+    }
+
+    public CustomUserDetails(Long id, String username, String password, String role, boolean enabled) {
         this.id = id;
         this.username = username;
         this.password = password;
         this.role = role;
+        this.enabled = enabled;
     }
 
     public Long getId() {
@@ -60,6 +66,6 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return enabled;
     }
 }
