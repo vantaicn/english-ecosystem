@@ -4,6 +4,7 @@ import static com.us.aivstep.constant.Message.USER_NOT_FOUND;
 
 import com.us.aivstep.configs.CustomUserDetails;
 import com.us.aivstep.entity.User;
+import com.us.aivstep.enums.user.EStatus;
 import com.us.aivstep.repository.UserRepository;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -27,7 +28,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             user.getId(),
             user.getEmail(),
             user.getPassword(),
-            user.getRole().toString()
+            user.getRole().toString(),
+            !EStatus.DEACTIVE.equals(user.getStatus())
         );
     }
 }

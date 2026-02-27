@@ -385,6 +385,24 @@ public class PaymentService {
     }
 
     /**
+     * Admin: lấy tất cả lịch sử thanh toán (payment_transactions) có phân trang, kèm tổng số lượng giao dịch.
+     */
+    public PaymentHistoryResponse getAdminPaymentHistory(int page, int size) {
+        Pageable pageable = PageRequest.of(page < 1 ? 0 : page - 1, size <= 0 ? 10 : Math.min(size, 100));
+        Page<PaymentTransaction> pageResult = paymentTransactionRepository.findAllByOrderByCreatedAtDesc(pageable);
+        List<PaymentHistoryItemResponse> items = pageResult.getContent().stream()
+            .map(PaymentHistoryItemResponse::fromEntity)
+            .collect(Collectors.toList());
+        return PaymentHistoryResponse.builder()
+            .items(items)
+            .totalElements(pageResult.getTotalElements())
+            .totalPages(pageResult.getTotalPages())
+            .currentPage(pageResult.getNumber() + 1)
+            .pageSize(pageResult.getSize())
+            .build();
+    }
+
+    /**
      * Get token packages (token_definition where type = RECHARGE and is_active = true).
      */
     public List<TokenPackageResponse> getTokenPackages() {

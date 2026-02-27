@@ -7,6 +7,7 @@ import static com.us.aivstep.constant.Message.INVALID_REFRESH_TOKEN;
 import static com.us.aivstep.constant.Message.REFRESH_TOKEN_EXPIRED;
 import static com.us.aivstep.constant.Message.USER_NOT_FOUND;
 import static com.us.aivstep.constant.Message.USER_STATUS_INVALID;
+import static com.us.aivstep.constant.Message.USER_DEACTIVE;
 import static com.us.aivstep.constant.Message.USER_UNVERIFIED_EXPIRED;
 import static com.us.aivstep.constant.Message.USER_UNVERIFIED_NOT_EXPIRED;
 import static com.us.aivstep.constant.Message.VERIFICATION_CODE_NOT_FOUND;
@@ -102,6 +103,9 @@ public class AuthServiceImpl implements AuthService {
                 throw new ResponseStatusException(HttpStatus.valueOf(405), USER_UNVERIFIED_NOT_EXPIRED);
             else
                 throw new ResponseStatusException(HttpStatus.valueOf(406), USER_UNVERIFIED_EXPIRED);
+        }
+        if (EStatus.DEACTIVE.equals(user.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, USER_DEACTIVE);
         }
 
         String accessToken = jwtUtil.generateAccessToken(user.getEmail(), user.getRole().toString());

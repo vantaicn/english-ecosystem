@@ -23,6 +23,7 @@ public class Message {
     public static final String USER_VERIFIED_SUCCESS = "user.verified.success";
     public static final String USER_UNVERIFIED_NOT_EXPIRED = "user.unverified.not.expired";
     public static final String USER_UNVERIFIED_EXPIRED = "user.unverified.expired";
+    public static final String USER_DEACTIVE = "user.deactive";
     public static final String VERIFICATION_CODE_NOT_FOUND = "user.verification.code.not.found";
 
     // VSTEP Test Messages
@@ -146,6 +147,7 @@ public class Message {
     public static final String PAYMENT_HISTORY_SUCCESS = "payment.history.success";
     public static final String PAYMENT_PACKAGES_SUCCESS = "payment.packages.success";
     public static final String PAYMENT_WALLET_SUMMARY_SUCCESS = "payment.wallet.summary.success";
+    public static final String PAYMENT_ADMIN_HISTORY_SUCCESS = "payment.admin.history.success";
 
     // Notification messages
     public static final String NOTIFICATION_LIST_SUCCESS = "notification.list.success";

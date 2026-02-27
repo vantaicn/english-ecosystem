@@ -1,5 +1,6 @@
 package com.us.aivstep.controller;
 
+import static com.us.aivstep.constant.Message.PAYMENT_ADMIN_HISTORY_SUCCESS;
 import static com.us.aivstep.constant.Message.PAYMENT_CHECKOUT_SUCCESS;
 import static com.us.aivstep.constant.Message.PAYMENT_HISTORY_SUCCESS;
 import static com.us.aivstep.constant.Message.PAYMENT_PACKAGES_SUCCESS;
@@ -30,6 +31,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -75,6 +77,24 @@ public class PaymentController {
         PaymentHistoryResponse data = paymentService.getPaymentHistory(userId, page, size);
         Map<String, Object> response = new HashMap<>();
         response.put("message", PAYMENT_HISTORY_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Admin: get all payment transactions", description = "Returns paginated list of all payment_transactions with total count. Admin only.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Payment history retrieved", content = @Content),
+        @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden (Admin only)", content = @Content)
+    })
+    @GetMapping("/admin/history")
+    public ResponseEntity<?> getAdminPaymentHistory(
+        @Parameter(description = "Page number (1-based)", example = "1") @RequestParam(defaultValue = "1") Integer page,
+        @Parameter(description = "Page size", example = "10") @RequestParam(defaultValue = "10") Integer size) {
+        PaymentHistoryResponse data = paymentService.getAdminPaymentHistory(page, size);
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", PAYMENT_ADMIN_HISTORY_SUCCESS);
         response.put("data", data);
         return ResponseEntity.ok(response);
     }

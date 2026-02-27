@@ -21,6 +21,8 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
 
     Page<PaymentTransaction> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
 
+    Page<PaymentTransaction> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
     @Query("SELECT COALESCE(SUM(p.amount), 0) FROM PaymentTransaction p WHERE p.userId = :userId AND p.status = :status")
     BigDecimal sumAmountByUserIdAndStatus(@Param("userId") Long userId, @Param("status") PaymentStatus status);
 }
