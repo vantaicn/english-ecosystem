@@ -210,9 +210,32 @@ public class AuthController {
         );
     }
 
+    @Operation(
+        summary = "Reset password",
+        description = "Generate a new random password when user forgets their password."
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Send mail successfully"),
+        @ApiResponse(responseCode = "404", description = "Email not found"),
+    })
     @PostMapping("/forgot-password/{email}")
     public ResponseEntity<?> forgot(@PathVariable String email) {
         authService.forgotPassword(email);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+        summary = "Send verification mail.",
+        description = "Resend a verification mail when user had not verified their account yet."
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Send mail successfully"),
+        @ApiResponse(responseCode = "400", description = "Account status is invalid"),
+        @ApiResponse(responseCode = "404", description = "Email not found"),
+    })
+    @PostMapping("/verification/{email}")
+    public ResponseEntity<?> sendVerificationMail(@PathVariable String email) {
+        authService.sendVerificationMail(email);
         return ResponseEntity.ok().build();
     }
 }
