@@ -3,6 +3,7 @@ package com.us.aivstep.service.impl;
 import com.us.aivstep.constant.Message;
 import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
 import com.us.aivstep.dto.vstep.CreateReadingSectionRequest;
+import com.us.aivstep.dto.vstep.CreateSpeakingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateWritingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
@@ -419,6 +420,73 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         
         return CreateVstepSectionResponse.builder()
                 .message(Message.WRITING_SECTION_CREATE_SUCCESS)
+                .section(sectionDetail)
+                .build();
+    }
+    
+    @Override
+    @Transactional
+    public CreateVstepSectionResponse createSpeakingSection(CreateSpeakingSectionRequest request) {
+        log.info("Creating VSTEP Speaking section with {} parts", request.getParts().size());
+        
+        // 1. Create VstepSection with skill = S
+        VstepSection.VstepSectionBuilder sectionBuilder = VstepSection.builder()
+                .skill(EVstepSkill.S)
+                .durationMinutes(request.getDurationMinutes())
+                .name(request.getName());
+        
+        if (request.getTestId() != null) {
+            Test test = testRepository.findById(request.getTestId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.TEST_NOT_FOUND));
+            sectionBuilder.test(test);
+        }
+        
+        VstepSection section = sectionBuilder.build();
+        VstepSection savedSection = vstepSectionRepository.save(section);
+        log.info("Created Speaking section with ID: {}", savedSection.getId());
+        
+        // 2. Process each part
+        for (CreateSpeakingSectionRequest.SpeakingPartRequest partRequest : request.getParts()) {
+            
+            // 2a. Create Topic
+            Topic topic = Topic.builder()
+                    .name(partRequest.getTopicName())
+                    .type(TopicType.QUESTION)
+                    .build();
+            Topic savedTopic = topicRepository.save(topic);
+            
+            // 2b. Create VstepSpeakingPart
+            VstepSpeakingPart speakingPart = VstepSpeakingPart.builder()
+                    .partNumber(partRequest.getPartNumber())
+                    .name(partRequest.getName())
+                    .description(partRequest.getDescription())
+                    .transcriptSample(partRequest.getTranscriptSample())
+                    .audioSampleUrl(partRequest.getAudioSampleUrl())
+                    .topicId(savedTopic.getId())
+                    .section(savedSection)
+                    .build();
+            
+            speakingPartRepository.save(speakingPart);
+            log.info("Created Speaking part {} with ID: {}", partRequest.getPartNumber(), speakingPart.getId());
+        }
+        
+        log.info("Speaking section created successfully - ID: {}, parts: {}",
+                savedSection.getId(), request.getParts().size());
+        
+        VstepSectionDetailResponse sectionDetail = VstepSectionDetailResponse.builder()
+                .id(savedSection.getId())
+                .skill(savedSection.getSkill())
+                .durationMinutes(savedSection.getDurationMinutes())
+                .name(savedSection.getName())
+                .testId(savedSection.getTest() != null ? savedSection.getTest().getId() : null)
+                .testName(savedSection.getTest() != null ? savedSection.getTest().getName() : null)
+                .isStandalone(savedSection.getTest() == null)
+                .totalParts(request.getParts().size())
+                .totalQuestions(0)
+                .build();
+        
+        return CreateVstepSectionResponse.builder()
+                .message(Message.SPEAKING_SECTION_CREATE_SUCCESS)
                 .section(sectionDetail)
                 .build();
     }

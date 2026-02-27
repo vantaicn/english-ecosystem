@@ -3,6 +3,7 @@ package com.us.aivstep.controller;
 import com.us.aivstep.constant.Message;
 import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
 import com.us.aivstep.dto.vstep.CreateReadingSectionRequest;
+import com.us.aivstep.dto.vstep.CreateSpeakingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateWritingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
@@ -199,6 +200,43 @@ public class VstepSectionController {
             @Valid @RequestBody CreateWritingSectionRequest request
     ) {
         CreateVstepSectionResponse response = vstepSectionService.createWritingSection(request);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", response.getMessage());
+        body.put("data", response.getSection());
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+    
+    /**
+     * Create a new VSTEP Speaking section with full data.
+     * Includes parts with task descriptions, sample transcripts, and optional audio.
+     * Admin only endpoint.
+     *
+     * @param request the speaking section creation request
+     * @return response containing created section details
+     */
+    @PostMapping("/speaking")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Create a new VSTEP Speaking section with full data",
+            description = "Creates a new Speaking section with parts (name + description + sample transcript). Admin only.",
+            responses = {
+                @ApiResponse(
+                        responseCode = "201",
+                        description = "Speaking section created successfully",
+                        content = @Content(schema = @Schema(implementation = CreateVstepSectionResponse.class))
+                    ),
+                @ApiResponse(responseCode = "400", description = "Invalid request body"),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
+                @ApiResponse(responseCode = "404", description = "Test not found (if testId provided)")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> createSpeakingSection(
+            @Valid @RequestBody CreateSpeakingSectionRequest request
+    ) {
+        CreateVstepSectionResponse response = vstepSectionService.createSpeakingSection(request);
         
         Map<String, Object> body = new HashMap<>();
         body.put("message", response.getMessage());

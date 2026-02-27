@@ -2,6 +2,7 @@ package com.us.aivstep.service;
 
 import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
 import com.us.aivstep.dto.vstep.CreateReadingSectionRequest;
+import com.us.aivstep.dto.vstep.CreateSpeakingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateWritingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
@@ -50,6 +51,14 @@ public interface VstepSectionService {
      * @return response containing created section details
      */
     CreateVstepSectionResponse createWritingSection(CreateWritingSectionRequest request);
+    
+    /**
+     * Create a new VSTEP Speaking section with full data (parts with topics and sample transcripts).
+     *
+     * @param request the speaking section creation request
+     * @return response containing created section details
+     */
+    CreateVstepSectionResponse createSpeakingSection(CreateSpeakingSectionRequest request);
     
     /**
      * Get all VSTEP sections with optional filters.
