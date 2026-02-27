@@ -1,5 +1,6 @@
 package com.us.aivstep.service;
 
+import com.us.aivstep.dto.vstep.AssembleVstepTestRequest;
 import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
 import com.us.aivstep.dto.vstep.CreateReadingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateSpeakingSectionRequest;
@@ -11,6 +12,7 @@ import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
 import com.us.aivstep.dto.vstep.VstepSectionListResponse;
 import com.us.aivstep.enums.vstep.EVstepSkill;
 import java.util.List;
+import java.util.Map;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -59,6 +61,14 @@ public interface VstepSectionService {
      * @return response containing created section details
      */
     CreateVstepSectionResponse createSpeakingSection(CreateSpeakingSectionRequest request);
+    
+    /**
+     * Assemble a full VSTEP test from 4 existing standalone sections.
+     *
+     * @param request contains the test name and IDs of the 4 sections (L, R, W, S)
+     * @return response containing the created test details
+     */
+    Map<String, Object> assembleFullTest(AssembleVstepTestRequest request);
     
     /**
      * Get all VSTEP sections with optional filters.

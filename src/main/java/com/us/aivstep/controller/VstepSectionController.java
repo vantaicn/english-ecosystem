@@ -1,6 +1,7 @@
 package com.us.aivstep.controller;
 
 import com.us.aivstep.constant.Message;
+import com.us.aivstep.dto.vstep.AssembleVstepTestRequest;
 import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
 import com.us.aivstep.dto.vstep.CreateReadingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateSpeakingSectionRequest;
@@ -241,6 +242,39 @@ public class VstepSectionController {
         Map<String, Object> body = new HashMap<>();
         body.put("message", response.getMessage());
         body.put("data", response.getSection());
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+    
+    /**
+     * Assemble a full VSTEP test from 4 existing standalone sections.
+     * Links the Listening, Reading, Writing, and Speaking sections to a new test.
+     * Admin only endpoint.
+     *
+     * @param request contains test name and section IDs
+     * @return response containing assembled test details
+     */
+    @PostMapping("/assemble")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Assemble a full VSTEP test from 4 existing sections",
+            description = "Creates a new test and links 4 standalone sections (L, R, W, S) to it. Admin only.",
+            responses = {
+                @ApiResponse(responseCode = "201", description = "Test assembled successfully"),
+                @ApiResponse(responseCode = "400", description = "Invalid request or section already linked"),
+                @ApiResponse(responseCode = "401", description = "Not authenticated"),
+                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
+                @ApiResponse(responseCode = "404", description = "One or more sections not found")
+            }
+    )
+    public ResponseEntity<Map<String, Object>> assembleFullTest(
+            @Valid @RequestBody AssembleVstepTestRequest request
+    ) {
+        Map<String, Object> result = vstepSectionService.assembleFullTest(request);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", "Full VSTEP test assembled successfully");
+        body.put("data", result);
         
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }

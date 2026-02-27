@@ -1,6 +1,7 @@
 package com.us.aivstep.service.impl;
 
 import com.us.aivstep.constant.Message;
+import com.us.aivstep.dto.vstep.AssembleVstepTestRequest;
 import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
 import com.us.aivstep.dto.vstep.CreateReadingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateSpeakingSectionRequest;
@@ -26,6 +27,7 @@ import com.us.aivstep.entity.VstepSpeakingPart;
 import com.us.aivstep.entity.VstepWritingPart;
 import com.us.aivstep.enums.vstep.EVstepSkill;
 import com.us.aivstep.enums.vstep.EMcqType;
+import com.us.aivstep.enums.vstep.ETestLabel;
 import com.us.aivstep.repository.MultipleChoiceQuestionRepository;
 import com.us.aivstep.repository.TestRepository;
 import com.us.aivstep.repository.TopicRepository;
@@ -489,6 +491,84 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .message(Message.SPEAKING_SECTION_CREATE_SUCCESS)
                 .section(sectionDetail)
                 .build();
+    }
+    
+    @Override
+    @Transactional
+    public Map<String, Object> assembleFullTest(AssembleVstepTestRequest request) {
+        log.info("Assembling full VSTEP test: {}", request.getName());
+        
+        // 1. Validate all 4 sections exist and have correct skills
+        VstepSection listeningSection = vstepSectionRepository.findById(request.getListeningSectionId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Listening section not found"));
+        VstepSection readingSection = vstepSectionRepository.findById(request.getReadingSectionId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Reading section not found"));
+        VstepSection writingSection = vstepSectionRepository.findById(request.getWritingSectionId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Writing section not found"));
+        VstepSection speakingSection = vstepSectionRepository.findById(request.getSpeakingSectionId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Speaking section not found"));
+        
+        // Validate skill types
+        if (listeningSection.getSkill() != EVstepSkill.L) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section " + listeningSection.getId() + " is not a Listening section");
+        }
+        if (readingSection.getSkill() != EVstepSkill.R) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section " + readingSection.getId() + " is not a Reading section");
+        }
+        if (writingSection.getSkill() != EVstepSkill.W) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section " + writingSection.getId() + " is not a Writing section");
+        }
+        if (speakingSection.getSkill() != EVstepSkill.S) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section " + speakingSection.getId() + " is not a Speaking section");
+        }
+        
+        // Validate sections are standalone (not already linked to a test)
+        if (listeningSection.getTest() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Listening section " + listeningSection.getId() + " is already linked to test " + listeningSection.getTest().getId());
+        }
+        if (readingSection.getTest() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reading section " + readingSection.getId() + " is already linked to test " + readingSection.getTest().getId());
+        }
+        if (writingSection.getTest() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Writing section " + writingSection.getId() + " is already linked to test " + writingSection.getTest().getId());
+        }
+        if (speakingSection.getTest() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Speaking section " + speakingSection.getId() + " is already linked to test " + speakingSection.getTest().getId());
+        }
+        
+        // 2. Create the Test entity
+        Test test = Test.builder()
+                .name(request.getName())
+                .testLabel(ETestLabel.VSTEP)
+                .attemptCount(0)
+                .build();
+        Test savedTest = testRepository.save(test);
+        log.info("Created test with ID: {}", savedTest.getId());
+        
+        // 3. Link all sections to the test
+        listeningSection.setTest(savedTest);
+        readingSection.setTest(savedTest);
+        writingSection.setTest(savedTest);
+        speakingSection.setTest(savedTest);
+        
+        vstepSectionRepository.save(listeningSection);
+        vstepSectionRepository.save(readingSection);
+        vstepSectionRepository.save(writingSection);
+        vstepSectionRepository.save(speakingSection);
+        
+        log.info("Assembled full VSTEP test '{}' with sections L={}, R={}, W={}, S={}",
+                savedTest.getName(), listeningSection.getId(), readingSection.getId(),
+                writingSection.getId(), speakingSection.getId());
+        
+        // 4. Build response
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("test_id", savedTest.getId());
+        result.put("test_name", savedTest.getName());
+        result.put("listening_section_id", listeningSection.getId());
+        result.put("reading_section_id", readingSection.getId());
+        result.put("writing_section_id", writingSection.getId());
+        result.put("speaking_section_id", speakingSection.getId());
+        return result;
     }
     
     @Override
