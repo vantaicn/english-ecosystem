@@ -209,7 +209,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                             .explanation(qRequest.getExplanation())
                             .questionNumber(qRequest.getQuestionNumber())
                             .type(EMcqType.L)
-                            .listeningPart(savedPart)
+                            .partId(savedPart.getId())
                             .build();
                     questions.add(question);
                 }
@@ -254,7 +254,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     private String saveAudioFile(org.springframework.web.multipart.MultipartFile audioFile, Long sectionId, String partNumber) {
         try {
             String dirPath = "uploads/audios/vstep_tests/section" + sectionId;
-            java.nio.file.Path directory = java.nio.file.Paths.get(dirPath);
+            java.nio.file.Path directory = java.nio.file.Paths.get(System.getProperty("user.dir"), dirPath);
             java.nio.file.Files.createDirectories(directory);
             
             // Get file extension from original filename, default to .mp3
@@ -329,7 +329,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                             .explanation(qRequest.getExplanation())
                             .questionNumber(qRequest.getQuestionNumber())
                             .type(EMcqType.R)
-                            .readingPart(savedPart)
+                            .partId(savedPart.getId())
                             .build();
                     questions.add(question);
                 }

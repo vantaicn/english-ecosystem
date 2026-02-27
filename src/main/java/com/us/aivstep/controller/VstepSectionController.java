@@ -123,9 +123,12 @@ public class VstepSectionController {
             }
     )
     public ResponseEntity<Map<String, Object>> createListeningSection(
-            @Valid @RequestPart("data") CreateListeningSectionRequest request,
-            @RequestPart("audioFiles") List<MultipartFile> audioFiles
-    ) {
+            @RequestPart("data") String requestJson,
+            @RequestPart(value = "audioFiles", required = false) List<MultipartFile> audioFiles
+    ) throws com.fasterxml.jackson.core.JsonProcessingException {
+        com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        CreateListeningSectionRequest request = objectMapper.readValue(requestJson, CreateListeningSectionRequest.class);
+        
         CreateVstepSectionResponse response = vstepSectionService.createListeningSection(request, audioFiles);
         
         Map<String, Object> body = new HashMap<>();
