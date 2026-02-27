@@ -18,6 +18,7 @@ public class Message {
     public static final String ERROR_RETRIEVING_USERS = "error.retrieving.users";
     public static final String AVATAR_UPDATE_SUCCESS = "avatar.update.success";
     public static final String USER_STATUS_UPDATE_SUCCESS = "user.status.update.success";
+    public static final String USER_STATUS_INVALID = "user.status.invalid";
     public static final String USER_DETAIL_SUCCESS = "user.detail.success";
     public static final String USER_VERIFIED_SUCCESS = "user.verified.success";
     public static final String USER_UNVERIFIED_NOT_EXPIRED = "user.unverified.not.expired";

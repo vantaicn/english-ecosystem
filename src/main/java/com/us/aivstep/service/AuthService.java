@@ -16,4 +16,6 @@ public interface AuthService {
     void verification(String code);
 
     void forgotPassword(String email);
+
+    void sendVerificationMail(String email);
 }

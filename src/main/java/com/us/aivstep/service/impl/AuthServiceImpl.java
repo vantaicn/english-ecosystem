@@ -6,6 +6,7 @@ import static com.us.aivstep.constant.Message.INVALID_CREDENTIALS;
 import static com.us.aivstep.constant.Message.INVALID_REFRESH_TOKEN;
 import static com.us.aivstep.constant.Message.REFRESH_TOKEN_EXPIRED;
 import static com.us.aivstep.constant.Message.USER_NOT_FOUND;
+import static com.us.aivstep.constant.Message.USER_STATUS_INVALID;
 import static com.us.aivstep.constant.Message.USER_UNVERIFIED_EXPIRED;
 import static com.us.aivstep.constant.Message.USER_UNVERIFIED_NOT_EXPIRED;
 import static com.us.aivstep.constant.Message.VERIFICATION_CODE_NOT_FOUND;
@@ -43,7 +44,8 @@ public class AuthServiceImpl implements AuthService {
     private final JwtUtil jwtUtil;
     private final UserService userService;
     private final MailService mailService;
-
+    private final Integer VERIFICATION_CODE_LENGHT = 49;
+    private final String VERIFICATION_SUBJECT = "Xác minh email của bạn cho VSER";
     private final static String VERIFICATION_URL = "http://194.233.77.39:8080/api/v1/auth/";
 
     public AuthServiceImpl(UserRepository userRepo, PasswordEncoder encoder, JwtUtil jwtUtil, UserService userService,
@@ -69,14 +71,14 @@ public class AuthServiceImpl implements AuthService {
             .password(encoder.encode(req.getPassword()))
             .role(ERole.USER)
             .status(EStatus.UNVERIFIED)
-            .verificationCode(RandomStringUtils.randomAlphanumeric(49))
+            .verificationCode(RandomStringUtils.randomAlphanumeric(VERIFICATION_CODE_LENGHT))
             .build();
         user = userRepo.save(user);
 
 
         mailService.sendEmail(req.getEmail(),
             "verification",
-            "Xác minh email của bạn cho VSER",
+            VERIFICATION_SUBJECT,
             geneVerificationMailBody(req.getFullname(), VERIFICATION_URL + user.getVerificationCode(),
                 "",
                 "",
@@ -164,6 +166,30 @@ public class AuthServiceImpl implements AuthService {
                 "",
                 "",
                 newPassword
+            )
+        );
+    }
+
+    @Override
+    public void sendVerificationMail(String email) {
+        User user = userRepo.findByEmail(email).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
+
+        if (!EStatus.UNVERIFIED.equals(user.getStatus()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, USER_STATUS_INVALID);
+
+        String newCode = RandomStringUtils.randomAlphanumeric(VERIFICATION_CODE_LENGHT);
+        user.setCreatedAt(Date.from(Instant.now()));
+        user.setVerificationCode(newCode);
+
+        userRepo.save(user);
+
+        mailService.sendEmail(user.getEmail(),
+            "verification",
+            VERIFICATION_SUBJECT,
+            geneVerificationMailBody(user.getFullname(), VERIFICATION_URL + user.getVerificationCode(),
+                "",
+                "",
+                user.getCreatedAt()
             )
         );
     }
