@@ -1,11 +1,15 @@
 package com.us.aivstep.controller;
 
 import static com.us.aivstep.constant.Message.GRAMMAR_DETAIL_SUCCESS;
+import static com.us.aivstep.constant.Message.GRAMMAR_ENRICH_SUCCESS;
 import static com.us.aivstep.constant.Message.GRAMMAR_LEARN_SUCCESS;
 import static com.us.aivstep.constant.Message.GRAMMAR_LIST_SUCCESS;
 
+import com.us.aivstep.client.AiServiceClient;
 import com.us.aivstep.dto.common.LearnStatusResponse;
 import com.us.aivstep.dto.grammar.GrammarDetailResponse;
+import com.us.aivstep.dto.grammar.GrammarEnrichRequest;
+import com.us.aivstep.dto.grammar.GrammarEnrichResponse;
 import com.us.aivstep.dto.grammar.GrammarListRequest;
 import com.us.aivstep.dto.grammar.GrammarListResponse;
 import com.us.aivstep.service.GrammarService;
@@ -33,9 +37,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class GrammarController {
 
     private final GrammarService grammarService;
+    private final AiServiceClient aiServiceClient;
 
-    public GrammarController(GrammarService grammarService) {
+    public GrammarController(GrammarService grammarService, AiServiceClient aiServiceClient) {
         this.grammarService = grammarService;
+        this.aiServiceClient = aiServiceClient;
     }
 
     @Operation(summary = "Get grammar detail",
@@ -102,6 +108,32 @@ public class GrammarController {
         GrammarListResponse data = grammarService.listGrammars(request);
 
         response.put("message", GRAMMAR_LIST_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Enrich grammar with AI examples",
+        description = "Gửi name, content, example của bài ngữ pháp; AI trả về giải thích tóm tắt và 2 ví dụ bổ sung "
+            + "(sentence, translation, explanation chi tiết) giúp người học dễ hiểu hơn.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Grammar enrich successful",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = GrammarEnrichResponse.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid request", content = @Content),
+        @ApiResponse(responseCode = "502", description = "AI service error", content = @Content)
+    })
+    @PostMapping("/enrich")
+    public ResponseEntity<?> enrichGrammar(
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Grammar lesson: name, content, example",
+            required = true,
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = GrammarEnrichRequest.class)))
+        @Valid @RequestBody GrammarEnrichRequest request) {
+
+        Map<String, Object> response = new HashMap<>();
+        GrammarEnrichResponse data = aiServiceClient.enrichGrammar(request);
+        response.put("message", GRAMMAR_ENRICH_SUCCESS);
         response.put("data", data);
         return ResponseEntity.ok(response);
     }
