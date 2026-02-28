@@ -116,7 +116,8 @@ public class ForumController {
         @PathVariable Long postId) {
 
         Map<String, Object> response = new HashMap<>();
-        PostDetailResponse postDetail = forumService.getPostDetail(postId);
+        Long userId = AuthUtil.getCurrentUserIdOrNull();
+        PostDetailResponse postDetail = forumService.getPostDetail(postId, userId);
 
         response.put("message", POST_DETAIL_SUCCESS);
         response.put("data", postDetail);
@@ -141,7 +142,8 @@ public class ForumController {
         @PathVariable String slug) {
 
         Map<String, Object> response = new HashMap<>();
-        PostDetailResponse postDetail = forumService.getPostBySlug(slug);
+        Long userId = AuthUtil.getCurrentUserIdOrNull();
+        PostDetailResponse postDetail = forumService.getPostBySlug(slug, userId);
 
         response.put("message", POST_DETAIL_SUCCESS);
         response.put("data", postDetail);
@@ -450,7 +452,8 @@ public class ForumController {
         @Valid @RequestBody PostFilterRequest request) {
 
         Map<String, Object> response = new HashMap<>();
-        PostFilterResponse filterResponse = forumService.filterPosts(request);
+        Long userId = AuthUtil.getCurrentUserIdOrNull();
+        PostFilterResponse filterResponse = forumService.filterPosts(request, userId);
 
         response.put("message", POST_FILTER_SUCCESS);
         response.put("data", filterResponse);

@@ -15,6 +15,18 @@ public class AuthUtil {
         return ((CustomUserDetails) auth.getPrincipal()).getId();
     }
 
+    /**
+     * Returns the current user ID if authenticated, or null if not.
+     * Use for endpoints that work for both anonymous and logged-in users (e.g. to fill user_liked/user_disliked).
+     */
+    public static Long getCurrentUserIdOrNull() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof CustomUserDetails)) {
+            return null;
+        }
+        return ((CustomUserDetails) auth.getPrincipal()).getId();
+    }
+
     public static String getCurrentUsername() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !(auth.getPrincipal() instanceof CustomUserDetails)) {

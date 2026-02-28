@@ -41,4 +41,13 @@ public interface UserPostInteractionRepository extends JpaRepository<UserPostInt
      * @param userId the user ID
      */
     void deleteByPostIdAndUserId(Long postId, Long userId);
+
+    /**
+     * Finds all interactions by user ID and post IDs (for batch resolving user like/dislike state).
+     *
+     * @param userId  the user ID
+     * @param postIds the post IDs
+     * @return list of interactions
+     */
+    List<UserPostInteraction> findById_UserIdAndId_PostIdIn(Long userId, List<Long> postIds);
 }
