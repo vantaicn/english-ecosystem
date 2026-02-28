@@ -296,24 +296,4 @@ public class VstepTestServiceImpl implements VstepTestService {
         vstepSectionRepository.save(newSection);
     }
 
-    /**
-     * Delete VSTEP test.
-     */
-    @Override
-    @Transactional
-    public void deleteVstepTest(Long testId) {
-        Test test = testRepository.findById(testId)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, 
-                "Test with ID " + testId + " not found"));
-        
-        // Verify it's a VSTEP test
-        if (test.getTestLabel() != ETestLabel.VSTEP) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, 
-                "Test with ID " + testId + " is not a VSTEP test (found: " + test.getTestLabel() + ")");
-        }
-        
-        testRepository.delete(test);
-    }
 }

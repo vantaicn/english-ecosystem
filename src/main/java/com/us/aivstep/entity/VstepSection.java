@@ -33,6 +33,8 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(name = "vstep_sections")
+@org.hibernate.annotations.SQLDelete(sql = "UPDATE vstep_sections SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?")
+@org.hibernate.annotations.SQLRestriction("deleted_at IS NULL")
 public class VstepSection {
 
     @Id
@@ -57,6 +59,9 @@ public class VstepSection {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "test_id")
     private Test test;
+
+    @Column(name = "deleted_at")
+    private java.time.LocalDateTime deletedAt;
     
     // Relationships with different part types based on skill
     @OneToMany(mappedBy = "section", cascade = CascadeType.ALL, orphanRemoval = true)

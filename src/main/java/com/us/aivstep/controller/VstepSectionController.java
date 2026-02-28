@@ -544,7 +544,7 @@ public class VstepSectionController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
             summary = "Delete a VSTEP section",
-            description = "Deletes a VSTEP section (hard delete). Admin only.",
+            description = "Deletes a VSTEP section (soft delete). Admin only.",
             responses = {
                 @ApiResponse(
                         responseCode = "200",

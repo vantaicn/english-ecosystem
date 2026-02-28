@@ -47,10 +47,4 @@ public interface VstepTestService {
      */
     VstepTestDetailResponse updateVstepTest(Long testId, UpdateVstepTestRequest request);
     
-    /**
-     * Delete VSTEP test.
-     *
-     * @param testId the test ID
-     */
-    void deleteVstepTest(Long testId);
 }

@@ -1,6 +1,5 @@
 package com.us.aivstep.controller;
 
-import static com.us.aivstep.constant.Message.TEST_DELETE_SUCCESS;
 import static com.us.aivstep.constant.Message.TEST_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.TEST_LIST_SUCCESS;
 import static com.us.aivstep.constant.Message.TEST_UPDATE_SUCCESS;
@@ -24,7 +23,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -158,29 +156,4 @@ public class VstepTestController {
         return ResponseEntity.ok(response);
     }
 
-    /**
-     * Delete VSTEP test (soft delete).
-     */
-    @Operation(summary = "Delete VSTEP test",
-        description = "Soft delete a VSTEP test (Admin only)")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Test deleted successfully"),
-        @ApiResponse(responseCode = "404", description = "Test not found",
-            content = @Content),
-        @ApiResponse(responseCode = "403", description = "Forbidden - Admin only",
-            content = @Content)
-    })
-    @PreAuthorize("hasRole('ADMIN')")
-    @DeleteMapping("/{testId}")
-    public ResponseEntity<?> deleteVstepTest(
-        @Parameter(description = "Test ID", required = true)
-        @PathVariable Long testId) {
-
-        Map<String, Object> response = new HashMap<>();
-        vstepTestService.deleteVstepTest(testId);
-        
-        response.put("message", TEST_DELETE_SUCCESS);
-        response.put("data", null);
-        return ResponseEntity.ok(response);
-    }
 }

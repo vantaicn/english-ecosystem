@@ -1076,11 +1076,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         VstepSection section = vstepSectionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
         
-        // Soft delete by setting test to null (orphan it)
-        section.setTest(null);
-        vstepSectionRepository.save(section);
-        
-        // Or hard delete
+        // Hard delete maps to soft delete using SQLDelete
         vstepSectionRepository.delete(section);
         
         log.info("Deleted VSTEP section with ID: {}", id);
