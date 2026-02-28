@@ -3,6 +3,7 @@ package com.us.aivstep.dto.forum;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.us.aivstep.entity.User;
 import com.us.aivstep.entity.UserComment;
+import com.us.aivstep.enums.forum.InteractionType;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -30,6 +31,12 @@ public class CommentResponse {
     
     @JsonProperty("dislike_count")
     private Integer dislikeCount;
+
+    @JsonProperty("user_liked")
+    private boolean userLiked;
+
+    @JsonProperty("user_disliked")
+    private boolean userDisliked;
     
     private String status;
     
@@ -81,6 +88,8 @@ public class CommentResponse {
         response.setStatus(comment.getStatus().toString());
         response.setCreatedAt(comment.getCreatedAt());
         response.setUpdatedAt(comment.getUpdatedAt());
+        response.setUserLiked(false);
+        response.setUserDisliked(false);
         
         // Set author information if available
         if (comment.getAuthor() != null) {
@@ -95,5 +104,18 @@ public class CommentResponse {
         }
         
         return response;
+    }
+
+    /**
+     * Sets the current user's like/dislike state on this comment (and optionally on replies).
+     */
+    public void setUserInteraction(InteractionType type) {
+        if (type == null) {
+            userLiked = false;
+            userDisliked = false;
+        } else {
+            userLiked = (type == InteractionType.LIKE);
+            userDisliked = (type == InteractionType.DISLIKE);
+        }
     }
 }

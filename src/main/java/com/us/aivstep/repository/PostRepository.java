@@ -115,4 +115,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      */
     @Query("SELECT p.id FROM Post p WHERE p.topicId IN :topicIds")
     List<Long> findPostIdsByTopicIdIn(@Param("topicIds") List<Long> topicIds);
+
+    /**
+     * Finds all posts ordered by created_at desc (for admin list, all statuses).
+     */
+    Page<Post> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    /**
+     * Finds posts by author ordered by created_at desc (for "my posts", all statuses).
+     */
+    Page<Post> findByAuthorIdOrderByCreatedAtDesc(Long authorId, Pageable pageable);
 }

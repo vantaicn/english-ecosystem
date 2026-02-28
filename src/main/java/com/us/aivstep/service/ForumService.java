@@ -73,17 +73,19 @@ public interface ForumService {
      * Retrieves comments for a post.
      *
      * @param postId the post ID
+     * @param userId the current user ID (optional, null if not authenticated) for user_liked/user_disliked
      * @return CommentListResponse with parent comments and replies
      */
-    CommentListResponse getCommentsByPostId(Long postId);
+    CommentListResponse getCommentsByPostId(Long postId, Long userId);
     
     /**
      * Retrieves a specific comment with replies.
      *
      * @param commentId the comment ID
+     * @param userId the current user ID (optional, null if not authenticated) for user_liked/user_disliked
      * @return CommentResponse with comment details and replies
      */
-    CommentResponse getCommentById(Long commentId);
+    CommentResponse getCommentById(Long commentId, Long userId);
     
     /**
      * Likes or dislikes a post.
@@ -138,6 +140,25 @@ public interface ForumService {
      * @return PostFilterResponse with filtered posts
      */
     PostFilterResponse filterPosts(PostFilterRequest request, Long userId);
+
+    /**
+     * Admin: get all posts (all statuses) with pagination.
+     *
+     * @param page page number (1-based)
+     * @param size page size
+     * @return PostFilterResponse with paginated posts
+     */
+    PostFilterResponse getAdminPosts(int page, int size);
+
+    /**
+     * Get all posts of the current user (all statuses) with pagination.
+     *
+     * @param authorId the current user ID
+     * @param page page number (1-based)
+     * @param size page size
+     * @return PostFilterResponse with paginated posts
+     */
+    PostFilterResponse getMyPosts(Long authorId, int page, int size);
     
     /**
      * Updates post status (Admin only).

@@ -288,7 +288,7 @@ public class ForumServiceImpl implements ForumService {
      */
     @Override
     @Transactional(readOnly = true)
-    public CommentListResponse getCommentsByPostId(Long postId) {
+    public CommentListResponse getCommentsByPostId(Long postId, Long userId) {
         // Verify post exists
         postRepository.findById(postId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, POST_NOT_FOUND));
@@ -302,7 +302,39 @@ public class ForumServiceImpl implements ForumService {
             .map(CommentResponse::fromEntity)
             .collect(Collectors.toList());
 
+        // Resolve current user's like/dislike for each comment (and replies)
+        if (userId != null && !parentCommentResponses.isEmpty()) {
+            List<Long> commentIds = collectCommentIds(parentCommentResponses);
+            if (!commentIds.isEmpty()) {
+                List<UserCommentInteraction> interactions =
+                    userCommentInteractionRepository.findById_UserIdAndId_CommentIdIn(userId, commentIds);
+                java.util.Map<Long, InteractionType> typeByCommentId =
+                    interactions.stream().collect(Collectors.toMap(i -> i.getId().getCommentId(), UserCommentInteraction::getType));
+                applyUserInteractionToComments(parentCommentResponses, typeByCommentId);
+            }
+        }
+
         return CommentListResponse.fromParentComments(parentCommentResponses);
+    }
+
+    private static List<Long> collectCommentIds(List<CommentResponse> comments) {
+        List<Long> ids = new java.util.ArrayList<>();
+        for (CommentResponse c : comments) {
+            ids.add(c.getId());
+            if (c.getReplies() != null && !c.getReplies().isEmpty()) {
+                ids.addAll(collectCommentIds(c.getReplies()));
+            }
+        }
+        return ids;
+    }
+
+    private static void applyUserInteractionToComments(List<CommentResponse> comments, java.util.Map<Long, InteractionType> typeByCommentId) {
+        for (CommentResponse c : comments) {
+            c.setUserInteraction(typeByCommentId.get(c.getId()));
+            if (c.getReplies() != null && !c.getReplies().isEmpty()) {
+                applyUserInteractionToComments(c.getReplies(), typeByCommentId);
+            }
+        }
     }
 
     /**
@@ -313,12 +345,28 @@ public class ForumServiceImpl implements ForumService {
      */
     @Override
     @Transactional(readOnly = true)
-    public CommentResponse getCommentById(Long commentId) {
+    public CommentResponse getCommentById(Long commentId, Long userId) {
         UserComment comment = userCommentRepository.findByIdWithDetails(commentId)
             .filter(c -> c.getStatus() == CommentStatus.PUBLISHED)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, COMMENT_NOT_FOUND));
 
-        return CommentResponse.fromEntity(comment);
+        CommentResponse response = CommentResponse.fromEntity(comment);
+        if (userId != null) {
+            userCommentInteractionRepository.findByCommentIdAndUserId(commentId, userId)
+                .ifPresent(interaction -> response.setUserInteraction(interaction.getType()));
+            // Apply to replies if any
+            if (response.getReplies() != null && !response.getReplies().isEmpty()) {
+                List<Long> replyIds = collectCommentIds(response.getReplies());
+                if (!replyIds.isEmpty()) {
+                    List<UserCommentInteraction> interactions =
+                        userCommentInteractionRepository.findById_UserIdAndId_CommentIdIn(userId, replyIds);
+                    java.util.Map<Long, InteractionType> typeByCommentId =
+                        interactions.stream().collect(Collectors.toMap(i -> i.getId().getCommentId(), UserCommentInteraction::getType));
+                    applyUserInteractionToComments(response.getReplies(), typeByCommentId);
+                }
+            }
+        }
+        return response;
     }
 
     /**
@@ -556,6 +604,51 @@ public class ForumServiceImpl implements ForumService {
             }
         }
 
+        return response;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PostFilterResponse getAdminPosts(int page, int size) {
+        int zeroBasedPage = Math.max(0, page - 1);
+        Pageable pageable = PageRequest.of(zeroBasedPage, size <= 0 ? 10 : Math.min(size, 100));
+        Page<Post> postPage = postRepository.findAllByOrderByCreatedAtDesc(pageable);
+        List<Post> content = postPage.getContent();
+        PostFilterResponse response = PostFilterResponse.fromPosts(
+            content,
+            (int) postPage.getTotalElements(),
+            postPage.getTotalPages(),
+            postPage.getNumber() + 1,
+            postPage.getSize()
+        );
+        return response;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PostFilterResponse getMyPosts(Long authorId, int page, int size) {
+        int zeroBasedPage = Math.max(0, page - 1);
+        Pageable pageable = PageRequest.of(zeroBasedPage, size <= 0 ? 10 : Math.min(size, 100));
+        Page<Post> postPage = postRepository.findByAuthorIdOrderByCreatedAtDesc(authorId, pageable);
+        List<Post> content = postPage.getContent();
+        PostFilterResponse response = PostFilterResponse.fromPosts(
+            content,
+            (int) postPage.getTotalElements(),
+            postPage.getTotalPages(),
+            postPage.getNumber() + 1,
+            postPage.getSize()
+        );
+        // Resolve current user's like/dislike for each post
+        if (authorId != null && !content.isEmpty()) {
+            List<Long> postIds = content.stream().map(Post::getId).collect(Collectors.toList());
+            List<UserPostInteraction> interactions =
+                userPostInteractionRepository.findById_UserIdAndId_PostIdIn(authorId, postIds);
+            java.util.Map<Long, InteractionType> typeByPostId =
+                interactions.stream().collect(Collectors.toMap(i -> i.getId().getPostId(), UserPostInteraction::getType));
+            for (PostResponse pr : response.getPosts()) {
+                pr.setUserInteraction(typeByPostId.get(pr.getId()));
+            }
+        }
         return response;
     }
 

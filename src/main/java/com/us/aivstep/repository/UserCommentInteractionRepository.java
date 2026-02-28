@@ -42,4 +42,9 @@ public interface UserCommentInteractionRepository
      * @param userId    the user ID
      */
     void deleteByCommentIdAndUserId(Long commentId, Long userId);
+
+    /**
+     * Finds all interactions by user ID and comment IDs (for batch resolving user like/dislike).
+     */
+    List<UserCommentInteraction> findById_UserIdAndId_CommentIdIn(Long userId, List<Long> commentIds);
 }

@@ -48,6 +48,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -151,6 +152,49 @@ public class ForumController {
     }
 
     /**
+     * Get all posts of the current user (all statuses), paginated.
+     */
+    @Operation(summary = "Get my posts",
+        description = "Returns paginated list of posts by the current user (all statuses)")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Posts retrieved", content = @Content),
+        @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content)
+    })
+    @GetMapping("/posts/mine")
+    public ResponseEntity<?> getMyPosts(
+        @Parameter(description = "Page number (1-based)", example = "1") @RequestParam(defaultValue = "1") Integer page,
+        @Parameter(description = "Page size", example = "10") @RequestParam(defaultValue = "10") Integer size) {
+        Long userId = AuthUtil.getCurrentUserId();
+        Map<String, Object> response = new HashMap<>();
+        PostFilterResponse data = forumService.getMyPosts(userId, page, size);
+        response.put("message", POST_FILTER_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Admin: get all posts (all statuses), paginated.
+     */
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Admin: get all posts",
+        description = "Returns paginated list of all forum posts (all statuses). Admin only.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Posts retrieved", content = @Content),
+        @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin only", content = @Content)
+    })
+    @GetMapping("/admin/posts")
+    public ResponseEntity<?> getAdminPosts(
+        @Parameter(description = "Page number (1-based)", example = "1") @RequestParam(defaultValue = "1") Integer page,
+        @Parameter(description = "Page size", example = "10") @RequestParam(defaultValue = "10") Integer size) {
+        Map<String, Object> response = new HashMap<>();
+        PostFilterResponse data = forumService.getAdminPosts(page, size);
+        response.put("message", POST_FILTER_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * Creates a new comment.
      */
     @Operation(summary = "Create a new comment",
@@ -240,7 +284,8 @@ public class ForumController {
         @PathVariable Long postId) {
 
         Map<String, Object> response = new HashMap<>();
-        CommentListResponse commentList = forumService.getCommentsByPostId(postId);
+        Long userId = AuthUtil.getCurrentUserIdOrNull();
+        CommentListResponse commentList = forumService.getCommentsByPostId(postId, userId);
 
         response.put("message", COMMENT_LIST_SUCCESS);
         response.put("data", commentList);
@@ -265,7 +310,8 @@ public class ForumController {
         @PathVariable Long commentId) {
 
         Map<String, Object> response = new HashMap<>();
-        CommentResponse commentResponse = forumService.getCommentById(commentId);
+        Long userId = AuthUtil.getCurrentUserIdOrNull();
+        CommentResponse commentResponse = forumService.getCommentById(commentId, userId);
 
         response.put("message", COMMENT_DETAIL_SUCCESS);
         response.put("data", commentResponse);
