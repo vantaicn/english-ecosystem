@@ -23,6 +23,11 @@ public interface TopicRepository extends JpaRepository<Topic, Long> {
     List<Topic> findByType(TopicType type);
 
     /**
+     * Finds a topic by its name and type.
+     */
+    java.util.Optional<Topic> findByNameAndType(String name, TopicType type);
+
+    /**
      * Finds topics by type with pagination.
      */
     Page<Topic> findByType(TopicType type, Pageable pageable);

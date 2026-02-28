@@ -216,12 +216,26 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         
         List<VstepWritingPart> writingParts = writingPartRepository.findBySectionId(section.getId());
         
+        List<Long> topicIds = writingParts.stream()
+                .map(VstepWritingPart::getTopicId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+                
+        Map<Long, String> topicMap = new HashMap<>();
+        if (!topicIds.isEmpty()) {
+            topicRepository.findAllById(topicIds).forEach(
+                topic -> topicMap.put(topic.getId(), topic.getName())
+            );
+        }
+        
         List<AdminWritingSectionResponse.AdminWritingPartResponse> parts = new ArrayList<>();
         
         for (VstepWritingPart part : writingParts) {
             parts.add(AdminWritingSectionResponse.AdminWritingPartResponse.builder()
                     .id(part.getId())
                     .partNumber(part.getPartNumber())
+                    .topic(part.getTopicId() != null ? topicMap.get(part.getTopicId()) : null)
                     .description(part.getDescription())
                     .sample(part.getSample())
                     .build());
@@ -254,12 +268,26 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         
         List<VstepSpeakingPart> speakingParts = speakingPartRepository.findBySectionId(section.getId());
         
+        List<Long> topicIds = speakingParts.stream()
+                .map(VstepSpeakingPart::getTopicId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+                
+        Map<Long, String> topicMap = new HashMap<>();
+        if (!topicIds.isEmpty()) {
+            topicRepository.findAllById(topicIds).forEach(
+                topic -> topicMap.put(topic.getId(), topic.getName())
+            );
+        }
+        
         List<AdminSpeakingSectionResponse.AdminSpeakingPartResponse> parts = new ArrayList<>();
         
         for (VstepSpeakingPart part : speakingParts) {
             parts.add(AdminSpeakingSectionResponse.AdminSpeakingPartResponse.builder()
                     .id(part.getId())
                     .partNumber(part.getPartNumber())
+                    .topic(part.getTopicId() != null ? topicMap.get(part.getTopicId()) : null)
                     .name(part.getName())
                     .description(part.getDescription())
                     .audioSampleUrl(part.getAudioSampleUrl())
@@ -558,12 +586,12 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         // 2. Process each part
         for (CreateWritingSectionRequest.WritingPartRequest partRequest : request.getParts()) {
             
-            // 2a. Create Topic
-            Topic topic = Topic.builder()
-                    .name(partRequest.getTopicName())
-                    .type(TopicType.QUESTION)
-                    .build();
-            Topic savedTopic = topicRepository.save(topic);
+            // 2a. Create or find Topic
+            Topic savedTopic = topicRepository.findByNameAndType(partRequest.getTopicName(), TopicType.QUESTION)
+                    .orElseGet(() -> topicRepository.save(Topic.builder()
+                            .name(partRequest.getTopicName())
+                            .type(TopicType.QUESTION)
+                            .build()));
             
             // 2b. Create VstepWritingPart
             VstepWritingPart writingPart = VstepWritingPart.builder()
@@ -622,12 +650,12 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         // 2. Process each part
         for (CreateSpeakingSectionRequest.SpeakingPartRequest partRequest : request.getParts()) {
             
-            // 2a. Create Topic
-            Topic topic = Topic.builder()
-                    .name(partRequest.getTopicName())
-                    .type(TopicType.QUESTION)
-                    .build();
-            Topic savedTopic = topicRepository.save(topic);
+            // 2a. Create or find Topic
+            Topic savedTopic = topicRepository.findByNameAndType(partRequest.getTopicName(), TopicType.QUESTION)
+                    .orElseGet(() -> topicRepository.save(Topic.builder()
+                            .name(partRequest.getTopicName())
+                            .type(TopicType.QUESTION)
+                            .build()));
             
             // 2b. Create VstepSpeakingPart
             VstepSpeakingPart speakingPart = VstepSpeakingPart.builder()
@@ -992,20 +1020,17 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         section.setTest(test);
         VstepSection updatedSection = vstepSectionRepository.save(section);
         
-        // Delete old parts and their linked topics
         List<VstepWritingPart> oldParts = writingPartRepository.findBySectionId(section.getId());
-        List<Long> oldTopicIds = oldParts.stream().map(VstepWritingPart::getTopicId).filter(java.util.Objects::nonNull).toList();
+        // Do not delete topics, just the parts so topics can be reused
         writingPartRepository.deleteAll(oldParts);
-        if (!oldTopicIds.isEmpty()) {
-            topicRepository.deleteAllById(oldTopicIds);
-        }
         
         // Recreate parts
         for (UpdateWritingSectionRequest.WritingPartUpdateRequest partRequest : request.getParts()) {
-            Topic savedTopic = topicRepository.save(Topic.builder()
-                    .name(partRequest.getTopicName())
-                    .type(TopicType.QUESTION)
-                    .build());
+            Topic savedTopic = topicRepository.findByNameAndType(partRequest.getTopicName(), TopicType.QUESTION)
+                    .orElseGet(() -> topicRepository.save(Topic.builder()
+                            .name(partRequest.getTopicName())
+                            .type(TopicType.QUESTION)
+                            .build()));
                     
             writingPartRepository.save(VstepWritingPart.builder()
                     .partNumber(partRequest.getPartNumber())
@@ -1037,20 +1062,17 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         section.setTest(test);
         VstepSection updatedSection = vstepSectionRepository.save(section);
         
-        // Delete old parts and their linked topics
         List<VstepSpeakingPart> oldParts = speakingPartRepository.findBySectionId(section.getId());
-        List<Long> oldTopicIds = oldParts.stream().map(VstepSpeakingPart::getTopicId).filter(java.util.Objects::nonNull).toList();
+        // Do not delete topics, just the parts so topics can be reused
         speakingPartRepository.deleteAll(oldParts);
-        if (!oldTopicIds.isEmpty()) {
-            topicRepository.deleteAllById(oldTopicIds);
-        }
         
         // Recreate parts
         for (UpdateSpeakingSectionRequest.SpeakingPartUpdateRequest partRequest : request.getParts()) {
-            Topic savedTopic = topicRepository.save(Topic.builder()
-                    .name(partRequest.getTopicName())
-                    .type(TopicType.QUESTION)
-                    .build());
+            Topic savedTopic = topicRepository.findByNameAndType(partRequest.getTopicName(), TopicType.QUESTION)
+                    .orElseGet(() -> topicRepository.save(Topic.builder()
+                            .name(partRequest.getTopicName())
+                            .type(TopicType.QUESTION)
+                            .build()));
                     
             String audioSampleUrl = partRequest.isKeepOldAudio() ? partRequest.getExistingAudioUrl() : null; // Note: Currently not supporting multipart audio update for Speaking
             
@@ -1331,12 +1353,26 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                                 part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : -1))
                         .toList();
                 
+                List<Long> topicIds = writingParts.stream()
+                        .map(VstepWritingPart::getTopicId)
+                        .filter(java.util.Objects::nonNull)
+                        .distinct()
+                        .toList();
+                        
+                Map<Long, String> topicMap = new HashMap<>();
+                if (!topicIds.isEmpty()) {
+                    topicRepository.findAllById(topicIds).forEach(
+                        topic -> topicMap.put(topic.getId(), topic.getName())
+                    );
+                }
+                
                 for (VstepWritingPart part : writingParts) {
                     parts.add(VstepSectionDetailResponse.PartDetail.builder()
                             .id(part.getId())
                             .sectionId(section.getId())
                             .sectionSkill(skill.name())
                             .partNumber(part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : null)
+                            .topic(part.getTopicId() != null ? topicMap.get(part.getTopicId()) : null)
                             .description(part.getDescription())
                             .sample(part.getSample())
                             .questionCount(1)
@@ -1350,12 +1386,26 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                                 part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : -1))
                         .toList();
                 
+                List<Long> topicIds = speakingParts.stream()
+                        .map(VstepSpeakingPart::getTopicId)
+                        .filter(java.util.Objects::nonNull)
+                        .distinct()
+                        .toList();
+                        
+                Map<Long, String> topicMap = new HashMap<>();
+                if (!topicIds.isEmpty()) {
+                    topicRepository.findAllById(topicIds).forEach(
+                        topic -> topicMap.put(topic.getId(), topic.getName())
+                    );
+                }
+                
                 for (VstepSpeakingPart part : speakingParts) {
                     parts.add(VstepSectionDetailResponse.PartDetail.builder()
                             .id(part.getId())
                             .sectionId(section.getId())
                             .sectionSkill(skill.name())
                             .partNumber(part.getPartNumber() != null ? Integer.parseInt(part.getPartNumber()) : null)
+                            .topic(part.getTopicId() != null ? topicMap.get(part.getTopicId()) : null)
                             .name(part.getName())
                             .description(part.getDescription())
                             .audioSampleUrl(part.getAudioSampleUrl())

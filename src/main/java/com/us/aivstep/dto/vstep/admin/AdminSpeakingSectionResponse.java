@@ -37,6 +37,7 @@ public class AdminSpeakingSectionResponse {
         private Long id;
         @JsonProperty("part_number")
         private String partNumber;
+        private String topic;
         private String name;
         private String description;
         @JsonProperty("audio_sample_url")

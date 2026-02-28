@@ -37,6 +37,7 @@ public class AdminWritingSectionResponse {
         private Long id;
         @JsonProperty("part_number")
         private String partNumber;
+        private String topic;
         private String description;
         private String sample;
     }
