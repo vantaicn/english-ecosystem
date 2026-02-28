@@ -9,8 +9,12 @@ import com.us.aivstep.dto.forum.TopicResponse;
 import com.us.aivstep.dto.forum.UpdateTopicRequest;
 import com.us.aivstep.entity.Topic;
 import com.us.aivstep.enums.forum.TopicType;
+import com.us.aivstep.repository.PostRepository;
 import com.us.aivstep.repository.TopicRepository;
+import com.us.aivstep.repository.UserCommentRepository;
+import com.us.aivstep.repository.UserPostInteractionRepository;
 import com.us.aivstep.service.TopicService;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,10 +33,19 @@ import org.springframework.web.server.ResponseStatusException;
 public class TopicServiceImpl implements TopicService {
 
     private final TopicRepository topicRepository;
+    private final PostRepository postRepository;
+    private final UserPostInteractionRepository userPostInteractionRepository;
+    private final UserCommentRepository userCommentRepository;
 
     @Autowired
-    public TopicServiceImpl(TopicRepository topicRepository) {
+    public TopicServiceImpl(TopicRepository topicRepository,
+                            PostRepository postRepository,
+                            UserPostInteractionRepository userPostInteractionRepository,
+                            UserCommentRepository userCommentRepository) {
         this.topicRepository = topicRepository;
+        this.postRepository = postRepository;
+        this.userPostInteractionRepository = userPostInteractionRepository;
+        this.userCommentRepository = userCommentRepository;
     }
 
     /**
@@ -67,30 +80,56 @@ public class TopicServiceImpl implements TopicService {
     }
 
     /**
-     * Lists all topics with pagination.
+     * Lists all topics with pagination. Admin API: only type = POST, with per-topic and overall
+     * totals (post count, interaction count, comment count).
      *
      * @param page page number (1-based)
      * @param size page size
-     * @return TopicListResponse with paginated topics
+     * @return TopicListResponse with paginated POST topics and counts
      */
     @Override
     @Transactional(readOnly = true)
     public TopicListResponse listTopics(Integer page, Integer size) {
-        // Convert 1-based page to 0-based for Spring Data JPA
         int zeroBasedPage = Math.max(0, page - 1);
         Pageable pageable = PageRequest.of(zeroBasedPage, size);
 
-        Page<Topic> topicPage = topicRepository.findAll(pageable);
-        List<TopicResponse> topicResponses = topicPage.getContent().stream()
+        Page<Topic> topicPage = topicRepository.findByType(TopicType.POST, pageable);
+        List<Topic> topics = topicPage.getContent();
+
+        List<TopicResponse> topicResponses = topics.stream()
             .map(TopicResponse::fromEntity)
             .collect(Collectors.toList());
 
-        return TopicListResponse.fromTopicsWithPagination(
+        // Per-topic counts
+        for (int i = 0; i < topics.size(); i++) {
+            Topic t = topics.get(i);
+            long postCount = postRepository.countByTopicId(t.getId());
+            List<Long> postIds = postRepository.findPostIdsByTopicIdIn(Collections.singletonList(t.getId()));
+            long interactionCount = postIds.isEmpty() ? 0 : userPostInteractionRepository.countById_PostIdIn(postIds);
+            long commentCount = postIds.isEmpty() ? 0 : userCommentRepository.countByPostIdIn(postIds);
+            topicResponses.get(i).setPostCount(postCount);
+            topicResponses.get(i).setInteractionCount(interactionCount);
+            topicResponses.get(i).setCommentCount(commentCount);
+        }
+
+        // Overall totals (all POST topics in system, not just current page)
+        List<Long> allPostTopicIds = topicRepository.findByType(TopicType.POST).stream()
+            .map(Topic::getId)
+            .collect(Collectors.toList());
+        long totalPosts = allPostTopicIds.isEmpty() ? 0 : postRepository.countByTopicIdIn(allPostTopicIds);
+        List<Long> allPostIds = allPostTopicIds.isEmpty() ? Collections.emptyList() : postRepository.findPostIdsByTopicIdIn(allPostTopicIds);
+        long totalInteractions = allPostIds.isEmpty() ? 0 : userPostInteractionRepository.countById_PostIdIn(allPostIds);
+        long totalComments = allPostIds.isEmpty() ? 0 : userCommentRepository.countByPostIdIn(allPostIds);
+
+        return TopicListResponse.fromTopicsWithPaginationAndTotals(
             topicResponses,
             (int) topicPage.getTotalElements(),
             topicPage.getTotalPages(),
-            topicPage.getNumber() + 1, // Convert back to 1-based for response
-            topicPage.getSize()
+            topicPage.getNumber() + 1,
+            topicPage.getSize(),
+            totalPosts,
+            totalInteractions,
+            totalComments
         );
     }
 

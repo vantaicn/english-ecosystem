@@ -50,4 +50,9 @@ public interface UserPostInteractionRepository extends JpaRepository<UserPostInt
      * @return list of interactions
      */
     List<UserPostInteraction> findById_UserIdAndId_PostIdIn(Long userId, List<Long> postIds);
+
+    /**
+     * Counts interactions (like + dislike) for posts in the given list.
+     */
+    long countById_PostIdIn(List<Long> postIds);
 }

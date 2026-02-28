@@ -3,7 +3,8 @@ package com.us.aivstep.repository;
 import com.us.aivstep.entity.Topic;
 import com.us.aivstep.enums.forum.TopicType;
 import java.util.List;
-import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -20,4 +21,9 @@ public interface TopicRepository extends JpaRepository<Topic, Long> {
      * @return list of topics with the specified type
      */
     List<Topic> findByType(TopicType type);
+
+    /**
+     * Finds topics by type with pagination.
+     */
+    Page<Topic> findByType(TopicType type, Pageable pageable);
 }
