@@ -2,6 +2,8 @@ package com.us.aivstep.service.impl;
 
 import static com.us.aivstep.constant.Message.COMMENT_NOT_FOUND;
 import static com.us.aivstep.constant.Message.POST_NOT_FOUND;
+import static com.us.aivstep.constant.Message.POST_DELETE_SUCCESS;
+import static com.us.aivstep.constant.Message.POST_DELETE_FORBIDDEN;
 import static com.us.aivstep.constant.Message.USER_NOT_FOUND;
 
 import com.us.aivstep.dto.forum.CommentListResponse;
@@ -129,11 +131,13 @@ public class ForumServiceImpl implements ForumService {
     @Override
     @Transactional
     public PostDetailResponse getPostDetail(Long postId, Long userId) {
-        Post post = postRepository.findPublishedPostWithDetails(postId)
+        Post post = postRepository.findPostWithDetails(postId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, POST_NOT_FOUND));
 
-        // Increment view count
-        postRepository.incrementViewCount(postId);
+        // Increment view count only for published posts
+        if (post.getStatus() == PostStatus.PUBLISHED) {
+            postRepository.incrementViewCount(postId);
+        }
 
         PostDetailResponse response = PostDetailResponse.fromEntity(post);
         if (userId != null) {
@@ -715,6 +719,30 @@ public class ForumServiceImpl implements ForumService {
             updatedPost.setAuthor(author);
         }
 
+        return PostResponse.fromEntity(updatedPost);
+    }
+
+    @Override
+    @Transactional
+    public PostResponse deleteMyPost(Long postId, Long userId) {
+        Post post = postRepository.findById(postId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, POST_NOT_FOUND));
+
+        if (!post.getAuthorId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, POST_DELETE_FORBIDDEN);
+        }
+        if (post.getStatus() != PostStatus.PUBLISHED && post.getStatus() != PostStatus.DRAFT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, POST_DELETE_FORBIDDEN);
+        }
+
+        post.setStatus(PostStatus.DELETED);
+        Post updatedPost = postRepository.save(post);
+
+        if (updatedPost.getAuthor() == null) {
+            User author = userRepository.findById(updatedPost.getAuthorId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
+            updatedPost.setAuthor(author);
+        }
         return PostResponse.fromEntity(updatedPost);
     }
 

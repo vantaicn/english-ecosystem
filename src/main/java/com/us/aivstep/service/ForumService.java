@@ -168,6 +168,15 @@ public interface ForumService {
      * @return PostResponse with updated post information
      */
     PostResponse updatePostStatus(Long postId, PostStatus status);
+
+    /**
+     * User soft-deletes own post (PUBLISHED or DRAFT -> DELETED). Only the author can do this.
+     *
+     * @param postId the post ID
+     * @param userId the current user ID (must be the author)
+     * @return PostResponse with updated post
+     */
+    PostResponse deleteMyPost(Long postId, Long userId);
     
     /**
      * Updates comment status (Admin only).

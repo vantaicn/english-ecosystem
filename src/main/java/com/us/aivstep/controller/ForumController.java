@@ -8,6 +8,7 @@ import static com.us.aivstep.constant.Message.COMMENT_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.INTERACTION_REMOVED;
 import static com.us.aivstep.constant.Message.INTERACTION_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_CREATE_SUCCESS;
+import static com.us.aivstep.constant.Message.POST_DELETE_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_FILTER_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_STATUS_UPDATE_SUCCESS;
@@ -148,6 +149,30 @@ public class ForumController {
 
         response.put("message", POST_DETAIL_SUCCESS);
         response.put("data", postDetail);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * User soft-deletes own post (PUBLISHED or DRAFT -> DELETED). Only the author can do this.
+     */
+    @Operation(summary = "Delete my post",
+        description = "Soft-deletes the post (sets status to DELETED). Only the author can delete; only PUBLISHED or DRAFT posts can be deleted.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Post deleted successfully",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = PostResponse.class))),
+        @ApiResponse(responseCode = "400", description = "Post cannot be deleted (e.g. already DELETED/REJECTED)", content = @Content),
+        @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - not the author", content = @Content),
+        @ApiResponse(responseCode = "404", description = "Post not found", content = @Content)
+    })
+    @DeleteMapping("/posts/{postId}")
+    public ResponseEntity<?> deleteMyPost(
+        @Parameter(description = "Post ID", required = true) @PathVariable Long postId) {
+        Long userId = AuthUtil.getCurrentUserId();
+        Map<String, Object> response = new HashMap<>();
+        PostResponse data = forumService.deleteMyPost(postId, userId);
+        response.put("message", POST_DELETE_SUCCESS);
+        response.put("data", data);
         return ResponseEntity.ok(response);
     }
 

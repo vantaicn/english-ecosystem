@@ -52,6 +52,16 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     Optional<Post> findPublishedPostWithDetails(@Param("postId") Long postId);
 
     /**
+     * Finds post by ID with author and comments (any status).
+     */
+    @Query("SELECT p FROM Post p "
+        + "LEFT JOIN FETCH p.author "
+        + "LEFT JOIN FETCH p.comments c "
+        + "LEFT JOIN FETCH c.author "
+        + "WHERE p.id = :postId")
+    Optional<Post> findPostWithDetails(@Param("postId") Long postId);
+
+    /**
      * Increments view count for a post.
      *
      * @param postId the post ID
