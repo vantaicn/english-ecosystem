@@ -99,4 +99,20 @@ public interface PostRepository extends JpaRepository<Post, Long> {
         @Param("startTime") Date startTime,
         @Param("endTime") Date endTime,
         Pageable pageable);
+
+    /**
+     * Counts posts by topic ID.
+     */
+    long countByTopicId(Long topicId);
+
+    /**
+     * Counts posts whose topic ID is in the given list.
+     */
+    long countByTopicIdIn(List<Long> topicIds);
+
+    /**
+     * Returns post IDs for the given topic IDs (for aggregate counts).
+     */
+    @Query("SELECT p.id FROM Post p WHERE p.topicId IN :topicIds")
+    List<Long> findPostIdsByTopicIdIn(@Param("topicIds") List<Long> topicIds);
 }

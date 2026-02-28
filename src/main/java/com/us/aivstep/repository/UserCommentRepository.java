@@ -67,4 +67,9 @@ public interface UserCommentRepository extends JpaRepository<UserComment, Long> 
     @Query("UPDATE UserComment c SET c.likeCount = :likeCount, c.dislikeCount = :dislikeCount WHERE c.id = :commentId")
     void updateCommentCounts(@Param("commentId") Long commentId, @Param("likeCount") Integer likeCount,
                              @Param("dislikeCount") Integer dislikeCount);
+
+    /**
+     * Counts comments for posts in the given list.
+     */
+    long countByPostIdIn(List<Long> postIds);
 }
