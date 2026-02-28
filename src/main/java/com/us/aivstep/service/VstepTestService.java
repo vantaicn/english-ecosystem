@@ -1,7 +1,5 @@
 package com.us.aivstep.service;
 
-import com.us.aivstep.dto.vstep.CreateVstepTestRequest;
-import com.us.aivstep.dto.vstep.CreateVstepTestResponse;
 import com.us.aivstep.dto.vstep.UpdateVstepTestRequest;
 import com.us.aivstep.dto.vstep.VstepTestDetailResponse;
 import com.us.aivstep.dto.vstep.VstepTestListResponse;
@@ -12,13 +10,7 @@ import org.springframework.data.domain.Pageable;
  */
 public interface VstepTestService {
     
-    /**
-     * Create a new VSTEP test with sections.
-     *
-     * @param request the test creation request
-     * @return CreateVstepTestResponse with created test info
-     */
-    CreateVstepTestResponse createVstepTest(CreateVstepTestRequest request);
+    
     
     /**
      * Get paginated list of VSTEP tests.
@@ -56,7 +48,7 @@ public interface VstepTestService {
     VstepTestDetailResponse updateVstepTest(Long testId, UpdateVstepTestRequest request);
     
     /**
-     * Delete VSTEP test (soft delete).
+     * Delete VSTEP test.
      *
      * @param testId the test ID
      */

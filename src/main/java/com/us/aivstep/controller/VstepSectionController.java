@@ -5,13 +5,19 @@ import com.us.aivstep.dto.vstep.AssembleVstepTestRequest;
 import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
 import com.us.aivstep.dto.vstep.CreateReadingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateSpeakingSectionRequest;
-import com.us.aivstep.dto.vstep.CreateWritingSectionRequest;
-import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
-import com.us.aivstep.dto.vstep.UpdateVstepSectionRequest;
+import com.us.aivstep.dto.vstep.CreateWritingSectionRequest;
+import com.us.aivstep.dto.vstep.UpdateListeningSectionRequest;
+import com.us.aivstep.dto.vstep.UpdateReadingSectionRequest;
+import com.us.aivstep.dto.vstep.UpdateSpeakingSectionRequest;
+import com.us.aivstep.dto.vstep.UpdateWritingSectionRequest;
 import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
 import com.us.aivstep.dto.vstep.VstepSectionListResponse;
 import com.us.aivstep.dto.vstep.VstepSectionOverviewResponse;
+import com.us.aivstep.dto.vstep.admin.AdminListeningSectionResponse;
+import com.us.aivstep.dto.vstep.admin.AdminReadingSectionResponse;
+import com.us.aivstep.dto.vstep.admin.AdminSpeakingSectionResponse;
+import com.us.aivstep.dto.vstep.admin.AdminWritingSectionResponse;
 import com.us.aivstep.enums.vstep.EVstepSkill;
 import com.us.aivstep.service.VstepSectionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,9 +41,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -59,39 +65,87 @@ public class VstepSectionController {
     private final VstepSectionService vstepSectionService;
     
     /**
-     * Create a new VSTEP section.
-     * Admin only endpoint.
-     *
-     * @param request the section creation request
-     * @return response containing created section details
+     * Get a VSTEP Listening section with full details and correct answers for Admin.
      */
-    @PostMapping
+    @GetMapping("/listening/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
-            summary = "Create a new VSTEP section",
-            description = "Creates a new standalone VSTEP section or attaches to an existing test. Admin only.",
-            responses = {
-                @ApiResponse(
-                        responseCode = "201",
-                        description = "Section created successfully",
-                        content = @Content(schema = @Schema(implementation = CreateVstepSectionResponse.class))
-                    ),
-                @ApiResponse(responseCode = "400", description = "Invalid request body"),
-                @ApiResponse(responseCode = "401", description = "Not authenticated"),
-                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
-                @ApiResponse(responseCode = "404", description = "Test not found (if testId provided)")
-            }
+            summary = "Get a VSTEP Listening section (Admin)",
+            description = "Retrieves a Listening section with all questions and correct answers. Admin only."
     )
-    public ResponseEntity<Map<String, Object>> createVstepSection(
-            @Valid @RequestBody CreateVstepSectionRequest request
+    public ResponseEntity<Map<String, Object>> getListeningSectionAdmin(
+            @Parameter(description = "Section ID") @PathVariable Long id
     ) {
-        CreateVstepSectionResponse response = vstepSectionService.createVstepSection(request);
+        AdminListeningSectionResponse response = vstepSectionService.getListeningSectionAdmin(id);
         
         Map<String, Object> body = new HashMap<>();
-        body.put("message", response.getMessage());
-        body.put("data", response.getSection());
+        body.put("message", Message.SECTION_DETAIL_SUCCESS);
+        body.put("data", response);
         
-        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+        return ResponseEntity.ok(body);
+    }
+    
+    /**
+     * Get a VSTEP Reading section with full details and correct answers for Admin.
+     */
+    @GetMapping("/reading/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Get a VSTEP Reading section (Admin)",
+            description = "Retrieves a Reading section with all questions and correct answers. Admin only."
+    )
+    public ResponseEntity<Map<String, Object>> getReadingSectionAdmin(
+            @Parameter(description = "Section ID") @PathVariable Long id
+    ) {
+        AdminReadingSectionResponse response = vstepSectionService.getReadingSectionAdmin(id);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", Message.SECTION_DETAIL_SUCCESS);
+        body.put("data", response);
+        
+        return ResponseEntity.ok(body);
+    }
+    
+    /**
+     * Get a VSTEP Writing section with full details for Admin.
+     */
+    @GetMapping("/writing/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Get a VSTEP Writing section (Admin)",
+            description = "Retrieves a Writing section with tasks and sample answers. Admin only."
+    )
+    public ResponseEntity<Map<String, Object>> getWritingSectionAdmin(
+            @Parameter(description = "Section ID") @PathVariable Long id
+    ) {
+        AdminWritingSectionResponse response = vstepSectionService.getWritingSectionAdmin(id);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", Message.SECTION_DETAIL_SUCCESS);
+        body.put("data", response);
+        
+        return ResponseEntity.ok(body);
+    }
+    
+    /**
+     * Get a VSTEP Speaking section with full details for Admin.
+     */
+    @GetMapping("/speaking/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Get a VSTEP Speaking section (Admin)",
+            description = "Retrieves a Speaking section with tasks, descriptions and sample answers. Admin only."
+    )
+    public ResponseEntity<Map<String, Object>> getSpeakingSectionAdmin(
+            @Parameter(description = "Section ID") @PathVariable Long id
+    ) {
+        AdminSpeakingSectionResponse response = vstepSectionService.getSpeakingSectionAdmin(id);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", Message.SECTION_DETAIL_SUCCESS);
+        body.put("data", response);
+        
+        return ResponseEntity.ok(body);
     }
     
     /**
@@ -387,37 +441,90 @@ public class VstepSectionController {
     }
     
     /**
-     * Update a VSTEP section.
-     * Admin only endpoint.
-     *
-     * @param id section ID
-     * @param request the section update request
-     * @return updated section details
+     * Update an existing VSTEP Listening section with full data.
      */
-    @PatchMapping("/{id}")
+    @PutMapping(value = "/listening/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
-            summary = "Update a VSTEP section",
-            description = "Updates an existing VSTEP section. Admin only.",
-            responses = {
-                @ApiResponse(
-                        responseCode = "200",
-                        description = "Section updated successfully",
-                        content = @Content(schema = @Schema(implementation = VstepSectionDetailResponse.class))
-                    ),
-                @ApiResponse(responseCode = "400", description = "Invalid request body"),
-                @ApiResponse(responseCode = "401", description = "Not authenticated"),
-                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
-                @ApiResponse(responseCode = "404", description = "Section or test not found")
-            }
+            summary = "Update an existing VSTEP Listening section",
+            description = "Updates a Listening section with parts, transcripts, and MCQ questions. "
+                    + "Send as multipart/form-data with 'data' (JSON) and 'audioFiles' (audio files for new parts). Admin only."
     )
-    public ResponseEntity<Map<String, Object>> updateVstepSection(
-            @Parameter(description = "Section ID")
-            @PathVariable Long id,
-            
-            @Valid @RequestBody UpdateVstepSectionRequest request
+    public ResponseEntity<Map<String, Object>> updateListeningSection(
+            @Parameter(description = "Section ID") @PathVariable Long id,
+            @RequestPart("data") String requestJson,
+            @RequestPart(value = "audioFiles", required = false) List<MultipartFile> audioFiles
+    ) throws com.fasterxml.jackson.core.JsonProcessingException {
+        com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        UpdateListeningSectionRequest request = objectMapper.readValue(requestJson, UpdateListeningSectionRequest.class);
+        
+        VstepSectionDetailResponse response = vstepSectionService.updateListeningSection(id, request, audioFiles);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", Message.SECTION_UPDATE_SUCCESS);
+        body.put("data", response);
+        
+        return ResponseEntity.ok(body);
+    }
+    
+    /**
+     * Update an existing VSTEP Reading section with full data.
+     */
+    @PutMapping("/reading/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Update an existing VSTEP Reading section",
+            description = "Updates a Reading section with parts and questions. Admin only."
+    )
+    public ResponseEntity<Map<String, Object>> updateReadingSection(
+            @Parameter(description = "Section ID") @PathVariable Long id,
+            @Valid @RequestBody UpdateReadingSectionRequest request
     ) {
-        VstepSectionDetailResponse response = vstepSectionService.updateVstepSection(id, request);
+        VstepSectionDetailResponse response = vstepSectionService.updateReadingSection(id, request);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", Message.SECTION_UPDATE_SUCCESS);
+        body.put("data", response);
+        
+        return ResponseEntity.ok(body);
+    }
+    
+    /**
+     * Update an existing VSTEP Writing section with full data.
+     */
+    @PutMapping("/writing/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Update an existing VSTEP Writing section",
+            description = "Updates a Writing section with topics and parts. Admin only."
+    )
+    public ResponseEntity<Map<String, Object>> updateWritingSection(
+            @Parameter(description = "Section ID") @PathVariable Long id,
+            @Valid @RequestBody UpdateWritingSectionRequest request
+    ) {
+        VstepSectionDetailResponse response = vstepSectionService.updateWritingSection(id, request);
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", Message.SECTION_UPDATE_SUCCESS);
+        body.put("data", response);
+        
+        return ResponseEntity.ok(body);
+    }
+    
+    /**
+     * Update an existing VSTEP Speaking section with full data.
+     */
+    @PutMapping("/speaking/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+            summary = "Update an existing VSTEP Speaking section",
+            description = "Updates a Speaking section with topics and parts. Admin only."
+    )
+    public ResponseEntity<Map<String, Object>> updateSpeakingSection(
+            @Parameter(description = "Section ID") @PathVariable Long id,
+            @Valid @RequestBody UpdateSpeakingSectionRequest request
+    ) {
+        VstepSectionDetailResponse response = vstepSectionService.updateSpeakingSection(id, request);
         
         Map<String, Object> body = new HashMap<>();
         body.put("message", Message.SECTION_UPDATE_SUCCESS);

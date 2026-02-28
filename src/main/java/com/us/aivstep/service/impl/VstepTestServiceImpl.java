@@ -1,11 +1,8 @@
 package com.us.aivstep.service.impl;
 
 
-import com.us.aivstep.dto.vstep.CreateVstepTestRequest;
-import com.us.aivstep.dto.vstep.CreateVstepTestResponse;
 import com.us.aivstep.dto.vstep.TestHistorySummary;
 import com.us.aivstep.dto.vstep.UpdateVstepTestRequest;
-import com.us.aivstep.dto.vstep.VstepSectionRequest;
 import com.us.aivstep.dto.vstep.VstepSectionSummary;
 import com.us.aivstep.dto.vstep.VstepTestDetailResponse;
 import com.us.aivstep.dto.vstep.VstepTestListResponse;
@@ -24,7 +21,6 @@ import com.us.aivstep.repository.VstepSectionRepository;
 import com.us.aivstep.repository.VstepSpeakingPartRepository;
 import com.us.aivstep.repository.VstepWritingPartRepository;
 import com.us.aivstep.service.VstepTestService;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -70,44 +66,6 @@ public class VstepTestServiceImpl implements VstepTestService {
         this.questionRepository = questionRepository;
         this.fullVstepTestHistoryRepository = fullVstepTestHistoryRepository;
         this.vstepSectionHistoryRepository = vstepSectionHistoryRepository;
-    }
-
-    /**
-     * Create a new VSTEP test with sections.
-     */
-    @Override
-    @Transactional
-    public CreateVstepTestResponse createVstepTest(CreateVstepTestRequest request) {
-        // Create test entity
-        Test test = Test.builder()
-            .name(request.getName())
-            .testLabel(ETestLabel.VSTEP)
-            .attemptCount(0)
-            .build();
-        
-        Test savedTest = testRepository.save(test);
-        
-        // Create sections
-        List<VstepSection> sections = new ArrayList<>();
-        for (VstepSectionRequest sectionRequest : request.getSections()) {
-            VstepSection section = VstepSection.builder()
-                .skill(sectionRequest.getSkill())
-                .durationMinutes(sectionRequest.getDurationMinutes())
-                .name(sectionRequest.getName())
-                .attemptCount(0)
-                .test(savedTest)
-                .build();
-            
-            sections.add(section);
-        }
-        
-        vstepSectionRepository.saveAll(sections);
-        
-        return CreateVstepTestResponse.builder()
-            .id(savedTest.getId())
-            .name(savedTest.getName())
-            .sectionsCount(sections.size())
-            .build();
     }
 
     /**
@@ -275,15 +233,71 @@ public class VstepTestServiceImpl implements VstepTestService {
             test.setName(request.getName());
         }
         
+        // Handle section updates
+        if (request.getListeningSectionId() != null || request.getReadingSectionId() != null || 
+            request.getWritingSectionId() != null || request.getSpeakingSectionId() != null) {
+            
+            List<VstepSection> currentSections = vstepSectionRepository.findByTestId(testId);
+            
+            updateSectionIfProvided(test, currentSections, request.getListeningSectionId(), com.us.aivstep.enums.vstep.EVstepSkill.L);
+            updateSectionIfProvided(test, currentSections, request.getReadingSectionId(), com.us.aivstep.enums.vstep.EVstepSkill.R);
+            updateSectionIfProvided(test, currentSections, request.getWritingSectionId(), com.us.aivstep.enums.vstep.EVstepSkill.W);
+            updateSectionIfProvided(test, currentSections, request.getSpeakingSectionId(), com.us.aivstep.enums.vstep.EVstepSkill.S);
+        }
+        
         testRepository.save(test);
         
         // Return updated test detail (pass null for userId since admin doesn't need history)
         return getVstepTestById(testId, null);
     }
 
+    private void updateSectionIfProvided(Test test, List<VstepSection> currentSections, Long newSectionId, com.us.aivstep.enums.vstep.EVstepSkill skill) {
+        if (newSectionId == null) {
+            return;
+        }
+        
+        VstepSection currentSection = currentSections.stream()
+            .filter(s -> s.getSkill() == skill)
+            .findFirst()
+            .orElse(null);
+            
+        // If the new section ID is the same as the current one, do nothing
+        if (currentSection != null && currentSection.getId().equals(newSectionId)) {
+            return;
+        }
+        
+        // Fetch new section
+        VstepSection newSection = vstepSectionRepository.findById(newSectionId)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, 
+                "Section with ID " + newSectionId + " not found"));
+                
+        // Validate new section
+        if (newSection.getSkill() != skill) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, 
+                "Section " + newSectionId + " is not a " + skill.name() + " section");
+        }
+        
+        if (newSection.getTest() != null) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, 
+                "Section " + newSectionId + " is already linked to test " + newSection.getTest().getId());
+        }
+        
+        // Unlink current section
+        if (currentSection != null) {
+            currentSection.setTest(null);
+            vstepSectionRepository.save(currentSection);
+        }
+        
+        // Link new section
+        newSection.setTest(test);
+        vstepSectionRepository.save(newSection);
+    }
+
     /**
-     * Delete VSTEP test (soft delete).
-     * TODO: Implement soft delete when deleted_at field is added
+     * Delete VSTEP test.
      */
     @Override
     @Transactional
@@ -300,8 +314,6 @@ public class VstepTestServiceImpl implements VstepTestService {
                 "Test with ID " + testId + " is not a VSTEP test (found: " + test.getTestLabel() + ")");
         }
         
-        // For now, do hard delete
-        // TODO: Change to soft delete when deleted_at field is added
         testRepository.delete(test);
     }
 }

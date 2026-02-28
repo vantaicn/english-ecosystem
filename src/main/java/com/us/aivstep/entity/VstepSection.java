@@ -102,4 +102,15 @@ public class VstepSection {
             case S -> speakingParts.size();
         };
     }
+    
+    /**
+     * Count total questions in this section.
+     */
+    public int getQuestionCount() {
+        return switch (skill) {
+            case L -> listeningParts.stream().mapToInt(p -> p.getQuestions() != null ? p.getQuestions().size() : 0).sum();
+            case R -> readingParts.stream().mapToInt(p -> p.getQuestions() != null ? p.getQuestions().size() : 0).sum();
+            case W, S -> 0; // Writing and Speaking sections don't have multiple choice questions
+        };
+    }
 }

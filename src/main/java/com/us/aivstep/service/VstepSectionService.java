@@ -5,9 +5,18 @@ import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
 import com.us.aivstep.dto.vstep.CreateReadingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateSpeakingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateWritingSectionRequest;
-import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
-import com.us.aivstep.dto.vstep.UpdateVstepSectionRequest;
+import com.us.aivstep.dto.vstep.UpdateListeningSectionRequest;
+import com.us.aivstep.dto.vstep.UpdateReadingSectionRequest;
+import com.us.aivstep.dto.vstep.UpdateSpeakingSectionRequest;
+import com.us.aivstep.dto.vstep.UpdateWritingSectionRequest;
+import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
+import com.us.aivstep.dto.vstep.VstepSectionListResponse;
+import com.us.aivstep.dto.vstep.admin.AdminListeningSectionResponse;
+import com.us.aivstep.dto.vstep.admin.AdminReadingSectionResponse;
+import com.us.aivstep.dto.vstep.admin.AdminSpeakingSectionResponse;
+import com.us.aivstep.dto.vstep.admin.AdminWritingSectionResponse;
+import com.us.aivstep.enums.vstep.EVstepSkill;
 import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
 import com.us.aivstep.dto.vstep.VstepSectionListResponse;
 import com.us.aivstep.enums.vstep.EVstepSkill;
@@ -21,14 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
  */
 public interface VstepSectionService {
     
-    /**
-     * Create a new VSTEP section.
-     *
-     * @param request the section creation request
-     * @return response containing created section details
-     */
-    CreateVstepSectionResponse createVstepSection(CreateVstepSectionRequest request);
-    
+
     /**
      * Create a new VSTEP Listening section with full data (parts, transcripts, questions).
      *
@@ -98,13 +100,41 @@ public interface VstepSectionService {
     VstepSectionDetailResponse getVstepSectionById(Long id, Long userId);
     
     /**
-     * Update a VSTEP section.
+     * Update an existing VSTEP Listening section (Full replacement).
      *
      * @param id section ID
-     * @param request the section update request
-     * @return updated section details
+     * @param request the listening section update request
+     * @param audioFiles list of new audio files (only for parts that changed audio)
+     * @return response containing updated section details
      */
-    VstepSectionDetailResponse updateVstepSection(Long id, UpdateVstepSectionRequest request);
+    VstepSectionDetailResponse updateListeningSection(Long id, UpdateListeningSectionRequest request, List<MultipartFile> audioFiles);
+    
+    /**
+     * Update an existing VSTEP Reading section (Full replacement).
+     *
+     * @param id section ID
+     * @param request the reading section update request
+     * @return response containing updated section details
+     */
+    VstepSectionDetailResponse updateReadingSection(Long id, UpdateReadingSectionRequest request);
+    
+    /**
+     * Update an existing VSTEP Writing section (Full replacement).
+     *
+     * @param id section ID
+     * @param request the writing section update request
+     * @return response containing updated section details
+     */
+    VstepSectionDetailResponse updateWritingSection(Long id, UpdateWritingSectionRequest request);
+    
+    /**
+     * Update an existing VSTEP Speaking section (Full replacement).
+     *
+     * @param id section ID
+     * @param request the speaking section update request
+     * @return response containing updated section details
+     */
+    VstepSectionDetailResponse updateSpeakingSection(Long id, UpdateSpeakingSectionRequest request);
     
     /**
      * Delete a VSTEP section (soft delete).
@@ -112,4 +142,24 @@ public interface VstepSectionService {
      * @param id section ID
      */
     void deleteVstepSection(Long id);
+    
+    /**
+     * Get Listening section details for Admin.
+     */
+    AdminListeningSectionResponse getListeningSectionAdmin(Long id);
+    
+    /**
+     * Get Reading section details for Admin.
+     */
+    AdminReadingSectionResponse getReadingSectionAdmin(Long id);
+    
+    /**
+     * Get Writing section details for Admin.
+     */
+    AdminWritingSectionResponse getWritingSectionAdmin(Long id);
+    
+    /**
+     * Get Speaking section details for Admin.
+     */
+    AdminSpeakingSectionResponse getSpeakingSectionAdmin(Long id);
 }

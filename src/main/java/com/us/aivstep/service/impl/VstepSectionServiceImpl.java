@@ -6,17 +6,19 @@ import com.us.aivstep.dto.vstep.CreateListeningSectionRequest;
 import com.us.aivstep.dto.vstep.CreateReadingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateSpeakingSectionRequest;
 import com.us.aivstep.dto.vstep.CreateWritingSectionRequest;
-import com.us.aivstep.dto.vstep.CreateVstepSectionRequest;
 import com.us.aivstep.dto.vstep.CreateVstepSectionResponse;
-import com.us.aivstep.dto.vstep.ListeningPartDetailResponse;
 import com.us.aivstep.dto.vstep.MultipleChoiceQuestionDetailResponse;
-import com.us.aivstep.dto.vstep.ReadingPartDetailResponse;
-import com.us.aivstep.dto.vstep.SpeakingPartDetailResponse;
-import com.us.aivstep.dto.vstep.UpdateVstepSectionRequest;
+import com.us.aivstep.dto.vstep.UpdateListeningSectionRequest;
+import com.us.aivstep.dto.vstep.UpdateReadingSectionRequest;
+import com.us.aivstep.dto.vstep.UpdateSpeakingSectionRequest;
+import com.us.aivstep.dto.vstep.UpdateWritingSectionRequest;
 import com.us.aivstep.dto.vstep.VstepSectionDetailResponse;
+import com.us.aivstep.dto.vstep.admin.AdminListeningSectionResponse;
+import com.us.aivstep.dto.vstep.admin.AdminReadingSectionResponse;
+import com.us.aivstep.dto.vstep.admin.AdminSpeakingSectionResponse;
+import com.us.aivstep.dto.vstep.admin.AdminWritingSectionResponse;
 import com.us.aivstep.dto.vstep.VstepSectionListResponse;
 import com.us.aivstep.dto.vstep.VstepSectionOverviewResponse;
-import com.us.aivstep.dto.vstep.WritingPartDetailResponse;
 import com.us.aivstep.entity.MultipleChoiceQuestion;
 import com.us.aivstep.entity.Test;
 import com.us.aivstep.entity.Topic;
@@ -76,31 +78,205 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     private final TopicRepository topicRepository;
     
     @Override
-    @Transactional
-    public CreateVstepSectionResponse createVstepSection(CreateVstepSectionRequest request) {
-        log.info("Creating VSTEP section with skill: {}", request.getSkill());
+    @Transactional(readOnly = true)
+    public AdminListeningSectionResponse getListeningSectionAdmin(Long id) {
+        log.info("Getting Listening section for Admin by ID: {}", id);
         
-        // Build section entity
-        VstepSection.VstepSectionBuilder sectionBuilder = VstepSection.builder()
-                .skill(request.getSkill())
-                .durationMinutes(request.getDurationMinutes())
-                .name(request.getName());
+        VstepSection section = vstepSectionRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
         
-        // Attach to test if testId is provided
-        if (request.getTestId() != null) {
-            Test test = testRepository.findById(request.getTestId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.TEST_NOT_FOUND));
-            sectionBuilder.test(test);
+        if (section.getSkill() != EVstepSkill.L) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section " + id + " is not a Listening section");
         }
         
-        VstepSection section = sectionBuilder.build();
-        VstepSection savedSection = vstepSectionRepository.save(section);
+        List<VstepListeningPart> listeningParts = listeningPartRepository.findBySectionId(section.getId());
         
-        log.info("Created VSTEP section with ID: {}", savedSection.getId());
+        // Build transcript map
+        List<Long> paragraphIds = new ArrayList<>();
+        for (VstepListeningPart part : listeningParts) {
+            if (part.getParagraph1() != null) paragraphIds.add(part.getParagraph1());
+            if (part.getParagraph2() != null) paragraphIds.add(part.getParagraph2());
+            if (part.getParagraph3() != null) paragraphIds.add(part.getParagraph3());
+        }
         
-        return CreateVstepSectionResponse.builder()
-                .message(Message.SECTION_CREATE_SUCCESS)
-                .section(mapToDetailResponseWithoutParts(savedSection))
+        Map<Long, com.us.aivstep.entity.VstepListeningPartTranscript> transcriptMap = new HashMap<>();
+        if (!paragraphIds.isEmpty()) {
+            transcriptRepository.findAllByIdIn(paragraphIds).forEach(
+                t -> transcriptMap.put(t.getId(), t)
+            );
+        }
+        
+        int totalQuestions = 0;
+        List<AdminListeningSectionResponse.AdminListeningPartResponse> parts = new ArrayList<>();
+        
+        for (VstepListeningPart part : listeningParts) {
+            List<AdminListeningSectionResponse.TranscriptDetail> transcripts = new ArrayList<>();
+            if (part.getParagraph1() != null && transcriptMap.containsKey(part.getParagraph1())) {
+                var t = transcriptMap.get(part.getParagraph1());
+                transcripts.add(new AdminListeningSectionResponse.TranscriptDetail(t.getId(), t.getTopic(), t.getTranscript()));
+            }
+            if (part.getParagraph2() != null && transcriptMap.containsKey(part.getParagraph2())) {
+                var t = transcriptMap.get(part.getParagraph2());
+                transcripts.add(new AdminListeningSectionResponse.TranscriptDetail(t.getId(), t.getTopic(), t.getTranscript()));
+            }
+            if (part.getParagraph3() != null && transcriptMap.containsKey(part.getParagraph3())) {
+                var t = transcriptMap.get(part.getParagraph3());
+                transcripts.add(new AdminListeningSectionResponse.TranscriptDetail(t.getId(), t.getTopic(), t.getTranscript()));
+            }
+            
+            List<MultipleChoiceQuestionDetailResponse> questions = part.getQuestions() != null 
+                    ? part.getQuestions().stream().map(MultipleChoiceQuestionDetailResponse::fromEntity).toList()
+                    : new ArrayList<>();
+            
+            totalQuestions += questions.size();
+            
+            parts.add(AdminListeningSectionResponse.AdminListeningPartResponse.builder()
+                    .id(part.getId())
+                    .partNumber(part.getPartNumber())
+                    .audioUrl(part.getAudioUrl())
+                    .transcripts(transcripts)
+                    .questionCount(questions.size())
+                    .questions(questions)
+                    .build());
+        }
+        
+        return AdminListeningSectionResponse.builder()
+                .id(section.getId())
+                .skill(section.getSkill())
+                .durationMinutes(section.getDurationMinutes())
+                .name(section.getName())
+                .testId(section.getTest() != null ? section.getTest().getId() : null)
+                .testName(section.getTest() != null ? section.getTest().getName() : null)
+                .isStandalone(section.getTest() == null)
+                .totalParts(parts.size())
+                .totalQuestions(totalQuestions)
+                .parts(parts)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AdminReadingSectionResponse getReadingSectionAdmin(Long id) {
+        log.info("Getting Reading section for Admin by ID: {}", id);
+        
+        VstepSection section = vstepSectionRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
+        
+        if (section.getSkill() != EVstepSkill.R) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section " + id + " is not a Reading section");
+        }
+        
+        List<VstepReadingPart> readingParts = readingPartRepository.findBySectionId(section.getId());
+        
+        int totalQuestions = 0;
+        List<AdminReadingSectionResponse.AdminReadingPartResponse> parts = new ArrayList<>();
+        
+        for (VstepReadingPart part : readingParts) {
+            List<MultipleChoiceQuestionDetailResponse> questions = part.getQuestions() != null 
+                    ? part.getQuestions().stream().map(MultipleChoiceQuestionDetailResponse::fromEntity).toList()
+                    : new ArrayList<>();
+                    
+            totalQuestions += questions.size();
+            
+            parts.add(AdminReadingSectionResponse.AdminReadingPartResponse.builder()
+                    .id(part.getId())
+                    .partNumber(part.getPartNumber())
+                    .topic(part.getTopic())
+                    .passage(part.getPassage())
+                    .questionCount(questions.size())
+                    .questions(questions)
+                    .build());
+        }
+        
+        return AdminReadingSectionResponse.builder()
+                .id(section.getId())
+                .skill(section.getSkill())
+                .durationMinutes(section.getDurationMinutes())
+                .name(section.getName())
+                .testId(section.getTest() != null ? section.getTest().getId() : null)
+                .testName(section.getTest() != null ? section.getTest().getName() : null)
+                .isStandalone(section.getTest() == null)
+                .totalParts(parts.size())
+                .totalQuestions(totalQuestions)
+                .parts(parts)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AdminWritingSectionResponse getWritingSectionAdmin(Long id) {
+        log.info("Getting Writing section for Admin by ID: {}", id);
+        
+        VstepSection section = vstepSectionRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
+        
+        if (section.getSkill() != EVstepSkill.W) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section " + id + " is not a Writing section");
+        }
+        
+        List<VstepWritingPart> writingParts = writingPartRepository.findBySectionId(section.getId());
+        
+        List<AdminWritingSectionResponse.AdminWritingPartResponse> parts = new ArrayList<>();
+        
+        for (VstepWritingPart part : writingParts) {
+            parts.add(AdminWritingSectionResponse.AdminWritingPartResponse.builder()
+                    .id(part.getId())
+                    .partNumber(part.getPartNumber())
+                    .description(part.getDescription())
+                    .sample(part.getSample())
+                    .build());
+        }
+        
+        return AdminWritingSectionResponse.builder()
+                .id(section.getId())
+                .skill(section.getSkill())
+                .durationMinutes(section.getDurationMinutes())
+                .name(section.getName())
+                .testId(section.getTest() != null ? section.getTest().getId() : null)
+                .testName(section.getTest() != null ? section.getTest().getName() : null)
+                .isStandalone(section.getTest() == null)
+                .totalParts(parts.size())
+                .parts(parts)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AdminSpeakingSectionResponse getSpeakingSectionAdmin(Long id) {
+        log.info("Getting Speaking section for Admin by ID: {}", id);
+        
+        VstepSection section = vstepSectionRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
+        
+        if (section.getSkill() != EVstepSkill.S) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section " + id + " is not a Speaking section");
+        }
+        
+        List<VstepSpeakingPart> speakingParts = speakingPartRepository.findBySectionId(section.getId());
+        
+        List<AdminSpeakingSectionResponse.AdminSpeakingPartResponse> parts = new ArrayList<>();
+        
+        for (VstepSpeakingPart part : speakingParts) {
+            parts.add(AdminSpeakingSectionResponse.AdminSpeakingPartResponse.builder()
+                    .id(part.getId())
+                    .partNumber(part.getPartNumber())
+                    .name(part.getName())
+                    .description(part.getDescription())
+                    .audioSampleUrl(part.getAudioSampleUrl())
+                    .transcriptSample(part.getTranscriptSample())
+                    .build());
+        }
+        
+        return AdminSpeakingSectionResponse.builder()
+                .id(section.getId())
+                .skill(section.getSkill())
+                .durationMinutes(section.getDurationMinutes())
+                .name(section.getName())
+                .testId(section.getTest() != null ? section.getTest().getId() : null)
+                .testName(section.getTest() != null ? section.getTest().getName() : null)
+                .isStandalone(section.getTest() == null)
+                .totalParts(parts.size())
+                .parts(parts)
                 .build();
     }
     
@@ -124,9 +300,8 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .name(request.getName());
         
         // Attach to test if testId is provided
-        if (request.getTestId() != null) {
-            Test test = testRepository.findById(request.getTestId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.TEST_NOT_FOUND));
+        Test test = validateAndGetTest(request.getTestId(), EVstepSkill.L, null);
+        if (test != null) {
             sectionBuilder.test(test);
         }
         
@@ -288,9 +463,8 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .durationMinutes(request.getDurationMinutes())
                 .name(request.getName());
         
-        if (request.getTestId() != null) {
-            Test test = testRepository.findById(request.getTestId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.TEST_NOT_FOUND));
+        Test test = validateAndGetTest(request.getTestId(), EVstepSkill.R, null);
+        if (test != null) {
             sectionBuilder.test(test);
         }
         
@@ -372,9 +546,8 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .durationMinutes(request.getDurationMinutes())
                 .name(request.getName());
         
-        if (request.getTestId() != null) {
-            Test test = testRepository.findById(request.getTestId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.TEST_NOT_FOUND));
+        Test test = validateAndGetTest(request.getTestId(), EVstepSkill.W, null);
+        if (test != null) {
             sectionBuilder.test(test);
         }
         
@@ -437,9 +610,8 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .durationMinutes(request.getDurationMinutes())
                 .name(request.getName());
         
-        if (request.getTestId() != null) {
-            Test test = testRepository.findById(request.getTestId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.TEST_NOT_FOUND));
+        Test test = validateAndGetTest(request.getTestId(), EVstepSkill.S, null);
+        if (test != null) {
             sectionBuilder.test(test);
         }
         
@@ -635,39 +807,263 @@ public class VstepSectionServiceImpl implements VstepSectionService {
     
     @Override
     @Transactional
-    public VstepSectionDetailResponse updateVstepSection(Long id, UpdateVstepSectionRequest request) {
-        log.info("Updating VSTEP section with ID: {}", id);
+    public VstepSectionDetailResponse updateListeningSection(Long id, UpdateListeningSectionRequest request, List<org.springframework.web.multipart.MultipartFile> audioFiles) {
+        log.info("Updating VSTEP Listening section with ID: {}", id);
         
         VstepSection section = vstepSectionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
-        
-        // Update fields if provided
-        if (request.getSkill() != null) {
-            section.setSkill(request.getSkill());
+        if (section.getSkill() != EVstepSkill.L) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section " + id + " is not a Listening section");
         }
         
-        if (request.getDurationMinutes() != null) {
-            section.setDurationMinutes(request.getDurationMinutes());
-        }
+        // 1. Update basic section info
+        section.setName(request.getName());
+        section.setDurationMinutes(request.getDurationMinutes());
         
-        if (request.getName() != null) {
-            section.setName(request.getName());
-        }
-        
-        // Update test relationship
-        if (request.getTestId() != null) {
-            Test test = testRepository.findById(request.getTestId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.TEST_NOT_FOUND));
-            section.setTest(test);
-        } else if (request.getTestId() == null && request.getName() != null) {
-            // If testId is explicitly null in request, make it standalone
-            // We check name != null to ensure this is an intentional update
-            section.setTest(null);
-        }
-        
+        Test test = validateAndGetTest(request.getTestId(), EVstepSkill.L, section.getId());
+        section.setTest(test);
         VstepSection updatedSection = vstepSectionRepository.save(section);
         
-        log.info("Updated VSTEP section with ID: {}", id);
+        // 2. Delete existing parts (cascade will often handle questions, but we must delete transcripts manually)
+        List<VstepListeningPart> oldParts = listeningPartRepository.findBySectionId(section.getId());
+        List<Long> oldTranscriptIds = new ArrayList<>();
+        for (VstepListeningPart oldPart : oldParts) {
+            if (oldPart.getParagraph1() != null) oldTranscriptIds.add(oldPart.getParagraph1());
+            if (oldPart.getParagraph2() != null) oldTranscriptIds.add(oldPart.getParagraph2());
+            if (oldPart.getParagraph3() != null) oldTranscriptIds.add(oldPart.getParagraph3());
+        }
+        listeningPartRepository.deleteAll(oldParts); // questions should be removed by cascade
+        if (!oldTranscriptIds.isEmpty()) {
+            transcriptRepository.deleteAllById(oldTranscriptIds);
+        }
+        
+        // 3. Recreate parts and questions
+        int totalQuestions = 0;
+        int fileIndex = 0;
+        List<UpdateListeningSectionRequest.ListeningPartUpdateRequest> partRequests = request.getParts();
+        for (UpdateListeningSectionRequest.ListeningPartUpdateRequest partRequest : partRequests) {
+            
+            // Handle Audio URL
+            String audioUrl;
+            if (partRequest.isKeepOldAudio() || (partRequest.getExistingAudioUrl() != null && !partRequest.getExistingAudioUrl().isEmpty())) {
+                audioUrl = partRequest.getExistingAudioUrl();
+            } else {
+                if (audioFiles != null && fileIndex < audioFiles.size()) {
+                    org.springframework.web.multipart.MultipartFile newAudioFile = audioFiles.get(fileIndex);
+                    audioUrl = saveAudioFile(newAudioFile, updatedSection.getId(), partRequest.getPartNumber());
+                    fileIndex++;
+                } else {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing new audio file for part " + partRequest.getPartNumber());
+                }
+            }
+            
+            // Save transcripts
+            Long paragraph1Id = null;
+            Long paragraph2Id = null;
+            Long paragraph3Id = null;
+            if (partRequest.getTranscripts() != null && !partRequest.getTranscripts().isEmpty()) {
+                List<UpdateListeningSectionRequest.TranscriptUpdateRequest> transcripts = partRequest.getTranscripts();
+                if (transcripts.size() > 3) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Max 3 transcripts per part");
+                
+                if (transcripts.size() >= 1) {
+                    paragraph1Id = transcriptRepository.save(VstepListeningPartTranscript.builder()
+                            .topic(transcripts.get(0).getTopic()).transcript(transcripts.get(0).getTranscript()).build()).getId();
+                }
+                if (transcripts.size() >= 2) {
+                    paragraph2Id = transcriptRepository.save(VstepListeningPartTranscript.builder()
+                            .topic(transcripts.get(1).getTopic()).transcript(transcripts.get(1).getTranscript()).build()).getId();
+                }
+                if (transcripts.size() >= 3) {
+                    paragraph3Id = transcriptRepository.save(VstepListeningPartTranscript.builder()
+                            .topic(transcripts.get(2).getTopic()).transcript(transcripts.get(2).getTranscript()).build()).getId();
+                }
+            }
+            
+            VstepListeningPart listeningPart = VstepListeningPart.builder()
+                    .partNumber(partRequest.getPartNumber())
+                    .audioUrl(audioUrl)
+                    .paragraph1(paragraph1Id)
+                    .paragraph2(paragraph2Id)
+                    .paragraph3(paragraph3Id)
+                    .section(updatedSection)
+                    .build();
+            VstepListeningPart savedPart = listeningPartRepository.save(listeningPart);
+            
+            // Save questions
+            if (partRequest.getQuestions() != null && !partRequest.getQuestions().isEmpty()) {
+                List<MultipleChoiceQuestion> questions = new ArrayList<>();
+                for (UpdateListeningSectionRequest.QuestionUpdateRequest qRequest : partRequest.getQuestions()) {
+                    questions.add(MultipleChoiceQuestion.builder()
+                            .question(qRequest.getQuestion())
+                            .optionA(qRequest.getOptionA())
+                            .optionB(qRequest.getOptionB())
+                            .optionC(qRequest.getOptionC())
+                            .optionD(qRequest.getOptionD())
+                            .correctAnswer(qRequest.getCorrectAnswer())
+                            .explanation(qRequest.getExplanation())
+                            .questionNumber(qRequest.getQuestionNumber())
+                            .type(EMcqType.L)
+                            .partId(savedPart.getId())
+                            .build());
+                }
+                multipleChoiceQuestionRepository.saveAll(questions);
+                totalQuestions += questions.size();
+            }
+        }
+        
+        log.info("Updated Listening section ID: {}, parts: {}, questions: {}", updatedSection.getId(), partRequests.size(), totalQuestions);
+        return mapToDetailResponseWithoutParts(updatedSection);
+    }
+    
+    @Override
+    @Transactional
+    public VstepSectionDetailResponse updateReadingSection(Long id, UpdateReadingSectionRequest request) {
+        log.info("Updating VSTEP Reading section with ID: {}", id);
+        
+        VstepSection section = vstepSectionRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
+        if (section.getSkill() != EVstepSkill.R) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section " + id + " is not a Reading section");
+        }
+        
+        section.setName(request.getName());
+        section.setDurationMinutes(request.getDurationMinutes());
+        
+        Test test = validateAndGetTest(request.getTestId(), EVstepSkill.R, section.getId());
+        section.setTest(test);
+        VstepSection updatedSection = vstepSectionRepository.save(section);
+        
+        // Delete old parts and their cascades
+        List<VstepReadingPart> oldParts = readingPartRepository.findBySectionId(section.getId());
+        readingPartRepository.deleteAll(oldParts);
+        
+        // Recreate parts and questions
+        int totalQuestions = 0;
+        List<UpdateReadingSectionRequest.ReadingPartUpdateRequest> partRequests = request.getParts();
+        for (UpdateReadingSectionRequest.ReadingPartUpdateRequest partRequest : partRequests) {
+            VstepReadingPart readingPart = VstepReadingPart.builder()
+                    .partNumber(partRequest.getPartNumber())
+                    .topic(partRequest.getTopic())
+                    .passage(partRequest.getPassage())
+                    .section(updatedSection)
+                    .build();
+            VstepReadingPart savedPart = readingPartRepository.save(readingPart);
+            
+            if (partRequest.getQuestions() != null && !partRequest.getQuestions().isEmpty()) {
+                List<MultipleChoiceQuestion> questions = new ArrayList<>();
+                for (UpdateReadingSectionRequest.QuestionUpdateRequest qRequest : partRequest.getQuestions()) {
+                    questions.add(MultipleChoiceQuestion.builder()
+                            .question(qRequest.getQuestion())
+                            .optionA(qRequest.getOptionA())
+                            .optionB(qRequest.getOptionB())
+                            .optionC(qRequest.getOptionC())
+                            .optionD(qRequest.getOptionD())
+                            .correctAnswer(qRequest.getCorrectAnswer())
+                            .explanation(qRequest.getExplanation())
+                            .questionNumber(qRequest.getQuestionNumber())
+                            .type(EMcqType.R)
+                            .partId(savedPart.getId())
+                            .build());
+                }
+                multipleChoiceQuestionRepository.saveAll(questions);
+                totalQuestions += questions.size();
+            }
+        }
+        
+        log.info("Updated Reading section ID: {}, parts: {}, questions: {}", updatedSection.getId(), partRequests.size(), totalQuestions);
+        return mapToDetailResponseWithoutParts(updatedSection);
+    }
+    
+    @Override
+    @Transactional
+    public VstepSectionDetailResponse updateWritingSection(Long id, UpdateWritingSectionRequest request) {
+        log.info("Updating VSTEP Writing section with ID: {}", id);
+        
+        VstepSection section = vstepSectionRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
+        if (section.getSkill() != EVstepSkill.W) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section " + id + " is not a Writing section");
+        }
+        
+        section.setName(request.getName());
+        section.setDurationMinutes(request.getDurationMinutes());
+        
+        Test test = validateAndGetTest(request.getTestId(), EVstepSkill.W, section.getId());
+        section.setTest(test);
+        VstepSection updatedSection = vstepSectionRepository.save(section);
+        
+        // Delete old parts and their linked topics
+        List<VstepWritingPart> oldParts = writingPartRepository.findBySectionId(section.getId());
+        List<Long> oldTopicIds = oldParts.stream().map(VstepWritingPart::getTopicId).filter(java.util.Objects::nonNull).toList();
+        writingPartRepository.deleteAll(oldParts);
+        if (!oldTopicIds.isEmpty()) {
+            topicRepository.deleteAllById(oldTopicIds);
+        }
+        
+        // Recreate parts
+        for (UpdateWritingSectionRequest.WritingPartUpdateRequest partRequest : request.getParts()) {
+            Topic savedTopic = topicRepository.save(Topic.builder()
+                    .name(partRequest.getTopicName())
+                    .type(TopicType.QUESTION)
+                    .build());
+                    
+            writingPartRepository.save(VstepWritingPart.builder()
+                    .partNumber(partRequest.getPartNumber())
+                    .description(partRequest.getDescription())
+                    .sample(partRequest.getSample())
+                    .topicId(savedTopic.getId())
+                    .section(updatedSection)
+                    .build());
+        }
+        
+        return mapToDetailResponseWithoutParts(updatedSection);
+    }
+    
+    @Override
+    @Transactional
+    public VstepSectionDetailResponse updateSpeakingSection(Long id, UpdateSpeakingSectionRequest request) {
+        log.info("Updating VSTEP Speaking section with ID: {}", id);
+        
+        VstepSection section = vstepSectionRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
+        if (section.getSkill() != EVstepSkill.S) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section " + id + " is not a Speaking section");
+        }
+        
+        section.setName(request.getName());
+        section.setDurationMinutes(request.getDurationMinutes());
+        
+        Test test = validateAndGetTest(request.getTestId(), EVstepSkill.S, section.getId());
+        section.setTest(test);
+        VstepSection updatedSection = vstepSectionRepository.save(section);
+        
+        // Delete old parts and their linked topics
+        List<VstepSpeakingPart> oldParts = speakingPartRepository.findBySectionId(section.getId());
+        List<Long> oldTopicIds = oldParts.stream().map(VstepSpeakingPart::getTopicId).filter(java.util.Objects::nonNull).toList();
+        speakingPartRepository.deleteAll(oldParts);
+        if (!oldTopicIds.isEmpty()) {
+            topicRepository.deleteAllById(oldTopicIds);
+        }
+        
+        // Recreate parts
+        for (UpdateSpeakingSectionRequest.SpeakingPartUpdateRequest partRequest : request.getParts()) {
+            Topic savedTopic = topicRepository.save(Topic.builder()
+                    .name(partRequest.getTopicName())
+                    .type(TopicType.QUESTION)
+                    .build());
+                    
+            String audioSampleUrl = partRequest.isKeepOldAudio() ? partRequest.getExistingAudioUrl() : null; // Note: Currently not supporting multipart audio update for Speaking
+            
+            speakingPartRepository.save(VstepSpeakingPart.builder()
+                    .partNumber(partRequest.getPartNumber())
+                    .name(partRequest.getName())
+                    .description(partRequest.getDescription())
+                    .transcriptSample(partRequest.getTranscriptSample())
+                    .audioSampleUrl(audioSampleUrl)
+                    .topicId(savedTopic.getId())
+                    .section(updatedSection)
+                    .build());
+        }
         
         return mapToDetailResponseWithoutParts(updatedSection);
     }
@@ -705,8 +1101,8 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 .partCount(section.getPartCount())
                 .isStandalone(section.getTest() == null)
                 .attemptCount(section.getAttemptCount());
-        
-        // Add user progress tracking if userId is provided
+                
+        // Fetch user history for this section
         if (userId != null) {
             log.debug("Fetching progress for userId={}, sectionId={}", userId, section.getId());
             
@@ -787,6 +1183,9 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 var speakingParts = speakingPartRepository.findBySectionId(section.getId());
                 totalParts = speakingParts.size();
                 totalQuestions = totalParts; // Each speaking part counts as 1 question
+            }
+            default -> {
+                throw new IllegalArgumentException("Unsupported skill type: " + section.getSkill());
             }
         }
         
@@ -1069,5 +1468,42 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                 question.setExplanation(null);
             });
         }
+    }
+    
+    /**
+     * Helper method to validate test and unlink any existing section of the same skill.
+     *
+     * @param testId The test ID to link to.
+     * @param skill The skill of the section being linked.
+     * @param currentSectionId The ID of the section currently being created/updated.
+     * @return The validated Test entity, or null if testId is null.
+     */
+    private Test validateAndGetTest(Long testId, EVstepSkill skill, Long currentSectionId) {
+        if (testId == null) {
+            return null;
+        }
+
+        Test test = testRepository.findById(testId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.TEST_NOT_FOUND));
+
+        if (test.getTestLabel() != ETestLabel.VSTEP) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test with ID " + testId + " is not a VSTEP test");
+        }
+
+        // Find existing section with the same skill in this test
+        List<VstepSection> testSections = vstepSectionRepository.findByTestId(testId);
+        VstepSection existingSection = testSections.stream()
+                .filter(s -> s.getSkill() == skill)
+                .findFirst()
+                .orElse(null);
+
+        // If an existing section is found and it's not the one we're currently updating, unlink it
+        if (existingSection != null && (currentSectionId == null || !existingSection.getId().equals(currentSectionId))) {
+            existingSection.setTest(null);
+            vstepSectionRepository.save(existingSection);
+            log.info("Unlinked existing {} section (ID: {}) from test (ID: {})", skill, existingSection.getId(), testId);
+        }
+
+        return test;
     }
 }
