@@ -62,6 +62,8 @@ public class Message {
     public static final String POST_DETAIL_SUCCESS = "post.detail.success";
     public static final String POST_NOT_FOUND = "post.not.found";
     public static final String POST_STATUS_UPDATE_SUCCESS = "post.status.update.success";
+    public static final String POST_DELETE_SUCCESS = "post.delete.success";
+    public static final String POST_DELETE_FORBIDDEN = "post.delete.forbidden";
     public static final String TOPIC_NOT_FOUND = "topic.not.found";
     public static final String SLUG_ALREADY_EXISTS = "slug.already.exists";
     
