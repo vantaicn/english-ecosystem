@@ -55,6 +55,11 @@ public class AiServiceProperties {
     private String grammarAnalyzeEndpoint;
 
     /**
+     * Endpoint path for grammar enrich (add 2 examples + detailed AI explanation).
+     */
+    private String grammarEnrichEndpoint;
+
+    /**
      * Endpoint path for Flyer speaking part 1 assessment.
      */
     private String flyerSpeakingPart1Endpoint;
