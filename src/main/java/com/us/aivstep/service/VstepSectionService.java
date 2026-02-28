@@ -137,13 +137,6 @@ public interface VstepSectionService {
     VstepSectionDetailResponse updateSpeakingSection(Long id, UpdateSpeakingSectionRequest request);
     
     /**
-     * Delete a VSTEP section (soft delete).
-     *
-     * @param id section ID
-     */
-    void deleteVstepSection(Long id);
-    
-    /**
      * Get Listening section details for Admin.
      */
     AdminListeningSectionResponse getListeningSectionAdmin(Long id);

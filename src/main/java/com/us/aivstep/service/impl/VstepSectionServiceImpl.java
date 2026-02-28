@@ -1068,20 +1068,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         return mapToDetailResponseWithoutParts(updatedSection);
     }
     
-    @Override
-    @Transactional
-    public void deleteVstepSection(Long id) {
-        log.info("Deleting VSTEP section with ID: {}", id);
-        
-        VstepSection section = vstepSectionRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Message.SECTION_NOT_FOUND));
-        
-        // Hard delete maps to soft delete using SQLDelete
-        vstepSectionRepository.delete(section);
-        
-        log.info("Deleted VSTEP section with ID: {}", id);
-    }
-    
+
     /**
      * Map VstepSection entity to overview response.
      */

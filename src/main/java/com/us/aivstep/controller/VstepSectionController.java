@@ -39,7 +39,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -533,38 +532,4 @@ public class VstepSectionController {
         return ResponseEntity.ok(body);
     }
     
-    /**
-     * Delete a VSTEP section.
-     * Admin only endpoint.
-     *
-     * @param id section ID
-     * @return success message
-     */
-    @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(
-            summary = "Delete a VSTEP section",
-            description = "Deletes a VSTEP section (soft delete). Admin only.",
-            responses = {
-                @ApiResponse(
-                        responseCode = "200",
-                        description = "Section deleted successfully"
-                    ),
-                @ApiResponse(responseCode = "401", description = "Not authenticated"),
-                @ApiResponse(responseCode = "403", description = "Not authorized (requires ADMIN role)"),
-                @ApiResponse(responseCode = "404", description = "Section not found")
-            }
-    )
-    public ResponseEntity<Map<String, Object>> deleteVstepSection(
-            @Parameter(description = "Section ID")
-            @PathVariable Long id
-    ) {
-        vstepSectionService.deleteVstepSection(id);
-        
-        Map<String, Object> body = new HashMap<>();
-        body.put("message", Message.SECTION_DELETE_SUCCESS);
-        body.put("data", null);
-        
-        return ResponseEntity.ok(body);
-    }
 }
