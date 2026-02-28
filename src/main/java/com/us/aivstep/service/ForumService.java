@@ -36,17 +36,19 @@ public interface ForumService {
      * Retrieves post details by ID.
      *
      * @param postId the post ID
+     * @param userId the current user ID (optional, null if not authenticated) for user_liked/user_disliked
      * @return PostDetailResponse with post details and comments
      */
-    PostDetailResponse getPostDetail(Long postId);
+    PostDetailResponse getPostDetail(Long postId, Long userId);
     
     /**
      * Retrieves post by slug.
      *
      * @param slug the post slug
+     * @param userId the current user ID (optional, null if not authenticated) for user_liked/user_disliked
      * @return PostDetailResponse with post details and comments
      */
-    PostDetailResponse getPostBySlug(String slug);
+    PostDetailResponse getPostBySlug(String slug, Long userId);
     
     /**
      * Creates a new comment.
@@ -132,9 +134,10 @@ public interface ForumService {
      * Filters posts by various criteria.
      *
      * @param request the filter request with criteria
+     * @param userId the current user ID (optional, null if not authenticated) for user_liked/user_disliked per post
      * @return PostFilterResponse with filtered posts
      */
-    PostFilterResponse filterPosts(PostFilterRequest request);
+    PostFilterResponse filterPosts(PostFilterRequest request, Long userId);
     
     /**
      * Updates post status (Admin only).

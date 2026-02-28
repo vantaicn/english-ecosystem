@@ -128,14 +128,19 @@ public class ForumServiceImpl implements ForumService {
      */
     @Override
     @Transactional
-    public PostDetailResponse getPostDetail(Long postId) {
+    public PostDetailResponse getPostDetail(Long postId, Long userId) {
         Post post = postRepository.findPublishedPostWithDetails(postId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, POST_NOT_FOUND));
 
         // Increment view count
         postRepository.incrementViewCount(postId);
 
-        return PostDetailResponse.fromEntity(post);
+        PostDetailResponse response = PostDetailResponse.fromEntity(post);
+        if (userId != null) {
+            userPostInteractionRepository.findByPostIdAndUserId(postId, userId)
+                .ifPresent(interaction -> response.setUserInteraction(interaction.getType()));
+        }
+        return response;
     }
 
     /**
@@ -146,7 +151,7 @@ public class ForumServiceImpl implements ForumService {
      */
     @Override
     @Transactional
-    public PostDetailResponse getPostBySlug(String slug) {
+    public PostDetailResponse getPostBySlug(String slug, Long userId) {
         Post post = postRepository.findBySlug(slug)
             .filter(p -> p.getStatus() == PostStatus.PUBLISHED)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, POST_NOT_FOUND));
@@ -154,7 +159,12 @@ public class ForumServiceImpl implements ForumService {
         // Increment view count
         postRepository.incrementViewCount(post.getId());
 
-        return PostDetailResponse.fromEntity(post);
+        PostDetailResponse response = PostDetailResponse.fromEntity(post);
+        if (userId != null) {
+            userPostInteractionRepository.findByPostIdAndUserId(post.getId(), userId)
+                .ifPresent(interaction -> response.setUserInteraction(interaction.getType()));
+        }
+        return response;
     }
 
     /**
@@ -517,21 +527,36 @@ public class ForumServiceImpl implements ForumService {
      */
     @Override
     @Transactional(readOnly = true)
-    public PostFilterResponse filterPosts(PostFilterRequest request) {
+    public PostFilterResponse filterPosts(PostFilterRequest request, Long userId) {
         // Convert 1-based page to 0-based for Spring Data JPA
         int zeroBasedPage = Math.max(0, request.getPage() - 1);
         Pageable pageable = PageRequest.of(zeroBasedPage, request.getSize());
 
         // Determine which repository method to use based on provided filters
         Page<Post> postPage = getFilteredPosts(request, pageable);
+        List<Post> content = postPage.getContent();
 
-        return PostFilterResponse.fromPosts(
-            postPage.getContent(),
+        PostFilterResponse response = PostFilterResponse.fromPosts(
+            content,
             (int) postPage.getTotalElements(),
             postPage.getTotalPages(),
             postPage.getNumber() + 1, // Convert back to 1-based for response
             postPage.getSize()
         );
+
+        // Resolve current user's like/dislike for each post
+        if (userId != null && !content.isEmpty()) {
+            List<Long> postIds = content.stream().map(Post::getId).collect(Collectors.toList());
+            List<UserPostInteraction> interactions =
+                userPostInteractionRepository.findById_UserIdAndId_PostIdIn(userId, postIds);
+            java.util.Map<Long, InteractionType> typeByPostId =
+                interactions.stream().collect(Collectors.toMap(i -> i.getId().getPostId(), UserPostInteraction::getType));
+            for (PostResponse pr : response.getPosts()) {
+                pr.setUserInteraction(typeByPostId.get(pr.getId()));
+            }
+        }
+
+        return response;
     }
 
     /**

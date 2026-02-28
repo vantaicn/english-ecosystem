@@ -309,7 +309,7 @@ class ForumServiceImplTest {
             any(Pageable.class)
         )).thenReturn(postPage);
 
-        PostFilterResponse response = forumService.filterPosts(request);
+        PostFilterResponse response = forumService.filterPosts(request, null);
 
         assertNotNull(response);
         assertEquals(1, response.getTotalPosts());
@@ -338,7 +338,7 @@ class ForumServiceImplTest {
         when(postRepository.findPostsWithFilters(any(), any(), any(), any(), any()))
             .thenReturn(new PageImpl<>(List.of()));
 
-        PostFilterResponse response = forumService.filterPosts(request);
+        PostFilterResponse response = forumService.filterPosts(request, null);
 
         assertNotNull(response);
         assertEquals(0, response.getTotalPosts());
