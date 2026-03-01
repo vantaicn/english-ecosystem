@@ -13,6 +13,7 @@ import com.us.aivstep.dto.forum.PostResponse;
 import com.us.aivstep.dto.forum.TopicListResponse;
 import com.us.aivstep.dto.forum.TopicResponse;
 import com.us.aivstep.dto.forum.UpdateCommentRequest;
+import com.us.aivstep.dto.forum.UpdatePostRequest;
 import com.us.aivstep.enums.forum.CommentStatus;
 import com.us.aivstep.enums.forum.InteractionType;
 import com.us.aivstep.enums.forum.PostStatus;
@@ -31,6 +32,16 @@ public interface ForumService {
      * @return PostResponse with created post information
      */
     PostResponse createPost(CreatePostRequest request, Long authorId);
+
+    /**
+     * Updates a post. Only the author can update (title, content, topic_id, optional slug).
+     *
+     * @param postId the post ID
+     * @param request the update request
+     * @param userId the current user ID (must be the author)
+     * @return PostResponse with updated post
+     */
+    PostResponse updatePost(Long postId, UpdatePostRequest request, Long userId);
     
     /**
      * Retrieves post details by ID.
@@ -68,6 +79,15 @@ public interface ForumService {
      * @return CommentResponse with updated comment information
      */
     CommentResponse updateComment(Long commentId, UpdateCommentRequest request, Long authorId);
+
+    /**
+     * User soft-deletes own comment (sets status to DELETED). Only the author can do this.
+     *
+     * @param commentId the comment ID
+     * @param userId the current user ID (must be the author)
+     * @return CommentResponse with updated comment
+     */
+    CommentResponse deleteMyComment(Long commentId, Long userId);
     
     /**
      * Retrieves comments for a post.
