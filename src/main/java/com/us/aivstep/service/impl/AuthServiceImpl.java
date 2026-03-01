@@ -47,7 +47,7 @@ public class AuthServiceImpl implements AuthService {
     private final MailService mailService;
     private final Integer VERIFICATION_CODE_LENGHT = 49;
     private final String VERIFICATION_SUBJECT = "Xác minh email của bạn cho VSER";
-    private final static String VERIFICATION_URL = "http://194.233.77.39:8080/api/v1/auth/";
+    private final static String VERIFICATION_URL = "http://194.233.77.39:3000/auth/register/verify-email/";
 
     public AuthServiceImpl(UserRepository userRepo, PasswordEncoder encoder, JwtUtil jwtUtil, UserService userService,
                            MailService mailService) {

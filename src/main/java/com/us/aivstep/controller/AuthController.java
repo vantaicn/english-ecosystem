@@ -194,7 +194,7 @@ public class AuthController {
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "User verified successfully"),
         @ApiResponse(responseCode = "406", description = "Verification code is expired"),
-        @ApiResponse(responseCode = "400", description = "Invalid or expired verification code"),
+        @ApiResponse(responseCode = "404", description = "Invalid or expired verification code"),
     })
     @GetMapping("/{code}")
     public ResponseEntity<?> verifyAccount(
