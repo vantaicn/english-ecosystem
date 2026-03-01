@@ -1,6 +1,7 @@
 package com.us.aivstep.dto.ai;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.UUID;
 import lombok.Builder;
 import lombok.Data;
 
@@ -15,8 +16,8 @@ public class AiChatRequest {
 
     private String question;
 
-    @JsonProperty("user_id")
-    private String userId;
+    @JsonProperty("conversation_id")
+    private UUID conversationId;
 
     @JsonProperty("chat_history")
     private String chatHistory;

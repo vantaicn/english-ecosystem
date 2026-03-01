@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -36,8 +37,8 @@ public class ChatHistory {
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     ERole role;
 
-    @Column(name = "user_id", nullable = false)
-    Long userId;
+    @Column(name = "conversation_id", nullable = false)
+    UUID conversationId;
 
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = "created_at", nullable = false)

@@ -1,14 +1,15 @@
 package com.us.aivstep.controller;
 
 import com.us.aivstep.dto.chatbot.ChatResponse;
+import com.us.aivstep.dto.chatbot.ConversationResponse;
 import com.us.aivstep.service.ChatbotService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -25,24 +26,39 @@ public class ChatbotController {
     private final ChatbotService chatbotService;
 
     @Operation(
-        summary = "Get Chat History",
-        description = "Retrieves a list of previous messages for a specific user, sorted by time.",
-        responses = {
-            @ApiResponse(responseCode = "200", description = "Successfully retrieved history",
-                content = @Content(schema = @Schema(implementation = ChatResponse.class))),
-            @ApiResponse(responseCode = "404", description = "User not found")
-        }
+        summary = "Get message list",
+        description = "Returns a list of messages belonging to a specific conversation."
     )
-    @GetMapping("/")
-    public ResponseEntity<List<ChatResponse>> getChatHistory(
-        @Parameter(description = "The unique identifier of the user", example = "1")
-        @RequestParam("id") Long id,
+    @GetMapping(params = "conversation_id")
+    public ResponseEntity<List<ChatResponse>> getMessages(
+        @Parameter(description = "The ID of the conversation", required = true)
+        @RequestParam(value = "conversation_id") UUID conversationId,
 
-        @Parameter(description = "Maximum number of records to retrieve", example = "20")
-        @RequestParam(name = "limit", defaultValue = "20") Integer limit
+        @Parameter(description = "The starting position to fetch data (Default: 0)")
+        @RequestParam(defaultValue = "0") int offset,
+
+        @Parameter(description = "The maximum number of records to return (Default: 10)")
+        @RequestParam(defaultValue = "10") int limit
     ) {
-        List<ChatResponse> history = chatbotService.getChatHistory(id, limit);
-        return ResponseEntity.ok(history);
+        return ResponseEntity.ok(chatbotService.getChatHistory(conversationId, offset, limit));
+    }
+
+    @Operation(
+        summary = "Get conversation list",
+        description = "Returns a list of conversations for a specific user."
+    )
+    @GetMapping(params = "id")
+    public ResponseEntity<List<ConversationResponse>> getConversations(
+        @Parameter(description = "The ID of the user", required = true)
+        @RequestParam("id") Long userId,
+
+        @Parameter(description = "The starting position to fetch data (Default: 0)")
+        @RequestParam(defaultValue = "0") int offset,
+
+        @Parameter(description = "The maximum number of records to return (Default: 10)")
+        @RequestParam(defaultValue = "10") int limit
+    ) {
+        return ResponseEntity.ok(chatbotService.getConversation(userId, offset, limit));
     }
 
     @Operation(
@@ -62,6 +78,9 @@ public class ChatbotController {
         @Parameter(description = "The unique identifier of the user", required = true)
         @RequestParam("user_id") Long userId,
 
+        @Parameter(description = "The id of conversation")
+        @RequestParam(value = "conversation_id", required = false) UUID conversationId,
+
         @Parameter(description = "The text prompt or question for the AI", required = true)
         @RequestParam("message") String message,
 
@@ -71,6 +90,6 @@ public class ChatbotController {
         @Parameter(description = "Optional image file for visual context")
         @RequestPart(value = "image", required = false) MultipartFile image
     ) {
-        return chatbotService.handleChatRequest(userId, message, provider, image);
+        return chatbotService.handleChatRequest(userId, conversationId, message, provider, image);
     }
 }

@@ -60,6 +60,7 @@ ai-service:
   speaking-assessment-endpoint: /v1/vstep-speaking/assess-full-test
   flyer-writing-assessment-endpoint: /v1/flyers-writing/assess
   chat-ai-endpoint: /v1/chat
+  gene-conversation-endpoint: /v1/chat/title
   translation-endpoint: /v1/translation/translate
   grammar-analyze-endpoint: /grammar/analyze
   default-provider: ${AI_PROVIDER:gemini@gemini-2.5-flash}

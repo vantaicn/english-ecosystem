@@ -172,7 +172,7 @@ public class AiServiceClient {
      * @param callback Hàm callback để xử lý full response sau khi stream xong (để lưu DB)
      */
     public void streamChat(AiChatRequest requestPayload, SseEmitter emitter, StreamCallback callback) {
-        String url =aiServiceProperties.getBaseUrl() + aiServiceProperties.getChatAiEndpoint();
+        String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getChatAiEndpoint();
         ObjectMapper mapper = new ObjectMapper();
 
         try {
@@ -242,6 +242,41 @@ public class AiServiceClient {
         void onComplete(String fullResponse, TokenUsageDTO usage);
     }
 
+    public String geneTitleConversation(String message) {
+        String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getGeneConversationEndpoint();
+        log.info("Calling AI service for generate title conversation: url={}", url);
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            Map<String, String> payload = new HashMap<>();
+            payload.put("message", message);
+
+            HttpEntity<Map<String, String>> requestEntity = new HttpEntity<>(payload, headers);
+
+            ResponseEntity<Map> response = restTemplate.postForEntity(
+                url,
+                requestEntity,
+                Map.class
+            );
+
+            Map<String, Object> responseBody = response.getBody();
+
+            if (responseBody == null || !responseBody.containsKey("title")) {
+                log.error("AI service returned null or invalid response body for title generation");
+                throw new AiServiceException("AI service returned empty or invalid response");
+            }
+
+            String generatedTitle = (String) responseBody.get("title");
+            log.info("Title generation AI assessment successful: title={}", generatedTitle);
+
+            return generatedTitle;
+
+        } catch (Exception e) {
+            log.error("Unexpected error calling AI service for generating title", e);
+            throw new AiServiceException("Unexpected error during AI service call: " + e.getMessage(), e);
+        }
+    }
     /**
      * Assess Flyer writing (Part 7 - Creative Writing) using AI service.
      * Designed for young learners at A2 level.
