@@ -162,4 +162,6 @@ public class Message {
     //Mail messages
     public static final String SEND_MAIL_FAILED = "mail.send.failed";
 
+    public static final String CONVERSATION_NOT_FOUND = "conversation.not.found";
+
 }

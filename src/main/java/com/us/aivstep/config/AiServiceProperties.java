@@ -44,6 +44,8 @@ public class AiServiceProperties {
 
     private String chatAiEndpoint;
 
+    private String geneConversationEndpoint;
+
     /**
      * Endpoint path for vocabulary translation.
      */

@@ -1,18 +1,27 @@
 package com.us.aivstep.service.impl;
 
+import static com.us.aivstep.constant.Message.CONVERSATION_NOT_FOUND;
+
 import com.us.aivstep.client.AiServiceClient;
 import com.us.aivstep.config.AiServiceProperties;
 import com.us.aivstep.dto.ai.AiChatRequest;
 import com.us.aivstep.dto.chatbot.ChatResponse;
+import com.us.aivstep.dto.chatbot.ConversationResponse;
 import com.us.aivstep.entity.ChatHistory;
+import com.us.aivstep.entity.Conversation;
 import com.us.aivstep.enums.chatbot.ERole;
 import com.us.aivstep.repository.ChatHistoryRepository;
+import com.us.aivstep.repository.ConversationRepository;
 import com.us.aivstep.service.ChatbotService;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
@@ -32,6 +41,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class ChatbotServiceImpl implements ChatbotService {
     private final ChatHistoryRepository chatHistoryRepository;
+    private final ConversationRepository conversationRepository;
     private final AiServiceClient aiServiceClient;
     private final AiServiceProperties aiProperties;
 
@@ -39,31 +49,39 @@ public class ChatbotServiceImpl implements ChatbotService {
 
     private static final String UPLOAD_DIR = "uploads/chat/user/";
 
-    public List<ChatResponse> getChatHistory(Long userId, Integer limit) {
-        return chatHistoryRepository.getChatHistories(userId, limit).stream()
-            .map(h -> new ChatResponse(h.getRole().name(), h.getMessage(), h.getCreatedAt()))
+    public List<ChatResponse> getChatHistory(UUID conversationId, Integer offset, Integer limit) {
+        return chatHistoryRepository.getChatHistories(conversationId, PageRequest.of(offset, limit)).stream()
+            .map(ChatResponse::fromChatHistory)
             .collect(Collectors.toList());
     }
 
-    public SseEmitter handleChatRequest(Long userId, String message, String provider, MultipartFile image) {
+    @Override
+    public List<ConversationResponse> getConversation(Long userId, Integer offset, Integer limit) {
+        return conversationRepository.findByUserId(userId, PageRequest.of(offset, limit))
+            .stream()
+            .map(ConversationResponse::fromConversation)
+            .toList();
+    }
+
+    public SseEmitter handleChatRequest(Long userId, UUID conversationId, String message, String provider, MultipartFile image) {
         SseEmitter emitter = new SseEmitter(180000L);
 
-        ChatHistory userChat = ChatHistory.builder()
-            .userId(userId)
-            .role(ERole.USER)
-            .message(message)
-            .createdAt(LocalDateTime.now())
-            .build();
+        // 1. Xử lý logic Conversation ID
+        if (conversationId == null) {
+            conversationId = generateConversation(userId);
+            log.info("Created new conversation with ID: {} for User: {}", conversationId, userId);
+        }
+
+        final UUID finalConversationId = conversationId;
 
         String savedImagePath = null;
         String base64Image = null;
         String mimeType = null;
 
-        // 2. Xử lý File ảnh (nếu có)
         if (image != null && !image.isEmpty()) {
             try {
                 String fileName = UUID.randomUUID() + "." + getExtension(image.getOriginalFilename());
-                Path uploadPath = Paths.get(UPLOAD_DIR, String.valueOf(userId));
+                Path uploadPath = Paths.get(UPLOAD_DIR, String.valueOf(finalConversationId));
 
                 if (!Files.exists(uploadPath)) {
                     Files.createDirectories(uploadPath);
@@ -73,7 +91,6 @@ public class ChatbotServiceImpl implements ChatbotService {
                 Files.copy(image.getInputStream(), filePath);
 
                 savedImagePath = filePath.toString();
-                userChat.setImagePath(savedImagePath);
 
                 byte[] fileContent = Files.readAllBytes(filePath);
                 base64Image = Base64.getEncoder().encodeToString(fileContent);
@@ -86,21 +103,47 @@ public class ChatbotServiceImpl implements ChatbotService {
             }
         }
 
-        chatHistoryRepository.save(userChat);
+        final String finalBase64 = base64Image;
+        final String finalMime = mimeType;
+        final String finalImagePath = savedImagePath;
 
-        List<ChatHistory> histories = chatHistoryRepository.getChatHistories(userId, 10);
+        List<ChatHistory> histories = chatHistoryRepository.getChatHistories(finalConversationId, PageRequest.of(0, 10)).stream().toList();
         String formattedHistory = formatChatHistory(histories);
 
-        String finalBase64 = base64Image;
-        String finalMime = mimeType;
+        // 2. Sinh title cho conversation mới (khi chưa có lịch sử chat)
+        if (histories.isEmpty()) {
+            CompletableFuture.runAsync(() -> {
+                try {
+                    Conversation conversation = conversationRepository.findById(finalConversationId)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, CONVERSATION_NOT_FOUND));
 
+                    String title = aiServiceClient.geneTitleConversation(message);
+                    conversation.setTitle(title);
+                    conversationRepository.save(conversation);
+                } catch (Exception e) {
+                    log.error("Failed to generate title asynchronously for Conversation ID: {}", finalConversationId, e);
+                }
+            });
+        }
+
+        // 3. Lưu lịch sử chat của User
+        ChatHistory userChat = ChatHistory.builder()
+            .conversationId(finalConversationId)
+            .role(ERole.USER)
+            .message(message)
+            .imagePath(finalImagePath)
+            .createdAt(LocalDateTime.now())
+            .build();
+        chatHistoryRepository.save(userChat);
+
+        // 4. Gọi AI Service lấy luồng phản hồi
         executorService.submit(() -> {
             try {
                 AiChatRequest request = AiChatRequest.builder()
                     .provider(Objects.isNull(provider) ? aiProperties.getDefaultProvider() : provider)
                     .temperature(0.3)
                     .maxTokens(1024)
-                    .userId("user_" + userId)
+                    .conversationId(finalConversationId)
                     .question(message)
                     .chatHistory(formattedHistory)
                     .imageBase64(finalBase64)
@@ -109,9 +152,8 @@ public class ChatbotServiceImpl implements ChatbotService {
                     .build();
 
                 aiServiceClient.streamChat(request, emitter, (fullText, tokenUsage) -> {
-
                     ChatHistory aiChat = ChatHistory.builder()
-                        .userId(userId)
+                        .conversationId(finalConversationId)
                         .role(ERole.AI)
                         .message(fullText)
                         .createdAt(LocalDateTime.now())
@@ -120,12 +162,11 @@ public class ChatbotServiceImpl implements ChatbotService {
                         .build();
 
                     chatHistoryRepository.save(aiChat);
-
-                    log.info("Chat completed. User: {}, Tokens Used: {}", userId, tokenUsage.getTotalTokens());
+                    log.info("Chat completed. Conversation Id: {}, Tokens Used: {}", finalConversationId, tokenUsage.getTotalTokens());
                 });
 
             } catch (Exception e) {
-                log.error("Error in AI processing thread", e);
+                log.error("Error in AI processing thread for Conversation ID: {}", finalConversationId, e);
                 emitter.completeWithError(e);
             }
         });
@@ -146,5 +187,17 @@ public class ChatbotServiceImpl implements ChatbotService {
             sb.append(roleName).append(": ").append(h.getMessage()).append("\n");
         }
         return sb.toString();
+    }
+
+    public UUID generateConversation(Long userId) {
+        UUID id = UUID.randomUUID();
+        Conversation conversation = new Conversation();
+        conversation.setId(id);
+        conversation.setUserId(userId);
+        conversation.setCreatedAt(LocalDateTime.now());
+        conversation.setTitle("Cuộc hội thoại mới");
+        conversationRepository.save(conversation);
+
+        return id;
     }
 }
