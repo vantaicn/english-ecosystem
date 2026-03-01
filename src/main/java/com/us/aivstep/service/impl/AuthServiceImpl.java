@@ -99,7 +99,9 @@ public class AuthServiceImpl implements AuthService {
         }
 
         if (EStatus.UNVERIFIED.equals(user.getStatus())) {
-            if(Date.from(Instant.now()).equals(user.getCreatedAt()))
+            ZoneId zone = ZoneId.systemDefault();
+            LocalDate createdDate = user.getCreatedAt().toInstant().atZone(zone).toLocalDate();
+            if (LocalDate.now(zone).equals(createdDate))
                 throw new ResponseStatusException(HttpStatus.valueOf(405), USER_UNVERIFIED_NOT_EXPIRED);
             else
                 throw new ResponseStatusException(HttpStatus.valueOf(406), USER_UNVERIFIED_EXPIRED);
