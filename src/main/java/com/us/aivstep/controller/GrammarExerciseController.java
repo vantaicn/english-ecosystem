@@ -1,9 +1,13 @@
 package com.us.aivstep.controller;
 
+import static com.us.aivstep.constant.Message.GRAMMAR_EXERCISE_EXPLAIN_SUCCESS;
 import static com.us.aivstep.constant.Message.GRAMMAR_EXERCISE_LIST_SUCCESS;
 import static com.us.aivstep.constant.Message.GRAMMAR_EXERCISE_SUBMIT_SUCCESS;
 import static com.us.aivstep.constant.Message.GRAMMAR_EXERCISE_SUMMARY_SUCCESS;
 
+import com.us.aivstep.client.AiServiceClient;
+import com.us.aivstep.dto.exercise.GrammarExerciseExplainRequest;
+import com.us.aivstep.dto.exercise.GrammarExerciseExplainResponse;
 import com.us.aivstep.dto.exercise.GrammarExerciseListRequest;
 import com.us.aivstep.dto.exercise.GrammarExerciseListResponse;
 import com.us.aivstep.dto.exercise.GrammarExerciseSummaryResponse;
@@ -34,9 +38,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class GrammarExerciseController {
 
     private final GrammarExerciseService grammarExerciseService;
+    private final AiServiceClient aiServiceClient;
 
-    public GrammarExerciseController(GrammarExerciseService grammarExerciseService) {
+    public GrammarExerciseController(GrammarExerciseService grammarExerciseService,
+                                    AiServiceClient aiServiceClient) {
         this.grammarExerciseService = grammarExerciseService;
+        this.aiServiceClient = aiServiceClient;
     }
 
     @Operation(summary = "List grammar exercises",
@@ -111,6 +118,32 @@ public class GrammarExerciseController {
         GrammarExerciseSummaryResponse data = grammarExerciseService.getSummary(grammarId);
 
         response.put("message", GRAMMAR_EXERCISE_SUMMARY_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Explain grammar exercise",
+        description = "Gửi question, answer, explanation; AI trả về giải thích chi tiết (summary, detailed_explanation, "
+            + "grammar_rules_applied, tip) giúp người học hiểu rõ bài tập.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Explain successful",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = GrammarExerciseExplainResponse.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid request", content = @Content),
+        @ApiResponse(responseCode = "502", description = "AI service error", content = @Content)
+    })
+    @PostMapping("/explain")
+    public ResponseEntity<?> explainExercise(
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Question, answer, explanation from the exercise",
+            required = true,
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = GrammarExerciseExplainRequest.class)))
+        @Valid @RequestBody GrammarExerciseExplainRequest request) {
+
+        Map<String, Object> response = new HashMap<>();
+        GrammarExerciseExplainResponse data = aiServiceClient.explainGrammarExercise(request);
+        response.put("message", GRAMMAR_EXERCISE_EXPLAIN_SUCCESS);
         response.put("data", data);
         return ResponseEntity.ok(response);
     }

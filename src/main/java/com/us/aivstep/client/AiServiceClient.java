@@ -13,6 +13,8 @@ import com.us.aivstep.dto.ai.GrammarAnalyzeRequest;
 import com.us.aivstep.dto.ai.GrammarAnalyzeResponse;
 import com.us.aivstep.dto.grammar.GrammarEnrichRequest;
 import com.us.aivstep.dto.grammar.GrammarEnrichResponse;
+import com.us.aivstep.dto.exercise.GrammarExerciseExplainRequest;
+import com.us.aivstep.dto.exercise.GrammarExerciseExplainResponse;
 import com.us.aivstep.dto.ai.TranslationRequest;
 import com.us.aivstep.dto.ai.TranslationResponse;
 import com.us.aivstep.dto.ai.WritingAssessmentRequest;
@@ -469,6 +471,60 @@ public class AiServiceClient {
         } catch (Exception e) {
             log.error("Unexpected error calling grammar enrich API", e);
             throw new AiServiceException("Unexpected error during grammar enrich: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Explain a grammar exercise in detail via AI: summary, step-by-step explanation,
+     * grammar rules applied, and tip. Input: question, answer, explanation.
+     */
+    public GrammarExerciseExplainResponse explainGrammarExercise(GrammarExerciseExplainRequest request) {
+        String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getGrammarExerciseExplainEndpoint();
+        String provider = aiServiceProperties.getDefaultProvider();
+        Double temperature = aiServiceProperties.getDefaultTemperature() != null
+            ? aiServiceProperties.getDefaultTemperature() : 0.3;
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("question", request.getQuestion());
+        payload.put("answer", request.getAnswer() != null ? request.getAnswer() : "");
+        payload.put("explanation", request.getExplanation() != null ? request.getExplanation() : "");
+        payload.put("provider", provider);
+        payload.put("temperature", temperature);
+
+        log.info("Calling AI service for grammar exercise explain: url={}, provider={}", url, provider);
+
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(payload, headers);
+
+            ResponseEntity<GrammarExerciseExplainResponse> response = restTemplate.postForEntity(
+                url,
+                requestEntity,
+                GrammarExerciseExplainResponse.class
+            );
+
+            GrammarExerciseExplainResponse responseBody = response.getBody();
+            if (responseBody == null) {
+                log.error("AI service returned null grammar exercise explain response");
+                throw new AiServiceException("AI service returned empty response");
+            }
+            return responseBody;
+
+        } catch (HttpClientErrorException e) {
+            log.error("AI service client error (4xx): status={}, body={}",
+                e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException("AI service client error: " + e.getMessage(), e);
+        } catch (HttpServerErrorException e) {
+            log.error("AI service server error (5xx): status={}, body={}",
+                e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException("AI service server error: " + e.getMessage(), e);
+        } catch (ResourceAccessException e) {
+            log.error("AI service connection failed: {}", e.getMessage(), e);
+            throw new AiServiceException("Unable to connect to AI service: " + e.getMessage(), e);
+        } catch (Exception e) {
+            log.error("Unexpected error calling grammar exercise explain API", e);
+            throw new AiServiceException("Unexpected error during grammar exercise explain: " + e.getMessage(), e);
         }
     }
 

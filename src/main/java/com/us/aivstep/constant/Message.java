@@ -144,6 +144,7 @@ public class Message {
     // Grammar analyze (AI) messages
     public static final String GRAMMAR_ANALYZE_SUCCESS = "grammar.analyze.success";
     public static final String GRAMMAR_ENRICH_SUCCESS = "grammar.enrich.success";
+    public static final String GRAMMAR_EXERCISE_EXPLAIN_SUCCESS = "grammar.exercise.explain.success";
 
     // Payment messages
     public static final String PAYMENT_CHECKOUT_SUCCESS = "payment.checkout.success";
