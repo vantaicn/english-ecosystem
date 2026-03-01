@@ -1,6 +1,7 @@
 package com.us.aivstep.controller;
 
 import static com.us.aivstep.constant.Message.COMMENT_CREATE_SUCCESS;
+import static com.us.aivstep.constant.Message.COMMENT_DELETE_SUCCESS;
 import static com.us.aivstep.constant.Message.COMMENT_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.COMMENT_LIST_SUCCESS;
 import static com.us.aivstep.constant.Message.COMMENT_STATUS_UPDATE_SUCCESS;
@@ -12,6 +13,7 @@ import static com.us.aivstep.constant.Message.POST_DELETE_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_FILTER_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_STATUS_UPDATE_SUCCESS;
+import static com.us.aivstep.constant.Message.POST_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.TOPIC_LIST_SUCCESS;
 
 import com.us.aivstep.configs.AuthUtil;
@@ -28,6 +30,7 @@ import com.us.aivstep.dto.forum.PostResponse;
 import com.us.aivstep.dto.forum.TopicListResponse;
 import com.us.aivstep.dto.forum.UpdateCommentRequest;
 import com.us.aivstep.dto.forum.UpdateCommentStatusRequest;
+import com.us.aivstep.dto.forum.UpdatePostRequest;
 import com.us.aivstep.dto.forum.UpdatePostStatusRequest;
 import com.us.aivstep.service.ForumService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -149,6 +152,35 @@ public class ForumController {
 
         response.put("message", POST_DETAIL_SUCCESS);
         response.put("data", postDetail);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Edit post. Only the author can update (title, content, topic_id, optional slug).
+     */
+    @Operation(summary = "Update my post",
+        description = "Updates the post (title, content, topic_id, optional slug). Only the author can update.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Post updated successfully",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = PostResponse.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid request data", content = @Content),
+        @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - not the author", content = @Content),
+        @ApiResponse(responseCode = "404", description = "Post not found", content = @Content)
+    })
+    @PutMapping("/posts/{postId}")
+    public ResponseEntity<?> updatePost(
+        @Parameter(description = "Post ID", required = true) @PathVariable Long postId,
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Post update details",
+            required = true,
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = UpdatePostRequest.class)))
+        @Valid @RequestBody UpdatePostRequest request) {
+        Long userId = AuthUtil.getCurrentUserId();
+        Map<String, Object> response = new HashMap<>();
+        PostResponse data = forumService.updatePost(postId, request, userId);
+        response.put("message", POST_UPDATE_SUCCESS);
+        response.put("data", data);
         return ResponseEntity.ok(response);
     }
 
@@ -340,6 +372,28 @@ public class ForumController {
 
         response.put("message", COMMENT_DETAIL_SUCCESS);
         response.put("data", commentResponse);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * User soft-deletes own comment (sets status to DELETED). Only the author can do this.
+     */
+    @Operation(summary = "Delete my comment",
+        description = "Soft-deletes the comment (sets status to DELETED). Only the author can delete.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Comment deleted successfully",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = CommentResponse.class))),
+        @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content),
+        @ApiResponse(responseCode = "404", description = "Comment not found or not the author", content = @Content)
+    })
+    @DeleteMapping("/comments/{commentId}")
+    public ResponseEntity<?> deleteMyComment(
+        @Parameter(description = "Comment ID", required = true) @PathVariable Long commentId) {
+        Long userId = AuthUtil.getCurrentUserId();
+        Map<String, Object> response = new HashMap<>();
+        CommentResponse data = forumService.deleteMyComment(commentId, userId);
+        response.put("message", COMMENT_DELETE_SUCCESS);
+        response.put("data", data);
         return ResponseEntity.ok(response);
     }
 

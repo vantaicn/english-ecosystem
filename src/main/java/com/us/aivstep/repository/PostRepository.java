@@ -39,6 +39,11 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     boolean existsBySlug(String slug);
 
     /**
+     * Checks if slug exists for a different post (for update uniqueness).
+     */
+    boolean existsBySlugAndIdNot(String slug, Long id);
+
+    /**
      * Finds published posts with author and comments.
      *
      * @param postId the post ID

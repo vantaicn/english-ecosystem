@@ -19,6 +19,7 @@ import com.us.aivstep.dto.forum.PostResponse;
 import com.us.aivstep.dto.forum.TopicListResponse;
 import com.us.aivstep.dto.forum.TopicResponse;
 import com.us.aivstep.dto.forum.UpdateCommentRequest;
+import com.us.aivstep.dto.forum.UpdatePostRequest;
 import com.us.aivstep.entity.Post;
 import com.us.aivstep.entity.Topic;
 import com.us.aivstep.entity.User;
@@ -122,6 +123,32 @@ public class ForumServiceImpl implements ForumService {
         return PostResponse.fromEntity(savedPost);
     }
 
+    @Override
+    @Transactional
+    public PostResponse updatePost(Long postId, UpdatePostRequest request, Long userId) {
+        Post post = postRepository.findById(postId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, POST_NOT_FOUND));
+
+        if (!post.getAuthorId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, POST_DELETE_FORBIDDEN);
+        }
+
+        post.setTitle(request.getTitle());
+        post.setContent(request.getContent());
+        post.setTopicId(request.getTopicId());
+        if (request.getSlug() != null && !request.getSlug().trim().isEmpty()) {
+            post.setSlug(ensureUniqueSlugExcluding(request.getSlug().trim(), postId));
+        }
+
+        Post updatedPost = postRepository.save(post);
+        if (updatedPost.getAuthor() == null) {
+            User author = userRepository.findById(updatedPost.getAuthorId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
+            updatedPost.setAuthor(author);
+        }
+        return PostResponse.fromEntity(updatedPost);
+    }
+
     /**
      * Retrieves post details by ID.
      *
@@ -211,6 +238,16 @@ public class ForumServiceImpl implements ForumService {
         return slug;
     }
 
+    private String ensureUniqueSlugExcluding(String slug, Long excludePostId) {
+        String originalSlug = slug;
+        int counter = 1;
+        while (postRepository.existsBySlugAndIdNot(slug, excludePostId)) {
+            slug = originalSlug + "-" + counter;
+            counter++;
+        }
+        return slug;
+    }
+
     /**
      * Creates a new comment.
      *
@@ -281,6 +318,22 @@ public class ForumServiceImpl implements ForumService {
         comment.setContent(request.getContent());
 
         UserComment updatedComment = userCommentRepository.save(comment);
+        return CommentResponse.fromEntity(updatedComment);
+    }
+
+    @Override
+    @Transactional
+    public CommentResponse deleteMyComment(Long commentId, Long userId) {
+        UserComment comment = userCommentRepository.findByIdAndAuthorId(commentId, userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, COMMENT_NOT_FOUND));
+
+        comment.setStatus(CommentStatus.DELETED);
+        UserComment updatedComment = userCommentRepository.save(comment);
+        if (updatedComment.getAuthor() == null) {
+            User author = userRepository.findById(updatedComment.getAuthorId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
+            updatedComment.setAuthor(author);
+        }
         return CommentResponse.fromEntity(updatedComment);
     }
 
