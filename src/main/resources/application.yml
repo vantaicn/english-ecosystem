@@ -63,6 +63,7 @@ ai-service:
   translation-endpoint: /v1/translation/translate
   grammar-analyze-endpoint: /grammar/analyze
   grammar-enrich-endpoint: /grammar/enrich
+  grammar-exercise-explain-endpoint: /grammar/exercise/explain
   default-provider: ${AI_PROVIDER:gemini@gemini-2.5-flash}
   default-temperature: ${AI_TEMPERATURE:0.3}
   timeout-seconds: ${AI_TIMEOUT:60}

@@ -60,6 +60,11 @@ public class AiServiceProperties {
     private String grammarEnrichEndpoint;
 
     /**
+     * Endpoint path for grammar exercise explain (AI giải thích bài tập ngữ pháp).
+     */
+    private String grammarExerciseExplainEndpoint;
+
+    /**
      * Endpoint path for Flyer speaking part 1 assessment.
      */
     private String flyerSpeakingPart1Endpoint;
