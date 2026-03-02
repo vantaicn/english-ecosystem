@@ -3,6 +3,8 @@ package com.us.aivstep.service.impl;
 import static com.us.aivstep.constant.Message.GRAMMAR_NOT_FOUND;
 
 import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.admin.CreateGrammarRequest;
+import com.us.aivstep.dto.admin.UpdateGrammarRequest;
 import com.us.aivstep.dto.common.LearnStatusResponse;
 import com.us.aivstep.dto.grammar.GrammarDetailResponse;
 import com.us.aivstep.dto.grammar.GrammarListItemResponse;
@@ -119,5 +121,46 @@ public class GrammarServiceImpl implements GrammarService {
         item.setLearnedAt(info.getLearnedAt());
         item.setNextReviewAt(info.getNextReviewAt());
         return item;
+    }
+
+    @Override
+    @Transactional
+    public Grammar createGrammar(CreateGrammarRequest request) {
+        Grammar grammar = Grammar.builder()
+            .name(request.getName())
+            .content(request.getContent())
+            .example(request.getExample())
+            .label(request.getLabel())
+            .build();
+        return grammarRepository.save(grammar);
+    }
+
+    @Override
+    @Transactional
+    public Grammar updateGrammar(Long id, UpdateGrammarRequest request) {
+        Grammar grammar = grammarRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, GRAMMAR_NOT_FOUND));
+
+        if (request.getName() != null) {
+            grammar.setName(request.getName());
+        }
+        if (request.getContent() != null) {
+            grammar.setContent(request.getContent());
+        }
+        if (request.getExample() != null) {
+            grammar.setExample(request.getExample());
+        }
+        if (request.getLabel() != null) {
+            grammar.setLabel(request.getLabel());
+        }
+        return grammarRepository.save(grammar);
+    }
+
+    @Override
+    @Transactional
+    public void deleteGrammar(Long id) {
+        Grammar grammar = grammarRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, GRAMMAR_NOT_FOUND));
+        grammarRepository.delete(grammar);
     }
 }

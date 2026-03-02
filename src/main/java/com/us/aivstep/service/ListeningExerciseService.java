@@ -1,10 +1,13 @@
 package com.us.aivstep.service;
 
+import com.us.aivstep.dto.admin.CreateListeningExerciseRequest;
+import com.us.aivstep.dto.admin.UpdateListeningExerciseRequest;
 import com.us.aivstep.dto.exercise.ListeningExerciseListRequest;
 import com.us.aivstep.dto.exercise.ListeningExerciseListResponse;
 import com.us.aivstep.dto.exercise.ListeningExerciseSummaryResponse;
 import com.us.aivstep.dto.exercise.SubmitListeningExerciseRequest;
 import com.us.aivstep.dto.exercise.SubmitListeningExerciseResponse;
+import com.us.aivstep.entity.ListeningExercise;
 
 public interface ListeningExerciseService {
     
@@ -31,5 +34,12 @@ public interface ListeningExerciseService {
      * @return summary with total, correct, and incorrect counts
      */
     ListeningExerciseSummaryResponse getSummary(Long topicId);
+
+    // Admin CRUD methods
+    ListeningExercise createExercise(CreateListeningExerciseRequest request);
+
+    ListeningExercise updateExercise(Long id, UpdateListeningExerciseRequest request);
+
+    void deleteExercise(Long id);
 }
 

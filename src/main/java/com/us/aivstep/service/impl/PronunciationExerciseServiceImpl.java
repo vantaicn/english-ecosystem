@@ -1,6 +1,10 @@
 package com.us.aivstep.service.impl;
 
+import static com.us.aivstep.constant.Message.PRONUNCIATION_EXERCISE_NOT_FOUND;
+
 import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.admin.CreatePronunciationExerciseRequest;
+import com.us.aivstep.dto.admin.UpdatePronunciationExerciseRequest;
 import com.us.aivstep.dto.exercise.PronunciationExerciseListItemResponse;
 import com.us.aivstep.dto.exercise.PronunciationExerciseListRequest;
 import com.us.aivstep.dto.exercise.PronunciationExerciseListResponse;
@@ -222,6 +226,63 @@ public class PronunciationExerciseServiceImpl implements PronunciationExerciseSe
         } else {
             return "Please practice more. Pay attention to the correct pronunciation.";
         }
+    }
+
+    @Override
+    @Transactional
+    public PronunciationExercise createExercise(CreatePronunciationExerciseRequest request) {
+        PronunciationExercise exercise = PronunciationExercise.builder()
+            .question(request.getQuestion())
+            .audioUrl(request.getAudioUrl())
+            .ipa(request.getIpa())
+            .meaning(request.getMeaning())
+            .topicId(request.getTopicId())
+            .level(request.getLevel())
+            .type(request.getType())
+            .pronunciationId(request.getPronunciationId())
+            .build();
+        return pronunciationExerciseRepository.save(exercise);
+    }
+
+    @Override
+    @Transactional
+    public PronunciationExercise updateExercise(Long id, UpdatePronunciationExerciseRequest request) {
+        PronunciationExercise exercise = pronunciationExerciseRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, PRONUNCIATION_EXERCISE_NOT_FOUND));
+
+        if (request.getQuestion() != null) {
+            exercise.setQuestion(request.getQuestion());
+        }
+        if (request.getAudioUrl() != null) {
+            exercise.setAudioUrl(request.getAudioUrl());
+        }
+        if (request.getIpa() != null) {
+            exercise.setIpa(request.getIpa());
+        }
+        if (request.getMeaning() != null) {
+            exercise.setMeaning(request.getMeaning());
+        }
+        if (request.getTopicId() != null) {
+            exercise.setTopicId(request.getTopicId());
+        }
+        if (request.getLevel() != null) {
+            exercise.setLevel(request.getLevel());
+        }
+        if (request.getType() != null) {
+            exercise.setType(request.getType());
+        }
+        if (request.getPronunciationId() != null) {
+            exercise.setPronunciationId(request.getPronunciationId());
+        }
+        return pronunciationExerciseRepository.save(exercise);
+    }
+
+    @Override
+    @Transactional
+    public void deleteExercise(Long id) {
+        PronunciationExercise exercise = pronunciationExerciseRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, PRONUNCIATION_EXERCISE_NOT_FOUND));
+        pronunciationExerciseRepository.delete(exercise);
     }
 }
 

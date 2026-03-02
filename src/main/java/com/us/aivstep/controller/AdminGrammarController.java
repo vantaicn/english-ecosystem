@@ -1,0 +1,131 @@
+package com.us.aivstep.controller;
+
+import static com.us.aivstep.constant.Message.GRAMMAR_CREATE_SUCCESS;
+import static com.us.aivstep.constant.Message.GRAMMAR_DELETE_SUCCESS;
+import static com.us.aivstep.constant.Message.GRAMMAR_UPDATE_SUCCESS;
+
+import com.us.aivstep.dto.admin.CreateGrammarRequest;
+import com.us.aivstep.dto.admin.UpdateGrammarRequest;
+import com.us.aivstep.entity.Grammar;
+import com.us.aivstep.service.GrammarService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.HashMap;
+import java.util.Map;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Admin controller for grammar content CRUD operations.
+ */
+@RestController
+@RequestMapping("/api/v1/admin/grammars")
+@Tag(name = "24. Admin Grammar", description = "Admin APIs for grammar content management")
+public class AdminGrammarController {
+
+    private final GrammarService grammarService;
+
+    public AdminGrammarController(GrammarService grammarService) {
+        this.grammarService = grammarService;
+    }
+
+    @Operation(summary = "Create a grammar",
+        description = "Creates a new grammar entry. Admin only.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Grammar created successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = Grammar.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid request data",
+            content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping
+    public ResponseEntity<?> createGrammar(
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Grammar creation details",
+            required = true,
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = CreateGrammarRequest.class))
+        )
+        @Valid @RequestBody CreateGrammarRequest request) {
+
+        Map<String, Object> response = new HashMap<>();
+        Grammar grammar = grammarService.createGrammar(request);
+
+        response.put("message", GRAMMAR_CREATE_SUCCESS);
+        response.put("data", grammar);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Update a grammar",
+        description = "Updates an existing grammar by ID. Admin only.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Grammar updated successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = Grammar.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid request data",
+            content = @Content),
+        @ApiResponse(responseCode = "404", description = "Grammar not found",
+            content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateGrammar(
+        @Parameter(description = "Grammar ID", required = true)
+        @PathVariable Long id,
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Grammar update details",
+            required = true,
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = UpdateGrammarRequest.class))
+        )
+        @Valid @RequestBody UpdateGrammarRequest request) {
+
+        Map<String, Object> response = new HashMap<>();
+        Grammar grammar = grammarService.updateGrammar(id, request);
+
+        response.put("message", GRAMMAR_UPDATE_SUCCESS);
+        response.put("data", grammar);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Delete a grammar",
+        description = "Deletes a grammar by ID. Admin only.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Grammar deleted successfully",
+            content = @Content),
+        @ApiResponse(responseCode = "404", description = "Grammar not found",
+            content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteGrammar(
+        @Parameter(description = "Grammar ID", required = true)
+        @PathVariable Long id) {
+
+        grammarService.deleteGrammar(id);
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", GRAMMAR_DELETE_SUCCESS);
+        response.put("data", null);
+        return ResponseEntity.ok(response);
+    }
+}

@@ -1,6 +1,10 @@
 package com.us.aivstep.service.impl;
 
+import static com.us.aivstep.constant.Message.GRAMMAR_EXERCISE_NOT_FOUND;
+
 import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.admin.CreateGrammarExerciseRequest;
+import com.us.aivstep.dto.admin.UpdateGrammarExerciseRequest;
 import com.us.aivstep.dto.exercise.GrammarExerciseListItemResponse;
 import com.us.aivstep.dto.exercise.GrammarExerciseListRequest;
 import com.us.aivstep.dto.exercise.GrammarExerciseListResponse;
@@ -186,6 +190,63 @@ public class GrammarExerciseServiceImpl implements GrammarExerciseService {
         item.setQuestionType(exercise.getQuestionType() != null ? exercise.getQuestionType().name() : null);
         item.setLevel(exercise.getLevel() != null ? exercise.getLevel().name() : null);
         return item;
+    }
+
+    @Override
+    @Transactional
+    public GrammarExercise createExercise(CreateGrammarExerciseRequest request) {
+        GrammarExercise exercise = GrammarExercise.builder()
+            .question(request.getQuestion())
+            .answer(request.getAnswer())
+            .extension(request.getExtension())
+            .explanation(request.getExplanation())
+            .level(request.getLevel())
+            .questionType(request.getQuestionType())
+            .topicId(request.getTopicId())
+            .grammarId(request.getGrammarId())
+            .build();
+        return grammarExerciseRepository.save(exercise);
+    }
+
+    @Override
+    @Transactional
+    public GrammarExercise updateExercise(Long id, UpdateGrammarExerciseRequest request) {
+        GrammarExercise exercise = grammarExerciseRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, GRAMMAR_EXERCISE_NOT_FOUND));
+
+        if (request.getQuestion() != null) {
+            exercise.setQuestion(request.getQuestion());
+        }
+        if (request.getAnswer() != null) {
+            exercise.setAnswer(request.getAnswer());
+        }
+        if (request.getExtension() != null) {
+            exercise.setExtension(request.getExtension());
+        }
+        if (request.getExplanation() != null) {
+            exercise.setExplanation(request.getExplanation());
+        }
+        if (request.getLevel() != null) {
+            exercise.setLevel(request.getLevel());
+        }
+        if (request.getQuestionType() != null) {
+            exercise.setQuestionType(request.getQuestionType());
+        }
+        if (request.getTopicId() != null) {
+            exercise.setTopicId(request.getTopicId());
+        }
+        if (request.getGrammarId() != null) {
+            exercise.setGrammarId(request.getGrammarId());
+        }
+        return grammarExerciseRepository.save(exercise);
+    }
+
+    @Override
+    @Transactional
+    public void deleteExercise(Long id) {
+        GrammarExercise exercise = grammarExerciseRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, GRAMMAR_EXERCISE_NOT_FOUND));
+        grammarExerciseRepository.delete(exercise);
     }
 }
 

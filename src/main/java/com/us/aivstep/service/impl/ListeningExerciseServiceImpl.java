@@ -1,6 +1,10 @@
 package com.us.aivstep.service.impl;
 
+import static com.us.aivstep.constant.Message.LISTENING_EXERCISE_NOT_FOUND;
+
 import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.admin.CreateListeningExerciseRequest;
+import com.us.aivstep.dto.admin.UpdateListeningExerciseRequest;
 import com.us.aivstep.dto.exercise.ListeningExerciseListItemResponse;
 import com.us.aivstep.dto.exercise.ListeningExerciseListRequest;
 import com.us.aivstep.dto.exercise.ListeningExerciseListResponse;
@@ -169,6 +173,59 @@ public class ListeningExerciseServiceImpl implements ListeningExerciseService {
         item.setQuestionType(exercise.getQuestionType() != null ? exercise.getQuestionType().name() : null);
         item.setLevel(exercise.getLevel() != null ? exercise.getLevel().name() : null);
         return item;
+    }
+
+    @Override
+    @Transactional
+    public ListeningExercise createExercise(CreateListeningExerciseRequest request) {
+        ListeningExercise exercise = ListeningExercise.builder()
+            .audioUrl(request.getAudioUrl())
+            .transcript(request.getTranscript())
+            .question(request.getQuestion())
+            .answer(request.getAnswer())
+            .level(request.getLevel())
+            .topicId(request.getTopicId())
+            .questionType(request.getQuestionType())
+            .build();
+        return listeningExerciseRepository.save(exercise);
+    }
+
+    @Override
+    @Transactional
+    public ListeningExercise updateExercise(Long id, UpdateListeningExerciseRequest request) {
+        ListeningExercise exercise = listeningExerciseRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, LISTENING_EXERCISE_NOT_FOUND));
+
+        if (request.getAudioUrl() != null) {
+            exercise.setAudioUrl(request.getAudioUrl());
+        }
+        if (request.getTranscript() != null) {
+            exercise.setTranscript(request.getTranscript());
+        }
+        if (request.getQuestion() != null) {
+            exercise.setQuestion(request.getQuestion());
+        }
+        if (request.getAnswer() != null) {
+            exercise.setAnswer(request.getAnswer());
+        }
+        if (request.getLevel() != null) {
+            exercise.setLevel(request.getLevel());
+        }
+        if (request.getTopicId() != null) {
+            exercise.setTopicId(request.getTopicId());
+        }
+        if (request.getQuestionType() != null) {
+            exercise.setQuestionType(request.getQuestionType());
+        }
+        return listeningExerciseRepository.save(exercise);
+    }
+
+    @Override
+    @Transactional
+    public void deleteExercise(Long id) {
+        ListeningExercise exercise = listeningExerciseRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, LISTENING_EXERCISE_NOT_FOUND));
+        listeningExerciseRepository.delete(exercise);
     }
 }
 
