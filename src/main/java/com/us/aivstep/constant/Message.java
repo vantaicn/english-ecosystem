@@ -166,4 +166,11 @@ public class Message {
 
     public static final String CONVERSATION_NOT_FOUND = "conversation.not.found";
 
+    // AI Content Moderation messages
+    public static final String AI_MODERATION_SUCCESS = "ai.moderation.success";
+    public static final String AI_MODERATION_AUTO_APPROVED = "ai.moderation.auto.approved";
+    public static final String AI_MODERATION_AUTO_REJECTED = "ai.moderation.auto.rejected";
+    public static final String AI_MODERATION_NEEDS_REVIEW = "ai.moderation.needs.review";
+    public static final String AI_MODERATION_FAILED = "ai.moderation.failed";
+
 }

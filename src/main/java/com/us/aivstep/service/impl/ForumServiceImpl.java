@@ -6,6 +6,10 @@ import static com.us.aivstep.constant.Message.POST_DELETE_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_DELETE_FORBIDDEN;
 import static com.us.aivstep.constant.Message.USER_NOT_FOUND;
 
+import com.us.aivstep.client.AiServiceClient;
+import com.us.aivstep.config.AiServiceProperties;
+import com.us.aivstep.dto.ai.ContentModerationRequest;
+import com.us.aivstep.dto.ai.ContentModerationResponse;
 import com.us.aivstep.dto.forum.CommentListResponse;
 import com.us.aivstep.dto.forum.CommentResponse;
 import com.us.aivstep.dto.forum.CreateCommentRequest;
@@ -40,7 +44,9 @@ import com.us.aivstep.repository.UserPostInteractionRepository;
 import com.us.aivstep.repository.UserRepository;
 import com.us.aivstep.service.ForumService;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -65,6 +71,8 @@ public class ForumServiceImpl implements ForumService {
     private final UserPostInteractionRepository userPostInteractionRepository;
     private final UserCommentInteractionRepository userCommentInteractionRepository;
     private final TopicRepository topicRepository;
+    private final AiServiceClient aiServiceClient;
+    private final AiServiceProperties aiServiceProperties;
 
     @Autowired
     public ForumServiceImpl(
@@ -73,13 +81,17 @@ public class ForumServiceImpl implements ForumService {
         UserCommentRepository userCommentRepository,
         UserPostInteractionRepository userPostInteractionRepository,
         UserCommentInteractionRepository userCommentInteractionRepository,
-        TopicRepository topicRepository) {
+        TopicRepository topicRepository,
+        AiServiceClient aiServiceClient,
+        AiServiceProperties aiServiceProperties) {
         this.postRepository = postRepository;
         this.userRepository = userRepository;
         this.userCommentRepository = userCommentRepository;
         this.userPostInteractionRepository = userPostInteractionRepository;
         this.userCommentInteractionRepository = userCommentInteractionRepository;
         this.topicRepository = topicRepository;
+        this.aiServiceClient = aiServiceClient;
+        this.aiServiceProperties = aiServiceProperties;
     }
 
     /**
@@ -823,5 +835,100 @@ public class ForumServiceImpl implements ForumService {
         }
 
         return CommentResponse.fromEntity(updatedComment);
+    }
+
+    /**
+     * Requests AI moderation for a post.
+     * - AI approved (pass >=80% + no mandatory violation) → PUBLISHED
+     * - Mandatory violation → REJECTED
+     * - Not enough criteria but no mandatory violation → stays DRAFT (admin reviews)
+     * - AI service error → stays DRAFT (admin reviews as fallback)
+     *
+     * @param postId the post ID
+     * @param userId the current user ID (must be the author)
+     * @return Map with moderation result details
+     */
+    @Override
+    @Transactional
+    public Map<String, Object> requestAiModeration(Long postId, Long userId) {
+        Post post = postRepository.findById(postId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, POST_NOT_FOUND));
+
+        // Only the author can request AI moderation
+        if (!post.getAuthorId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, POST_DELETE_FORBIDDEN);
+        }
+
+        // Only DRAFT posts can be submitted for AI moderation
+        if (post.getStatus() != PostStatus.DRAFT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Only DRAFT posts can be submitted for AI moderation");
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("post_id", postId);
+
+        try {
+            // Build AI moderation request
+            ContentModerationRequest aiRequest = ContentModerationRequest.builder()
+                .postId(postId)
+                .title(post.getTitle())
+                .content(post.getContent())
+                .provider(aiServiceProperties.getDefaultProvider())
+                .temperature(0.1)
+                .build();
+
+            // Call AI service
+            ContentModerationResponse aiResponse = aiServiceClient.moderateContent(aiRequest);
+
+            if (Boolean.TRUE.equals(aiResponse.getMandatoryViolation())) {
+                // Mandatory violation → auto reject
+                post.setStatus(PostStatus.REJECTED);
+                postRepository.save(post);
+
+                result.put("status", "REJECTED");
+                result.put("message", "ai.moderation.auto.rejected");
+            } else if (Boolean.TRUE.equals(aiResponse.getApproved())) {
+                // Passed >=80% criteria + no mandatory violation → auto approve
+                post.setStatus(PostStatus.PUBLISHED);
+                postRepository.save(post);
+
+                result.put("status", "PUBLISHED");
+                result.put("message", "ai.moderation.auto.approved");
+            } else {
+                // Not enough criteria passed, no mandatory violation → admin reviews
+                // Keep status as DRAFT
+                result.put("status", "DRAFT");
+                result.put("message", "ai.moderation.needs.review");
+            }
+
+            result.put("approved", aiResponse.getApproved());
+            result.put("mandatory_violation", aiResponse.getMandatoryViolation());
+            result.put("pass_rate", aiResponse.getPassRate());
+            result.put("passed_criteria", aiResponse.getPassedCriteria());
+            result.put("total_criteria", aiResponse.getTotalCriteria());
+            result.put("criteria_results", aiResponse.getCriteriaResults());
+            result.put("summary", aiResponse.getSummary());
+            result.put("tokens_used", aiResponse.getTokensUsed());
+            result.put("provider", aiResponse.getProvider());
+            result.put("model", aiResponse.getModel());
+
+        } catch (Exception e) {
+            // AI service failed → keep as DRAFT for admin manual review
+            result.put("status", "DRAFT");
+            result.put("message", "ai.moderation.failed");
+            result.put("error", "AI moderation service unavailable, post will be reviewed by admin");
+        }
+
+        // Load author for response
+        if (post.getAuthor() == null) {
+            User author = userRepository.findById(post.getAuthorId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
+            post.setAuthor(author);
+        }
+
+        result.put("post", PostResponse.fromEntity(post));
+
+        return result;
     }
 }
