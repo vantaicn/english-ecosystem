@@ -97,10 +97,10 @@ public class ForumController {
 
         Map<String, Object> response = new HashMap<>();
         Long authorId = AuthUtil.getCurrentUserId();
-        PostResponse postResponse = forumService.createPost(request, authorId);
+        Map<String, Object> createResult = forumService.createPost(request, authorId);
 
         response.put("message", POST_CREATE_SUCCESS);
-        response.put("data", postResponse);
+        response.put("data", createResult);
         return ResponseEntity.ok(response);
     }
 

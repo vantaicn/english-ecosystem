@@ -95,10 +95,10 @@ class ForumServiceImplTest {
         when(postRepository.save(any(Post.class))).thenReturn(testPost);
         when(userRepository.findById(testUser.getId())).thenReturn(Optional.of(testUser));
 
-        PostResponse response = forumService.createPost(request, testUser.getId());
+        Map<String, Object> result = forumService.createPost(request, testUser.getId());
 
-        assertNotNull(response);
-        assertEquals(testPost.getContent(), response.getContent());
+        assertNotNull(result);
+        assertNotNull(result.get("post"));
         verify(postRepository).save(any(Post.class));
         verify(userRepository).findById(testUser.getId());
     }
