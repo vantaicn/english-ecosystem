@@ -95,15 +95,15 @@ public class ForumServiceImpl implements ForumService {
     }
 
     /**
-     * Creates a new post.
+     * Creates a new post and automatically submits it for AI moderation.
      *
      * @param request  the create post request
      * @param authorId the ID of the author
-     * @return PostResponse with created post information
+     * @return Map containing post info and AI moderation result
      */
     @Override
     @Transactional
-    public PostResponse createPost(CreatePostRequest request, Long authorId) {
+    public Map<String, Object> createPost(CreatePostRequest request, Long authorId) {
         // Generate slug if not provided
         String slug = request.getSlug();
         if (slug == null || slug.trim().isEmpty()) {
@@ -132,7 +132,57 @@ public class ForumServiceImpl implements ForumService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
         savedPost.setAuthor(author);
 
-        return PostResponse.fromEntity(savedPost);
+        // --- AI Moderation ---
+        Map<String, Object> result = new HashMap<>();
+
+        try {
+            ContentModerationRequest aiRequest = ContentModerationRequest.builder()
+                .postId(savedPost.getId())
+                .title(savedPost.getTitle())
+                .content(savedPost.getContent())
+                .provider(aiServiceProperties.getDefaultProvider())
+                .temperature(0.1)
+                .build();
+
+            ContentModerationResponse aiResponse = aiServiceClient.moderateContent(aiRequest);
+
+            if (Boolean.TRUE.equals(aiResponse.getMandatoryViolation())) {
+                savedPost.setStatus(PostStatus.REJECTED);
+                postRepository.save(savedPost);
+                result.put("moderation_status", "REJECTED");
+                result.put("moderation_message", "ai.moderation.auto.rejected");
+            } else if (Boolean.TRUE.equals(aiResponse.getApproved())) {
+                savedPost.setStatus(PostStatus.PUBLISHED);
+                postRepository.save(savedPost);
+                result.put("moderation_status", "PUBLISHED");
+                result.put("moderation_message", "ai.moderation.auto.approved");
+            } else {
+                result.put("moderation_status", "DRAFT");
+                result.put("moderation_message", "ai.moderation.needs.review");
+            }
+
+            result.put("approved", aiResponse.getApproved());
+            result.put("mandatory_violation", aiResponse.getMandatoryViolation());
+            result.put("pass_rate", aiResponse.getPassRate());
+            result.put("passed_criteria", aiResponse.getPassedCriteria());
+            result.put("total_criteria", aiResponse.getTotalCriteria());
+            result.put("criteria_results", aiResponse.getCriteriaResults());
+            result.put("summary", aiResponse.getSummary());
+            result.put("tokens_used", aiResponse.getTokensUsed());
+            result.put("provider", aiResponse.getProvider());
+            result.put("model", aiResponse.getModel());
+
+        } catch (Exception e) {
+            // AI service unavailable → keep DRAFT, admin reviews manually
+            result.put("moderation_status", "DRAFT");
+            result.put("moderation_message", "ai.moderation.failed");
+            result.put("moderation_error",
+                "AI moderation service unavailable, post will be reviewed by admin");
+        }
+
+        result.put("post", PostResponse.fromEntity(savedPost));
+
+        return result;
     }
 
     @Override

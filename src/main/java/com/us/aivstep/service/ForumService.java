@@ -27,13 +27,13 @@ import java.util.Map;
 public interface ForumService {
     
     /**
-     * Creates a new post.
+     * Creates a new post and automatically submits it for AI moderation.
      *
      * @param request the create post request
      * @param authorId the ID of the author
-     * @return PostResponse with created post information
+     * @return Map containing post info and AI moderation result
      */
-    PostResponse createPost(CreatePostRequest request, Long authorId);
+    Map<String, Object> createPost(CreatePostRequest request, Long authorId);
 
     /**
      * Updates a post. Only the author can update (title, content, topic_id, optional slug).
