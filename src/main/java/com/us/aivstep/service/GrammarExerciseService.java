@@ -1,10 +1,13 @@
 package com.us.aivstep.service;
 
+import com.us.aivstep.dto.admin.CreateGrammarExerciseRequest;
+import com.us.aivstep.dto.admin.UpdateGrammarExerciseRequest;
 import com.us.aivstep.dto.exercise.GrammarExerciseListRequest;
 import com.us.aivstep.dto.exercise.GrammarExerciseListResponse;
 import com.us.aivstep.dto.exercise.GrammarExerciseSummaryResponse;
 import com.us.aivstep.dto.exercise.SubmitGrammarExerciseRequest;
 import com.us.aivstep.dto.exercise.SubmitGrammarExerciseResponse;
+import com.us.aivstep.entity.GrammarExercise;
 
 public interface GrammarExerciseService {
     
@@ -31,5 +34,12 @@ public interface GrammarExerciseService {
      * @return summary with total, correct, and incorrect counts
      */
     GrammarExerciseSummaryResponse getSummary(Long grammarId);
+
+    // Admin CRUD methods
+    GrammarExercise createExercise(CreateGrammarExerciseRequest request);
+
+    GrammarExercise updateExercise(Long id, UpdateGrammarExerciseRequest request);
+
+    void deleteExercise(Long id);
 }
 

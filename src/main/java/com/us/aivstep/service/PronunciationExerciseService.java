@@ -1,10 +1,13 @@
 package com.us.aivstep.service;
 
+import com.us.aivstep.dto.admin.CreatePronunciationExerciseRequest;
+import com.us.aivstep.dto.admin.UpdatePronunciationExerciseRequest;
 import com.us.aivstep.dto.exercise.PronunciationExerciseListRequest;
 import com.us.aivstep.dto.exercise.PronunciationExerciseListResponse;
 import com.us.aivstep.dto.exercise.PronunciationExerciseSummaryResponse;
 import com.us.aivstep.dto.exercise.SubmitPronunciationExerciseRequest;
 import com.us.aivstep.dto.exercise.SubmitPronunciationExerciseResponse;
+import com.us.aivstep.entity.PronunciationExercise;
 
 public interface PronunciationExerciseService {
     
@@ -31,5 +34,12 @@ public interface PronunciationExerciseService {
      * @return summary with total and completed counts
      */
     PronunciationExerciseSummaryResponse getSummary(Long pronunciationId);
+
+    // Admin CRUD methods
+    PronunciationExercise createExercise(CreatePronunciationExerciseRequest request);
+
+    PronunciationExercise updateExercise(Long id, UpdatePronunciationExerciseRequest request);
+
+    void deleteExercise(Long id);
 }
 

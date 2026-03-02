@@ -173,4 +173,37 @@ public class Message {
     public static final String AI_MODERATION_NEEDS_REVIEW = "ai.moderation.needs.review";
     public static final String AI_MODERATION_FAILED = "ai.moderation.failed";
 
+    // Admin Grammar Exercise messages
+    public static final String GRAMMAR_EXERCISE_CREATE_SUCCESS = "grammar.exercise.create.success";
+    public static final String GRAMMAR_EXERCISE_UPDATE_SUCCESS = "grammar.exercise.update.success";
+    public static final String GRAMMAR_EXERCISE_DELETE_SUCCESS = "grammar.exercise.delete.success";
+    public static final String GRAMMAR_EXERCISE_NOT_FOUND = "grammar.exercise.not.found";
+
+    // Admin Pronunciation Exercise messages
+    public static final String PRONUNCIATION_EXERCISE_CREATE_SUCCESS = "pronunciation.exercise.create.success";
+    public static final String PRONUNCIATION_EXERCISE_UPDATE_SUCCESS = "pronunciation.exercise.update.success";
+    public static final String PRONUNCIATION_EXERCISE_DELETE_SUCCESS = "pronunciation.exercise.delete.success";
+    public static final String PRONUNCIATION_EXERCISE_NOT_FOUND = "pronunciation.exercise.not.found";
+
+    // Admin Listening Exercise messages
+    public static final String LISTENING_EXERCISE_CREATE_SUCCESS = "listening.exercise.create.success";
+    public static final String LISTENING_EXERCISE_UPDATE_SUCCESS = "listening.exercise.update.success";
+    public static final String LISTENING_EXERCISE_DELETE_SUCCESS = "listening.exercise.delete.success";
+    public static final String LISTENING_EXERCISE_NOT_FOUND = "listening.exercise.not.found";
+
+    // Admin Vocabulary messages
+    public static final String VOCABULARY_CREATE_SUCCESS = "vocabulary.create.success";
+    public static final String VOCABULARY_UPDATE_SUCCESS = "vocabulary.update.success";
+    public static final String VOCABULARY_DELETE_SUCCESS = "vocabulary.delete.success";
+
+    // Admin Grammar messages
+    public static final String GRAMMAR_CREATE_SUCCESS = "grammar.create.success";
+    public static final String GRAMMAR_UPDATE_SUCCESS = "grammar.update.success";
+    public static final String GRAMMAR_DELETE_SUCCESS = "grammar.delete.success";
+
+    // Admin Pronunciation messages
+    public static final String PRONUNCIATION_CREATE_SUCCESS = "pronunciation.create.success";
+    public static final String PRONUNCIATION_UPDATE_SUCCESS = "pronunciation.update.success";
+    public static final String PRONUNCIATION_DELETE_SUCCESS = "pronunciation.delete.success";
+
 }

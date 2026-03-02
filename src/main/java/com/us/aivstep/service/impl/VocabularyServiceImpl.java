@@ -3,6 +3,8 @@ package com.us.aivstep.service.impl;
 import static com.us.aivstep.constant.Message.VOCABULARY_NOT_FOUND;
 
 import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.admin.CreateVocabularyRequest;
+import com.us.aivstep.dto.admin.UpdateVocabularyRequest;
 import com.us.aivstep.dto.common.LearnStatusResponse;
 import com.us.aivstep.dto.vocabulary.VocabLevelSummaryResponse;
 import com.us.aivstep.dto.vocabulary.VocabLevelSummaryResponse.VocabTopicSummary;
@@ -286,5 +288,62 @@ public class VocabularyServiceImpl implements VocabularyService {
         item.setLearnedAt(info.getLearnedAt());
         item.setNextReviewAt(info.getNextReviewAt());
         return item;
+    }
+
+    @Override
+    @Transactional
+    public Vocabulary createVocabulary(CreateVocabularyRequest request) {
+        Vocabulary vocabulary = Vocabulary.builder()
+            .partOfSpeech(request.getPartOfSpeech())
+            .ipa(request.getIpa())
+            .word(request.getWord())
+            .meaning(request.getMeaning())
+            .definition(request.getDefinition())
+            .example(request.getExample())
+            .level(request.getLevel())
+            .label(request.getLabel())
+            .build();
+        return vocabularyRepository.save(vocabulary);
+    }
+
+    @Override
+    @Transactional
+    public Vocabulary updateVocabulary(Long id, UpdateVocabularyRequest request) {
+        Vocabulary vocabulary = vocabularyRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, VOCABULARY_NOT_FOUND));
+
+        if (request.getPartOfSpeech() != null) {
+            vocabulary.setPartOfSpeech(request.getPartOfSpeech());
+        }
+        if (request.getIpa() != null) {
+            vocabulary.setIpa(request.getIpa());
+        }
+        if (request.getWord() != null) {
+            vocabulary.setWord(request.getWord());
+        }
+        if (request.getMeaning() != null) {
+            vocabulary.setMeaning(request.getMeaning());
+        }
+        if (request.getDefinition() != null) {
+            vocabulary.setDefinition(request.getDefinition());
+        }
+        if (request.getExample() != null) {
+            vocabulary.setExample(request.getExample());
+        }
+        if (request.getLevel() != null) {
+            vocabulary.setLevel(request.getLevel());
+        }
+        if (request.getLabel() != null) {
+            vocabulary.setLabel(request.getLabel());
+        }
+        return vocabularyRepository.save(vocabulary);
+    }
+
+    @Override
+    @Transactional
+    public void deleteVocabulary(Long id) {
+        Vocabulary vocabulary = vocabularyRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, VOCABULARY_NOT_FOUND));
+        vocabularyRepository.delete(vocabulary);
     }
 }

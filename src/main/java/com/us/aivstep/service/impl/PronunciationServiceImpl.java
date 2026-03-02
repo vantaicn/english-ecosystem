@@ -3,6 +3,8 @@ package com.us.aivstep.service.impl;
 import static com.us.aivstep.constant.Message.PRONUNCIATION_NOT_FOUND;
 
 import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.admin.CreatePronunciationRequest;
+import com.us.aivstep.dto.admin.UpdatePronunciationRequest;
 import com.us.aivstep.dto.common.LearnStatusResponse;
 import com.us.aivstep.dto.pronunciation.PronunciationDetailResponse;
 import com.us.aivstep.dto.pronunciation.PronunciationListItemResponse;
@@ -125,5 +127,58 @@ public class PronunciationServiceImpl implements PronunciationService {
         item.setLearnedAt(info.getLearnedAt());
         item.setNextReviewAt(info.getNextReviewAt());
         return item;
+    }
+
+    @Override
+    @Transactional
+    public Pronunciation createPronunciation(CreatePronunciationRequest request) {
+        Pronunciation pronunciation = Pronunciation.builder()
+            .audioUrl(request.getAudioUrl())
+            .videoUrl(request.getVideoUrl())
+            .ipa(request.getIpa())
+            .explanation(request.getExplanation())
+            .confusingIpaId(request.getConfusingIpaId())
+            .differentiation(request.getDifferentiation())
+            .example(request.getExample())
+            .build();
+        return pronunciationRepository.save(pronunciation);
+    }
+
+    @Override
+    @Transactional
+    public Pronunciation updatePronunciation(Long id, UpdatePronunciationRequest request) {
+        Pronunciation pronunciation = pronunciationRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, PRONUNCIATION_NOT_FOUND));
+
+        if (request.getAudioUrl() != null) {
+            pronunciation.setAudioUrl(request.getAudioUrl());
+        }
+        if (request.getVideoUrl() != null) {
+            pronunciation.setVideoUrl(request.getVideoUrl());
+        }
+        if (request.getIpa() != null) {
+            pronunciation.setIpa(request.getIpa());
+        }
+        if (request.getExplanation() != null) {
+            pronunciation.setExplanation(request.getExplanation());
+        }
+        if (request.getConfusingIpaId() != null) {
+            pronunciation.setConfusingIpaId(request.getConfusingIpaId());
+        }
+        if (request.getDifferentiation() != null) {
+            pronunciation.setDifferentiation(request.getDifferentiation());
+        }
+        if (request.getExample() != null) {
+            pronunciation.setExample(request.getExample());
+        }
+        return pronunciationRepository.save(pronunciation);
+    }
+
+    @Override
+    @Transactional
+    public void deletePronunciation(Long id) {
+        Pronunciation pronunciation = pronunciationRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, PRONUNCIATION_NOT_FOUND));
+        pronunciationRepository.delete(pronunciation);
     }
 }
