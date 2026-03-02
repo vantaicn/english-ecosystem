@@ -3,6 +3,7 @@ package com.us.aivstep.service;
 import com.us.aivstep.dto.admin.CreatePronunciationExerciseRequest;
 import com.us.aivstep.dto.admin.UpdatePronunciationExerciseRequest;
 import com.us.aivstep.dto.exercise.PronunciationExerciseListRequest;
+import org.springframework.data.domain.Page;
 import com.us.aivstep.dto.exercise.PronunciationExerciseListResponse;
 import com.us.aivstep.dto.exercise.PronunciationExerciseSummaryResponse;
 import com.us.aivstep.dto.exercise.SubmitPronunciationExerciseRequest;
@@ -41,5 +42,7 @@ public interface PronunciationExerciseService {
     PronunciationExercise updateExercise(Long id, UpdatePronunciationExerciseRequest request);
 
     void deleteExercise(Long id);
+
+    Page<PronunciationExercise> getAllForAdmin(int page, int size);
 }
 

@@ -346,4 +346,10 @@ public class VocabularyServiceImpl implements VocabularyService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, VOCABULARY_NOT_FOUND));
         vocabularyRepository.delete(vocabulary);
     }
+
+    @Override
+    public org.springframework.data.domain.Page<Vocabulary> getAllForAdmin(int page, int size) {
+        return vocabularyRepository.findAll(
+            org.springframework.data.domain.PageRequest.of(page - 1, size));
+    }
 }

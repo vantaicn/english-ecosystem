@@ -163,4 +163,10 @@ public class GrammarServiceImpl implements GrammarService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, GRAMMAR_NOT_FOUND));
         grammarRepository.delete(grammar);
     }
+
+    @Override
+    public org.springframework.data.domain.Page<Grammar> getAllForAdmin(int page, int size) {
+        return grammarRepository.findAll(
+            org.springframework.data.domain.PageRequest.of(page - 1, size));
+    }
 }
