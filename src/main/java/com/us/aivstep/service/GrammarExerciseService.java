@@ -3,6 +3,7 @@ package com.us.aivstep.service;
 import com.us.aivstep.dto.admin.CreateGrammarExerciseRequest;
 import com.us.aivstep.dto.admin.UpdateGrammarExerciseRequest;
 import com.us.aivstep.dto.exercise.GrammarExerciseListRequest;
+import org.springframework.data.domain.Page;
 import com.us.aivstep.dto.exercise.GrammarExerciseListResponse;
 import com.us.aivstep.dto.exercise.GrammarExerciseSummaryResponse;
 import com.us.aivstep.dto.exercise.SubmitGrammarExerciseRequest;
@@ -41,5 +42,7 @@ public interface GrammarExerciseService {
     GrammarExercise updateExercise(Long id, UpdateGrammarExerciseRequest request);
 
     void deleteExercise(Long id);
+
+    Page<GrammarExercise> getAllForAdmin(int page, int size);
 }
 

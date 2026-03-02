@@ -227,5 +227,11 @@ public class ListeningExerciseServiceImpl implements ListeningExerciseService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, LISTENING_EXERCISE_NOT_FOUND));
         listeningExerciseRepository.delete(exercise);
     }
+
+    @Override
+    public org.springframework.data.domain.Page<ListeningExercise> getAllForAdmin(int page, int size) {
+        return listeningExerciseRepository.findAll(
+            org.springframework.data.domain.PageRequest.of(page - 1, size));
+    }
 }
 

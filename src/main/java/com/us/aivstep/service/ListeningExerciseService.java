@@ -3,6 +3,7 @@ package com.us.aivstep.service;
 import com.us.aivstep.dto.admin.CreateListeningExerciseRequest;
 import com.us.aivstep.dto.admin.UpdateListeningExerciseRequest;
 import com.us.aivstep.dto.exercise.ListeningExerciseListRequest;
+import org.springframework.data.domain.Page;
 import com.us.aivstep.dto.exercise.ListeningExerciseListResponse;
 import com.us.aivstep.dto.exercise.ListeningExerciseSummaryResponse;
 import com.us.aivstep.dto.exercise.SubmitListeningExerciseRequest;
@@ -41,5 +42,7 @@ public interface ListeningExerciseService {
     ListeningExercise updateExercise(Long id, UpdateListeningExerciseRequest request);
 
     void deleteExercise(Long id);
+
+    Page<ListeningExercise> getAllForAdmin(int page, int size);
 }
 

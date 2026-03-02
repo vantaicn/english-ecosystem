@@ -248,5 +248,11 @@ public class GrammarExerciseServiceImpl implements GrammarExerciseService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, GRAMMAR_EXERCISE_NOT_FOUND));
         grammarExerciseRepository.delete(exercise);
     }
+
+    @Override
+    public org.springframework.data.domain.Page<GrammarExercise> getAllForAdmin(int page, int size) {
+        return grammarExerciseRepository.findAll(
+            org.springframework.data.domain.PageRequest.of(page - 1, size));
+    }
 }
 

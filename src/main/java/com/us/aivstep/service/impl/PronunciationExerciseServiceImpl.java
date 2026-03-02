@@ -284,5 +284,11 @@ public class PronunciationExerciseServiceImpl implements PronunciationExerciseSe
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, PRONUNCIATION_EXERCISE_NOT_FOUND));
         pronunciationExerciseRepository.delete(exercise);
     }
+
+    @Override
+    public org.springframework.data.domain.Page<PronunciationExercise> getAllForAdmin(int page, int size) {
+        return pronunciationExerciseRepository.findAll(
+            org.springframework.data.domain.PageRequest.of(page - 1, size));
+    }
 }
 

@@ -3,6 +3,7 @@ package com.us.aivstep.service;
 import com.us.aivstep.dto.admin.CreateVocabularyRequest;
 import com.us.aivstep.dto.admin.UpdateVocabularyRequest;
 import com.us.aivstep.dto.common.LearnStatusResponse;
+import org.springframework.data.domain.Page;
 import com.us.aivstep.dto.vocabulary.VocabLevelSummaryResponse;
 import com.us.aivstep.dto.vocabulary.VocabularyDetailResponse;
 import com.us.aivstep.dto.vocabulary.VocabularyListRequest;
@@ -32,4 +33,6 @@ public interface VocabularyService {
     Vocabulary updateVocabulary(Long id, UpdateVocabularyRequest request);
 
     void deleteVocabulary(Long id);
+
+    Page<Vocabulary> getAllForAdmin(int page, int size);
 }
