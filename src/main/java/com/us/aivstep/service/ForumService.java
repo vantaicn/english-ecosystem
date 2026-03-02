@@ -18,6 +18,8 @@ import com.us.aivstep.enums.forum.CommentStatus;
 import com.us.aivstep.enums.forum.InteractionType;
 import com.us.aivstep.enums.forum.PostStatus;
 import com.us.aivstep.enums.forum.TopicType;
+import java.util.Map;
+import java.util.Map;
 
 /**
  * Service interface for forum operations.
@@ -206,4 +208,16 @@ public interface ForumService {
      * @return CommentResponse with updated comment information
      */
     CommentResponse updateCommentStatus(Long commentId, CommentStatus status);
+
+    /**
+     * Requests AI moderation for a post. 
+     * If approved by AI → status changes to PUBLISHED.
+     * If mandatory violation → status changes to REJECTED.
+     * If not enough criteria passed → stays DRAFT for admin manual review.
+     *
+     * @param postId the post ID
+     * @param userId the current user ID (must be the author)
+     * @return Map with moderation result details
+     */
+    Map<String, Object> requestAiModeration(Long postId, Long userId);
 }

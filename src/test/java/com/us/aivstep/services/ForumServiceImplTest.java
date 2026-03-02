@@ -8,6 +8,8 @@ import com.us.aivstep.dto.forum.*;
 import com.us.aivstep.entity.*;
 import com.us.aivstep.enums.forum.*;
 import com.us.aivstep.repository.*;
+import com.us.aivstep.client.AiServiceClient;
+import com.us.aivstep.config.AiServiceProperties;
 
 import com.us.aivstep.service.impl.ForumServiceImpl;
 import org.instancio.Instancio;
@@ -38,6 +40,10 @@ class ForumServiceImplTest {
     private UserCommentInteractionRepository userCommentInteractionRepository;
     @Mock
     private TopicRepository topicRepository;
+    @Mock
+    private AiServiceClient aiServiceClient;
+    @Mock
+    private AiServiceProperties aiServiceProperties;
 
     @InjectMocks
     private ForumServiceImpl forumService;

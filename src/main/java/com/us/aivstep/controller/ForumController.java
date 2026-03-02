@@ -15,6 +15,7 @@ import static com.us.aivstep.constant.Message.POST_FILTER_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_STATUS_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.POST_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.TOPIC_LIST_SUCCESS;
+import static com.us.aivstep.constant.Message.AI_MODERATION_SUCCESS;
 
 import com.us.aivstep.configs.AuthUtil;
 import com.us.aivstep.dto.forum.CommentListResponse;
@@ -652,6 +653,46 @@ public class ForumController {
 
         response.put("message", COMMENT_STATUS_UPDATE_SUCCESS);
         response.put("data", commentResponse);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Request AI moderation for a post.
+     * User presses "Request AI Review" button → calls this API.
+     * AI evaluates post against 12 criteria (5 mandatory + 7 optional).
+     * - Pass all mandatory + >=80% total → auto PUBLISHED
+     * - Mandatory violation → auto REJECTED
+     * - No mandatory violation but <80% → stays DRAFT for admin review
+     */
+    @Operation(summary = "Request AI moderation for a post",
+        description = "Submits a DRAFT post for AI content moderation. "
+            + "The AI evaluates the post against 12 criteria (5 mandatory + 7 optional). "
+            + "Auto-approved if no mandatory violations and >=80% criteria passed. "
+            + "Auto-rejected if mandatory criteria violated. "
+            + "Otherwise stays as DRAFT for admin manual review.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "AI moderation completed",
+            content = @Content(mediaType = "application/json")),
+        @ApiResponse(responseCode = "400", description = "Post is not in DRAFT status",
+            content = @Content),
+        @ApiResponse(responseCode = "401", description = "Unauthorized",
+            content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - not the author",
+            content = @Content),
+        @ApiResponse(responseCode = "404", description = "Post not found",
+            content = @Content)
+    })
+    @PostMapping("/posts/{postId}/ai-moderate")
+    public ResponseEntity<?> requestAiModeration(
+        @Parameter(description = "Post ID", required = true, example = "1")
+        @PathVariable Long postId) {
+
+        Long userId = AuthUtil.getCurrentUserId();
+        Map<String, Object> result = forumService.requestAiModeration(postId, userId);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", AI_MODERATION_SUCCESS);
+        response.put("data", result);
         return ResponseEntity.ok(response);
     }
 }

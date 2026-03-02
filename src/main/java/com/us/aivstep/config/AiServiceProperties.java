@@ -100,4 +100,9 @@ public class AiServiceProperties {
      * Base URL for storage/uploads (used to convert relative image paths to full URLs).
      */
     private String storageBaseUrl;
+
+    /**
+     * Endpoint path for AI content moderation of forum posts.
+     */
+    private String contentModerationEndpoint;
 }

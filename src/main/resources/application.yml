@@ -65,10 +65,11 @@ ai-service:
   grammar-analyze-endpoint: /grammar/analyze
   grammar-enrich-endpoint: /grammar/enrich
   grammar-exercise-explain-endpoint: /grammar/exercise/explain
+  content-moderation-endpoint: /content-moderation/moderate
   default-provider: ${AI_PROVIDER:gemini@gemini-2.5-flash}
   default-temperature: ${AI_TEMPERATURE:0.3}
   timeout-seconds: ${AI_TIMEOUT:60}
-  
+
   # Flyers Speaking
   flyer-speaking-part1-endpoint: /v1/flyers-speaking/assess-part1
   flyer-speaking-part2-endpoint: /v1/flyers-speaking/assess-part2
@@ -99,5 +100,4 @@ payos:
 
 # Testing module
 testing:
-    enabled: ${TESTING_ENABLED:false}
-
+  enabled: ${TESTING_ENABLED:false}

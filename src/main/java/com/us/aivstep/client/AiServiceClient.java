@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.us.aivstep.config.AiServiceProperties;
 import com.us.aivstep.dto.ai.AiChatRequest;
+import com.us.aivstep.dto.ai.ContentModerationRequest;
+import com.us.aivstep.dto.ai.ContentModerationResponse;
 import com.us.aivstep.dto.ai.FlyerWritingAssessmentRequest;
 import com.us.aivstep.dto.ai.FlyerWritingAssessmentResponse;
 import com.us.aivstep.dto.ai.SpeakingAssessmentRequest;
@@ -793,6 +795,72 @@ public class AiServiceClient {
         } catch (Exception e) {
             log.error("Unexpected error calling AI service", e);
             throw new AiServiceException("Unexpected error during AI service call: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Calls AI service for content moderation of a forum post.
+     *
+     * @param request the content moderation request (postId, title, content)
+     * @return ContentModerationResponse with approval decision and criteria details
+     */
+    public ContentModerationResponse moderateContent(ContentModerationRequest request) {
+        String url = aiServiceProperties.getBaseUrl()
+            + aiServiceProperties.getContentModerationEndpoint();
+
+        log.info("Calling AI service for content moderation: url={}, postId={}", 
+            url, request.getPostId());
+
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            HttpEntity<ContentModerationRequest> requestEntity =
+                new HttpEntity<>(request, headers);
+
+            ResponseEntity<ContentModerationResponse> response = restTemplate.postForEntity(
+                url,
+                requestEntity,
+                ContentModerationResponse.class
+            );
+
+            ContentModerationResponse responseBody = response.getBody();
+
+            if (responseBody == null) {
+                log.error("AI content moderation returned null response body");
+                throw new AiServiceException("AI content moderation returned empty response");
+            }
+
+            log.info("AI content moderation result: postId={}, approved={}, passRate={}, mandatoryViolation={}",
+                request.getPostId(), responseBody.getApproved(),
+                responseBody.getPassRate(), responseBody.getMandatoryViolation());
+
+            return responseBody;
+
+        } catch (HttpClientErrorException e) {
+            log.error("AI content moderation client error (4xx): status={}, body={}",
+                e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException(
+                "AI content moderation client error: " + e.getMessage(), e);
+
+        } catch (HttpServerErrorException e) {
+            log.error("AI content moderation server error (5xx): status={}, body={}",
+                e.getStatusCode(), e.getResponseBodyAsString(), e);
+            throw new AiServiceException(
+                "AI content moderation server error: " + e.getMessage(), e);
+
+        } catch (ResourceAccessException e) {
+            log.error("AI content moderation connection failed: {}", e.getMessage(), e);
+            throw new AiServiceException(
+                "Unable to connect to AI content moderation service: " + e.getMessage(), e);
+
+        } catch (AiServiceException e) {
+            throw e;
+
+        } catch (Exception e) {
+            log.error("Unexpected error calling AI content moderation", e);
+            throw new AiServiceException(
+                "Unexpected error during AI content moderation: " + e.getMessage(), e);
         }
     }
 
