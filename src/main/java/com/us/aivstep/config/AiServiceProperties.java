@@ -97,6 +97,11 @@ public class AiServiceProperties {
     private Integer timeoutSeconds;
     
     /**
+     * Endpoint path for analytics AI analysis.
+     */
+    private String analyticsAnalysisEndpoint;
+
+    /**
      * Base URL for storage/uploads (used to convert relative image paths to full URLs).
      */
     private String storageBaseUrl;

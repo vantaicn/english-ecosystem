@@ -76,6 +76,7 @@ ai-service:
   flyer-speaking-part3-endpoint: /v1/flyers-speaking/assess-part3
   flyer-speaking-part4-endpoint: /v1/flyers-speaking/assess-part4
   flyer-speaking-report-endpoint: /v1/flyers-speaking/generate-report
+  analytics-analysis-endpoint: /v1/analytics/analyze
 
 # SePAY payment gateway (VND checkout)
 sepay:

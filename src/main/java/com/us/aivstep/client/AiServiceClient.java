@@ -21,6 +21,8 @@ import com.us.aivstep.dto.ai.TranslationRequest;
 import com.us.aivstep.dto.ai.TranslationResponse;
 import com.us.aivstep.dto.ai.WritingAssessmentRequest;
 import com.us.aivstep.dto.ai.WritingAssessmentResponse;
+import com.us.aivstep.dto.ai.AnalyticsAiRequest;
+import com.us.aivstep.dto.ai.AnalyticsAiResponse;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -681,6 +683,24 @@ public class AiServiceClient {
         }
         log.info("Calling AI service for Flyers Speaking Report: url={}", url);
         return callJsonApi(url, request, FinalReportResponse.class);
+    }
+
+    /**
+     * Analyze user learning analytics using AI service.
+     * Sends analytics data to AI for personalized advice, SWOT analysis, and learning roadmap.
+     */
+    public AnalyticsAiResponse analyzeAnalytics(AnalyticsAiRequest request) {
+        String url = aiServiceProperties.getBaseUrl()
+            + aiServiceProperties.getAnalyticsAnalysisEndpoint();
+        if (request.getProvider() == null) {
+            request.setProvider(aiServiceProperties.getDefaultProvider());
+        }
+        if (request.getTemperature() == null) {
+            request.setTemperature(aiServiceProperties.getDefaultTemperature());
+        }
+        log.info("Calling AI service for analytics analysis: url={}, provider={}",
+            url, request.getProvider());
+        return callJsonApi(url, request, AnalyticsAiResponse.class);
     }
 
     // ==========================================
