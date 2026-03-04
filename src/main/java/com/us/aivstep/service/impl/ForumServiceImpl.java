@@ -140,11 +140,14 @@ public class ForumServiceImpl implements ForumService {
                 .postId(savedPost.getId())
                 .title(savedPost.getTitle())
                 .content(savedPost.getContent())
-                .provider(aiServiceProperties.getDefaultProvider())
                 .temperature(0.1)
                 .build();
 
-            ContentModerationResponse aiResponse = aiServiceClient.moderateContent(aiRequest);
+            ContentModerationResponse aiResponse = aiServiceClient.callWithFallback(
+                "content_moderation", provider -> {
+                    aiRequest.setProvider(provider);
+                    return aiServiceClient.moderateContent(aiRequest);
+                });
 
             if (Boolean.TRUE.equals(aiResponse.getMandatoryViolation())) {
                 savedPost.setStatus(PostStatus.REJECTED);
@@ -924,12 +927,15 @@ public class ForumServiceImpl implements ForumService {
                 .postId(postId)
                 .title(post.getTitle())
                 .content(post.getContent())
-                .provider(aiServiceProperties.getDefaultProvider())
                 .temperature(0.1)
                 .build();
 
-            // Call AI service
-            ContentModerationResponse aiResponse = aiServiceClient.moderateContent(aiRequest);
+            // Call AI service with fallback
+            ContentModerationResponse aiResponse = aiServiceClient.callWithFallback(
+                "content_moderation", provider -> {
+                    aiRequest.setProvider(provider);
+                    return aiServiceClient.moderateContent(aiRequest);
+                });
 
             if (Boolean.TRUE.equals(aiResponse.getMandatoryViolation())) {
                 // Mandatory violation → auto reject

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.us.aivstep.dto.setting.AiFeatureConfigRequest;
 import com.us.aivstep.dto.setting.AiFeatureConfigResponse;
+import com.us.aivstep.dto.setting.FeatureModelConfig;
 import com.us.aivstep.dto.setting.GatewayPaymentRequest;
 import com.us.aivstep.dto.setting.GatewayPaymentResponse;
 import com.us.aivstep.entity.Setting;
@@ -187,6 +188,22 @@ public class SettingServiceImpl implements SettingService {
             .defaultModel(request.getDefaultModel())
             .fallbackModel(request.getFallbackModel())
             .availableModels(enabledModels)
+            .build();
+    }
+
+    // ======================== Feature Model Config ========================
+
+    @Override
+    public FeatureModelConfig getFeatureModelConfig(String featureName) {
+        Map<String, Map<String, Object>> featuresConfig = readFeaturesConfig();
+        Map<String, Object> config = featuresConfig.get(featureName);
+        if (config == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Feature config not found: " + featureName);
+        }
+        return FeatureModelConfig.builder()
+            .defaultModel((String) config.get("default_model"))
+            .fallbackModel((String) config.get("fallback_model"))
             .build();
     }
 

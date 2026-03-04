@@ -464,18 +464,21 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                     .build());
             }
             
-            // Build full request
+            // Build full request — provider from DB
             SpeakingAssessmentRequest aiRequest = SpeakingAssessmentRequest.builder()
                 .partsData(partsData)
-                .provider(aiServiceProperties.getDefaultProvider())
                 .temperature(aiServiceProperties.getDefaultTemperature())
                 .build();
             
             log.info("Calling AI service for speaking assessment: sectionId={}, parts={}", 
                 section.getId(), partsData.size());
             
-            // Call AI service
-            SpeakingAssessmentResponse aiResponse = aiServiceClient.assessSpeaking(aiRequest);
+            // Call AI service with fallback
+            SpeakingAssessmentResponse aiResponse = aiServiceClient.callWithFallback(
+                "vstep-speaking", provider -> {
+                    aiRequest.setProvider(provider);
+                    return aiServiceClient.assessSpeaking(aiRequest);
+                });
             
             // Convert response to JSON for storage
             String reviewJson = objectMapper.writeValueAsString(aiResponse);
@@ -720,7 +723,6 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                 
                 WritingAssessmentRequest.WritingAssessmentRequestBuilder requestBuilder = 
                     WritingAssessmentRequest.builder()
-                        .provider(aiServiceProperties.getDefaultProvider())
                         .temperature(aiServiceProperties.getDefaultTemperature());
                 
                 // Determine if this is task 1 or task 2 based on part number
@@ -735,8 +737,12 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                 log.info("Calling AI service for writing assessment: partId={}, partNumber={}", 
                     partAnswer.getPartId(), partAnswer.getPartNumber());
                 
-                // Call AI service
-                WritingAssessmentResponse aiResponse = aiServiceClient.assessWriting(aiRequest);
+                // Call AI service with fallback
+                WritingAssessmentResponse aiResponse = aiServiceClient.callWithFallback(
+                    "vstep-writing", provider -> {
+                        aiRequest.setProvider(provider);
+                        return aiServiceClient.assessWriting(aiRequest);
+                    });
                 
                 // Get the result for the specific task
                 TaskResult taskResult = partAnswer.getPartNumber() == 1 
@@ -1469,7 +1475,6 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             
             WritingAssessmentRequest.WritingAssessmentRequestBuilder requestBuilder = 
                 WritingAssessmentRequest.builder()
-                    .provider(aiServiceProperties.getDefaultProvider())
                     .temperature(aiServiceProperties.getDefaultTemperature());
             
             // Determine if this is task 1 or task 2 based on part number
@@ -1485,8 +1490,12 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             log.info("Calling AI service for writing assessment: partId={}, partNumber={}", 
                 partAnswer.getPartId(), partAnswer.getPartNumber());
             
-            // Call AI service
-            WritingAssessmentResponse aiResponse = aiServiceClient.assessWriting(aiRequest);
+            // Call AI service with fallback
+            WritingAssessmentResponse aiResponse = aiServiceClient.callWithFallback(
+                "vstep-writing", provider -> {
+                    aiRequest.setProvider(provider);
+                    return aiServiceClient.assessWriting(aiRequest);
+                });
             
             // Get the result for the specific task
             TaskResult taskResult = partAnswer.getPartNumber() == 1 

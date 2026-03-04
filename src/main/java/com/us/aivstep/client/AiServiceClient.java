@@ -23,15 +23,18 @@ import com.us.aivstep.dto.ai.WritingAssessmentRequest;
 import com.us.aivstep.dto.ai.WritingAssessmentResponse;
 import com.us.aivstep.dto.ai.AnalyticsAiRequest;
 import com.us.aivstep.dto.ai.AnalyticsAiResponse;
+import com.us.aivstep.dto.setting.FeatureModelConfig;
+import com.us.aivstep.service.SettingService;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
 import org.springframework.http.HttpMethod;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -50,12 +53,46 @@ import java.util.List;
  * Handles writing assessment requests to external AI service.
  */
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class AiServiceClient {
     
     private final RestTemplate restTemplate;
     private final AiServiceProperties aiServiceProperties;
+    private final SettingService settingService;
+
+    public AiServiceClient(RestTemplate restTemplate, AiServiceProperties aiServiceProperties,
+            @Lazy SettingService settingService) {
+        this.restTemplate = restTemplate;
+        this.aiServiceProperties = aiServiceProperties;
+        this.settingService = settingService;
+    }
+
+    // ======================== Fallback Logic ========================
+
+    /**
+     * Execute an AI call with automatic fallback.
+     * Tries defaultModel first; on AiServiceException, retries with fallbackModel.
+     *
+     * @param featureName the feature name in ai_features_config (e.g. "vstep-writing")
+     * @param aiCall function that takes a provider string and returns the result
+     * @return the result from either default or fallback call
+     */
+    public <T> T callWithFallback(String featureName, Function<String, T> aiCall) {
+        FeatureModelConfig config = settingService.getFeatureModelConfig(featureName);
+        String defaultModel = config.getDefaultModel();
+        String fallbackModel = config.getFallbackModel();
+
+        try {
+            return aiCall.apply(defaultModel);
+        } catch (AiServiceException e) {
+            if (fallbackModel != null && !fallbackModel.equals(defaultModel)) {
+                log.warn("AI call failed with default model '{}' for feature '{}', retrying with fallback '{}': {}",
+                    defaultModel, featureName, fallbackModel, e.getMessage());
+                return aiCall.apply(fallbackModel);
+            }
+            throw e;
+        }
+    }
     
     public WritingAssessmentResponse assessWriting(WritingAssessmentRequest request) {
         String url = aiServiceProperties.getBaseUrl() 
@@ -350,11 +387,14 @@ public class AiServiceClient {
 
     /**
      * Translate vocabulary using AI service (context + word → meaning, definition, example, etc.).
-     * Provider is taken from ai-service.default-provider in application.yml.
+     * Provider is resolved from DB config for 'translation' feature.
      */
     public TranslationResponse translate(TranslationRequest request) {
+        return callWithFallback("translation", provider -> translateWithProvider(request, provider));
+    }
+
+    private TranslationResponse translateWithProvider(TranslationRequest request, String provider) {
         String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getTranslationEndpoint();
-        String provider = aiServiceProperties.getDefaultProvider();
 
         Map<String, Object> payload = new HashMap<>();
         payload.put("context", request.getContext());
@@ -402,11 +442,14 @@ public class AiServiceClient {
 
     /**
      * Analyze grammar for highlighted text within full passage context.
-     * Provider and temperature are taken from ai-service config (application.yml).
+     * Provider is resolved from DB config for 'grammar_analysis' feature.
      */
     public GrammarAnalyzeResponse analyzeGrammar(GrammarAnalyzeRequest request) {
+        return callWithFallback("grammar_analysis", provider -> analyzeGrammarWithProvider(request, provider));
+    }
+
+    private GrammarAnalyzeResponse analyzeGrammarWithProvider(GrammarAnalyzeRequest request, String provider) {
         String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getGrammarAnalyzeEndpoint();
-        String provider = aiServiceProperties.getDefaultProvider();
         Double temperature = aiServiceProperties.getDefaultTemperature() != null
             ? aiServiceProperties.getDefaultTemperature() : 0.3;
 
@@ -457,12 +500,14 @@ public class AiServiceClient {
 
     /**
      * Enrich a grammar lesson with 2 extra examples and detailed AI explanations.
-     * Sends name, content, example to AI service; returns summary_explanation and
-     * additional_examples (sentence, translation, explanation).
+     * Provider is resolved from DB config for 'grammar_analysis' feature.
      */
     public GrammarEnrichResponse enrichGrammar(GrammarEnrichRequest request) {
+        return callWithFallback("grammar_analysis", provider -> enrichGrammarWithProvider(request, provider));
+    }
+
+    private GrammarEnrichResponse enrichGrammarWithProvider(GrammarEnrichRequest request, String provider) {
         String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getGrammarEnrichEndpoint();
-        String provider = aiServiceProperties.getDefaultProvider();
         Double temperature = aiServiceProperties.getDefaultTemperature() != null
             ? aiServiceProperties.getDefaultTemperature() : 0.3;
 
@@ -515,11 +560,14 @@ public class AiServiceClient {
 
     /**
      * Explain a grammar exercise in detail via AI: summary, step-by-step explanation,
-     * grammar rules applied, and tip. Input: question, answer, explanation.
+     * grammar rules applied, and tip. Provider from DB 'grammar_analysis' feature.
      */
     public GrammarExerciseExplainResponse explainGrammarExercise(GrammarExerciseExplainRequest request) {
+        return callWithFallback("grammar_analysis", provider -> explainGrammarExerciseWithProvider(request, provider));
+    }
+
+    private GrammarExerciseExplainResponse explainGrammarExerciseWithProvider(GrammarExerciseExplainRequest request, String provider) {
         String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getGrammarExerciseExplainEndpoint();
-        String provider = aiServiceProperties.getDefaultProvider();
         Double temperature = aiServiceProperties.getDefaultTemperature() != null
             ? aiServiceProperties.getDefaultTemperature() : 0.3;
 
@@ -579,9 +627,9 @@ public class AiServiceClient {
      * optionally picture_a/picture_b (File), provider, temperature.
      */
     public Part1Response assessFlyerSpeakingPart1(byte[] audioBytes, String audioFilename,
-            List<String> expectedDifferences, byte[] pictureA, byte[] pictureB) {
+            List<String> expectedDifferences, byte[] pictureA, byte[] pictureB, String provider) {
         String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getFlyerSpeakingPart1Endpoint();
-        log.info("Calling AI service for Flyers Speaking Part 1: url={}", url);
+        log.info("Calling AI service for Flyers Speaking Part 1: url={}, provider={}", url, provider);
 
         org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
         body.add("audio", createFileResource(audioBytes, audioFilename));
@@ -596,7 +644,7 @@ public class AiServiceClient {
         if (pictureB != null) {
             body.add("picture_b", createFileResource(pictureB, "picture_b.jpg"));
         }
-        addProviderAndTemperature(body);
+        addProviderAndTemperature(body, provider);
 
         return callMultipartApi(url, body, Part1Response.class);
     }
@@ -607,9 +655,9 @@ public class AiServiceClient {
      * questions_to_ask (JSON text), questions_to_answer (JSON text), provider, temperature.
      */
     public Part2Response assessFlyerSpeakingPart2(byte[] audioBytes, String audioFilename,
-            String eventName, List<String> questionsToAsk, List<QuestionAnswerPair> questionsToAnswer) {
+            String eventName, List<String> questionsToAsk, List<QuestionAnswerPair> questionsToAnswer, String provider) {
         String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getFlyerSpeakingPart2Endpoint();
-        log.info("Calling AI service for Flyers Speaking Part 2: url={}", url);
+        log.info("Calling AI service for Flyers Speaking Part 2: url={}, provider={}", url, provider);
 
         org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
         body.add("audio", createFileResource(audioBytes, audioFilename));
@@ -620,7 +668,7 @@ public class AiServiceClient {
         } catch (Exception e) {
             throw new AiServiceException("Failed to serialize questions", e);
         }
-        addProviderAndTemperature(body);
+        addProviderAndTemperature(body, provider);
 
         return callMultipartApi(url, body, Part2Response.class);
     }
@@ -631,9 +679,9 @@ public class AiServiceClient {
      * pictures (File[]), provider, temperature.
      */
     public Part3Response assessFlyerSpeakingPart3(byte[] audioBytes, String audioFilename,
-            String storyTitle, List<byte[]> pictureImages) {
+            String storyTitle, List<byte[]> pictureImages, String provider) {
         String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getFlyerSpeakingPart3Endpoint();
-        log.info("Calling AI service for Flyers Speaking Part 3: url={}, pictureCount={}", url, pictureImages.size());
+        log.info("Calling AI service for Flyers Speaking Part 3: url={}, pictureCount={}, provider={}", url, pictureImages.size(), provider);
 
         org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
         body.add("audio", createFileResource(audioBytes, audioFilename));
@@ -644,7 +692,7 @@ public class AiServiceClient {
                 body.add("pictures", createFileResource(pictureImages.get(i), "picture_" + (i + 1) + ".jpg"));
             }
         }
-        addProviderAndTemperature(body);
+        addProviderAndTemperature(body, provider);
 
         return callMultipartApi(url, body, Part3Response.class);
     }
@@ -654,9 +702,9 @@ public class AiServiceClient {
      * Sends multipart/form-data: audio (File), questions (JSON text), provider, temperature.
      */
     public Part4Response assessFlyerSpeakingPart4(byte[] audioBytes, String audioFilename,
-            List<String> questions) {
+            List<String> questions, String provider) {
         String url = aiServiceProperties.getBaseUrl() + aiServiceProperties.getFlyerSpeakingPart4Endpoint();
-        log.info("Calling AI service for Flyers Speaking Part 4: url={}", url);
+        log.info("Calling AI service for Flyers Speaking Part 4: url={}, provider={}", url, provider);
 
         org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
         body.add("audio", createFileResource(audioBytes, audioFilename));
@@ -665,7 +713,7 @@ public class AiServiceClient {
         } catch (Exception e) {
             throw new AiServiceException("Failed to serialize questions", e);
         }
-        addProviderAndTemperature(body);
+        addProviderAndTemperature(body, provider);
 
         return callMultipartApi(url, body, Part4Response.class);
     }
@@ -742,14 +790,13 @@ public class AiServiceClient {
     }
 
     /**
-     * Add default provider and temperature to multipart body.
+     * Add provider and temperature to multipart body.
      */
-    private void addProviderAndTemperature(org.springframework.util.LinkedMultiValueMap<String, Object> body) {
-        String provider = aiServiceProperties.getDefaultProvider();
-        Double temperature = aiServiceProperties.getDefaultTemperature();
+    private void addProviderAndTemperature(org.springframework.util.LinkedMultiValueMap<String, Object> body, String provider) {
         if (provider != null) {
             body.add("provider", provider);
         }
+        Double temperature = aiServiceProperties.getDefaultTemperature();
         if (temperature != null) {
             body.add("temperature", String.valueOf(temperature));
         }

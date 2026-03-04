@@ -2,6 +2,7 @@ package com.us.aivstep.service;
 
 import com.us.aivstep.dto.setting.AiFeatureConfigRequest;
 import com.us.aivstep.dto.setting.AiFeatureConfigResponse;
+import com.us.aivstep.dto.setting.FeatureModelConfig;
 import com.us.aivstep.dto.setting.GatewayPaymentRequest;
 import com.us.aivstep.dto.setting.GatewayPaymentResponse;
 import java.util.List;
@@ -46,4 +47,9 @@ public interface SettingService {
      * Retrieves available (enabled) models for the chatbot feature.
      */
     List<String> getChatbotAvailableModels();
+
+    /**
+     * Retrieves the default and fallback model for a specific AI feature.
+     */
+    FeatureModelConfig getFeatureModelConfig(String featureName);
 }
