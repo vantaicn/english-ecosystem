@@ -195,6 +195,7 @@ public class Message {
     public static final String VOCABULARY_CREATE_SUCCESS = "vocabulary.create.success";
     public static final String VOCABULARY_UPDATE_SUCCESS = "vocabulary.update.success";
     public static final String VOCABULARY_DELETE_SUCCESS = "vocabulary.delete.success";
+    public static final String VOCABULARY_TOPICS_SUCCESS = "vocabulary.topics.success";
 
     // Admin Grammar messages
     public static final String GRAMMAR_CREATE_SUCCESS = "grammar.create.success";

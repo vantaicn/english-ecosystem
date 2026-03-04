@@ -3,10 +3,12 @@ package com.us.aivstep.controller;
 import static com.us.aivstep.constant.Message.VOCABULARY_CREATE_SUCCESS;
 import static com.us.aivstep.constant.Message.VOCABULARY_DELETE_SUCCESS;
 import static com.us.aivstep.constant.Message.VOCABULARY_LIST_SUCCESS;
+import static com.us.aivstep.constant.Message.VOCABULARY_TOPICS_SUCCESS;
 import static com.us.aivstep.constant.Message.VOCABULARY_UPDATE_SUCCESS;
 
 import com.us.aivstep.dto.admin.CreateVocabularyRequest;
 import com.us.aivstep.dto.admin.UpdateVocabularyRequest;
+import com.us.aivstep.entity.Topic;
 import com.us.aivstep.entity.Vocabulary;
 import com.us.aivstep.service.VocabularyService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,6 +20,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -151,6 +154,24 @@ public class AdminVocabularyController {
         Map<String, Object> response = new HashMap<>();
         response.put("message", VOCABULARY_DELETE_SUCCESS);
         response.put("data", null);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Get all vocabulary topics",
+        description = "Returns a list of all topics with type VOCABULARY. Admin only.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Vocabulary topics retrieved successfully",
+            content = @Content(mediaType = "application/json")),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/topics")
+    public ResponseEntity<?> getVocabularyTopics() {
+        Map<String, Object> response = new HashMap<>();
+        List<Topic> topics = vocabularyService.getVocabularyTopics();
+        response.put("message", VOCABULARY_TOPICS_SUCCESS);
+        response.put("data", topics);
         return ResponseEntity.ok(response);
     }
 }
