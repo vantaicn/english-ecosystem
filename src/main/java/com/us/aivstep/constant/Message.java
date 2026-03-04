@@ -217,4 +217,11 @@ public class Message {
         "setting.gateway.payment.update.success";
     public static final String SETTING_NOT_FOUND = "setting.not.found";
 
+    // AI Settings messages
+    public static final String SETTING_AI_MODELS_SUCCESS = "setting.ai.models.success";
+    public static final String SETTING_AI_MODELS_UPDATE_SUCCESS = "setting.ai.models.update.success";
+    public static final String SETTING_AI_FEATURES_SUCCESS = "setting.ai.features.success";
+    public static final String SETTING_AI_FEATURES_UPDATE_SUCCESS = "setting.ai.features.update.success";
+    public static final String SETTING_CHATBOT_MODELS_SUCCESS = "setting.chatbot.models.success";
+
 }
