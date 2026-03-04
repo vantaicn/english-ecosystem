@@ -1,12 +1,15 @@
 package com.us.aivstep.controller;
 
+import static com.us.aivstep.constant.Message.CHANGE_PASSWORD_SUCCESS;
 import static com.us.aivstep.constant.Message.ERROR_RETRIEVING_USERS;
+import static com.us.aivstep.constant.Message.PROFILE_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.PROFILE_VIEW_SUCCESS;
 import static com.us.aivstep.constant.Message.USER_DETAIL_SUCCESS;
 import static com.us.aivstep.constant.Message.USER_LIST_SUCCESS;
 import static com.us.aivstep.constant.Message.USER_STATUS_UPDATE_SUCCESS;
 
 import com.us.aivstep.configs.AuthUtil;
+import com.us.aivstep.dto.auth.ChangePasswordRequest;
 import com.us.aivstep.dto.user.UpdateUserStatusRequest;
 import com.us.aivstep.dto.user.UserListResponse;
 import com.us.aivstep.dto.user.UserProfileResponse;
@@ -27,11 +30,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Controller for user management operations.
@@ -66,6 +72,69 @@ public class UserController {
         Map<String, Object> response = new HashMap<>();
         response.put("message", PROFILE_VIEW_SUCCESS);
         response.put("data", userProfile);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Updates profile of the currently authenticated user (fullname and/or avatar).
+     */
+    @Operation(summary = "Update current user profile",
+        description = "Updates the fullname and/or avatar of the currently authenticated user. "
+            + "Send as multipart/form-data. Both fields are optional.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Profile updated successfully",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = UserProfileResponse.class))),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - Invalid or missing token",
+            content = @Content),
+        @ApiResponse(responseCode = "500", description = "Failed to upload avatar image",
+            content = @Content)
+    })
+    @PutMapping(value = "/me", consumes = "multipart/form-data")
+    public ResponseEntity<?> updateCurrentUserProfile(
+        @Parameter(description = "New fullname")
+        @RequestPart(value = "fullname", required = false) String fullname,
+        @Parameter(description = "Avatar image file")
+        @RequestPart(value = "avatar", required = false) MultipartFile avatar) {
+
+        Long userId = AuthUtil.getCurrentUserId();
+        UserProfileResponse updatedProfile = userService.updateProfile(userId, fullname, avatar);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", PROFILE_UPDATE_SUCCESS);
+        response.put("data", updatedProfile);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Changes password of the currently authenticated user.
+     */
+    @Operation(summary = "Change password",
+        description = "Changes the password of the currently authenticated user. "
+            + "Requires current password, new password, and confirm password.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Password changed successfully"),
+        @ApiResponse(responseCode = "400",
+            description = "Current password incorrect or passwords don't match",
+            content = @Content),
+        @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content)
+    })
+    @PostMapping("/me/change-password")
+    public ResponseEntity<?> changePassword(
+        @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Change password details",
+            required = true,
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = ChangePasswordRequest.class))
+        )
+        @Valid @RequestBody ChangePasswordRequest request) {
+
+        Long userId = AuthUtil.getCurrentUserId();
+        userService.changePassword(userId, request);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", CHANGE_PASSWORD_SUCCESS);
+        response.put("data", null);
         return ResponseEntity.ok(response);
     }
 

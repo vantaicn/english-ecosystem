@@ -11,6 +11,10 @@ public class Message {
     public static final String INVALID_REFRESH_TOKEN = "invalid.refresh.token";
     public static final String REFRESH_TOKEN_EXPIRED = "refresh.token.expired";
     public static final String PROFILE_VIEW_SUCCESS = "profile.view.success";
+    public static final String PROFILE_UPDATE_SUCCESS = "profile.update.success";
+    public static final String CHANGE_PASSWORD_SUCCESS = "change.password.success";
+    public static final String CURRENT_PASSWORD_INCORRECT = "current.password.incorrect";
+    public static final String PASSWORD_CONFIRM_MISMATCH = "password.confirm.mismatch";
     public static final String USER_LIST_SUCCESS = "user.list.success";
     public static final String USER_NOT_FOUND = "user.not.found";
     public static final String USER_NOT_AUTHENTICATED = "user.not.authenticated";
