@@ -211,4 +211,10 @@ public class Message {
     public static final String PRONUNCIATION_UPDATE_SUCCESS = "pronunciation.update.success";
     public static final String PRONUNCIATION_DELETE_SUCCESS = "pronunciation.delete.success";
 
+    // Setting messages
+    public static final String SETTING_GATEWAY_PAYMENT_SUCCESS = "setting.gateway.payment.success";
+    public static final String SETTING_GATEWAY_PAYMENT_UPDATE_SUCCESS =
+        "setting.gateway.payment.update.success";
+    public static final String SETTING_NOT_FOUND = "setting.not.found";
+
 }
