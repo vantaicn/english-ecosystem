@@ -15,6 +15,7 @@ import com.us.aivstep.dto.vocabulary.VocabularyListResponse;
 import com.us.aivstep.entity.LearnVocabularyHistory;
 import com.us.aivstep.entity.Topic;
 import com.us.aivstep.entity.Vocabulary;
+import com.us.aivstep.enums.forum.TopicType;
 import com.us.aivstep.repository.LearnVocabularyHistoryRepository;
 import com.us.aivstep.repository.TopicRepository;
 import com.us.aivstep.repository.VocabularyRepository;
@@ -294,6 +295,7 @@ public class VocabularyServiceImpl implements VocabularyService {
     @Transactional
     public Vocabulary createVocabulary(CreateVocabularyRequest request) {
         Vocabulary vocabulary = Vocabulary.builder()
+            .topicId(request.getTopicId())
             .partOfSpeech(request.getPartOfSpeech())
             .ipa(request.getIpa())
             .word(request.getWord())
@@ -312,6 +314,9 @@ public class VocabularyServiceImpl implements VocabularyService {
         Vocabulary vocabulary = vocabularyRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, VOCABULARY_NOT_FOUND));
 
+        if (request.getTopicId() != null) {
+            vocabulary.setTopicId(request.getTopicId());
+        }
         if (request.getPartOfSpeech() != null) {
             vocabulary.setPartOfSpeech(request.getPartOfSpeech());
         }
@@ -351,5 +356,11 @@ public class VocabularyServiceImpl implements VocabularyService {
     public org.springframework.data.domain.Page<Vocabulary> getAllForAdmin(int page, int size) {
         return vocabularyRepository.findAll(
             org.springframework.data.domain.PageRequest.of(page - 1, size));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Topic> getVocabularyTopics() {
+        return topicRepository.findByType(TopicType.VOCABULARY);
     }
 }

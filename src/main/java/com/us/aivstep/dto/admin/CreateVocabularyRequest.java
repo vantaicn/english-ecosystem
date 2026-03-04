@@ -3,6 +3,7 @@ package com.us.aivstep.dto.admin;
 import com.us.aivstep.enums.grammar.ContentLabel;
 import com.us.aivstep.enums.vocabulary.VocabularyLevel;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,6 +16,9 @@ import lombok.Setter;
 @AllArgsConstructor
 @Builder
 public class CreateVocabularyRequest {
+
+    @NotNull(message = "Topic ID is required")
+    private Long topicId;
 
     @NotBlank(message = "Part of speech is required")
     private String partOfSpeech;

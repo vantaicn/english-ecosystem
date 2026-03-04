@@ -8,7 +8,9 @@ import com.us.aivstep.dto.vocabulary.VocabLevelSummaryResponse;
 import com.us.aivstep.dto.vocabulary.VocabularyDetailResponse;
 import com.us.aivstep.dto.vocabulary.VocabularyListRequest;
 import com.us.aivstep.dto.vocabulary.VocabularyListResponse;
+import com.us.aivstep.entity.Topic;
 import com.us.aivstep.entity.Vocabulary;
+import java.util.List;
 
 public interface VocabularyService {
     VocabularyDetailResponse getVocabularyDetail(Long id);
@@ -35,4 +37,11 @@ public interface VocabularyService {
     void deleteVocabulary(Long id);
 
     Page<Vocabulary> getAllForAdmin(int page, int size);
+
+    /**
+     * Gets all vocabulary topics.
+     *
+     * @return list of topics with type VOCABULARY
+     */
+    List<Topic> getVocabularyTopics();
 }

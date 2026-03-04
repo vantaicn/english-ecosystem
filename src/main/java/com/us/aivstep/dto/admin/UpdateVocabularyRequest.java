@@ -15,6 +15,8 @@ import lombok.Setter;
 @Builder
 public class UpdateVocabularyRequest {
 
+    private Long topicId;
+
     private String partOfSpeech;
 
     private String ipa;
