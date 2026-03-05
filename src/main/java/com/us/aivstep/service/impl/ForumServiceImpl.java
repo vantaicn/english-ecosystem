@@ -36,6 +36,8 @@ import com.us.aivstep.enums.forum.CommentStatus;
 import com.us.aivstep.enums.forum.InteractionType;
 import com.us.aivstep.enums.forum.PostStatus;
 import com.us.aivstep.enums.forum.TopicType;
+import com.us.aivstep.entity.Notification;
+import com.us.aivstep.enums.forum.NotificationType;
 import com.us.aivstep.repository.PostRepository;
 import com.us.aivstep.repository.TopicRepository;
 import com.us.aivstep.repository.UserCommentInteractionRepository;
@@ -43,6 +45,7 @@ import com.us.aivstep.repository.UserCommentRepository;
 import com.us.aivstep.repository.UserPostInteractionRepository;
 import com.us.aivstep.repository.UserRepository;
 import com.us.aivstep.service.ForumService;
+import com.us.aivstep.service.NotificationService;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -73,6 +76,7 @@ public class ForumServiceImpl implements ForumService {
     private final TopicRepository topicRepository;
     private final AiServiceClient aiServiceClient;
     private final AiServiceProperties aiServiceProperties;
+    private final NotificationService notificationService;
 
     @Autowired
     public ForumServiceImpl(
@@ -83,7 +87,8 @@ public class ForumServiceImpl implements ForumService {
         UserCommentInteractionRepository userCommentInteractionRepository,
         TopicRepository topicRepository,
         AiServiceClient aiServiceClient,
-        AiServiceProperties aiServiceProperties) {
+        AiServiceProperties aiServiceProperties,
+        NotificationService notificationService) {
         this.postRepository = postRepository;
         this.userRepository = userRepository;
         this.userCommentRepository = userCommentRepository;
@@ -92,6 +97,26 @@ public class ForumServiceImpl implements ForumService {
         this.topicRepository = topicRepository;
         this.aiServiceClient = aiServiceClient;
         this.aiServiceProperties = aiServiceProperties;
+        this.notificationService = notificationService;
+    }
+
+    /**
+     * Sends a forum notification to a user (saved and pushed via WebSocket).
+     *
+     * @param userId  the recipient user ID
+     * @param title   the notification title
+     * @param message the notification message
+     * @param url     optional URL (e.g. link to post), may be null
+     */
+    private void sendForumNotification(Long userId, String title, String message, String url) {
+        Notification notification = Notification.builder()
+            .userId(userId)
+            .title(title != null ? title : "")
+            .message(message != null ? message : "")
+            .url(url)
+            .type(NotificationType.FORUM)
+            .build();
+        notificationService.createAndSendNotification(notification);
     }
 
     /**
@@ -157,6 +182,12 @@ public class ForumServiceImpl implements ForumService {
             } else if (Boolean.TRUE.equals(aiResponse.getApproved())) {
                 savedPost.setStatus(PostStatus.PUBLISHED);
                 postRepository.save(savedPost);
+                sendForumNotification(
+                    savedPost.getAuthorId(),
+                    "Bài đăng đã được duyệt",
+                    "Bài đăng \"" + savedPost.getTitle() + "\" của bạn đã được phê duyệt.",
+                    "/forum/posts/" + (savedPost.getSlug() != null ? savedPost.getSlug() : savedPost.getId())
+                );
                 result.put("moderation_status", "PUBLISHED");
                 result.put("moderation_message", "ai.moderation.auto.approved");
             } else {
@@ -361,6 +392,33 @@ public class ForumServiceImpl implements ForumService {
         post.setCommentCount(post.getCommentCount() + 1);
         postRepository.save(post);
 
+        // Notify post author when someone comments on their post (do not notify self)
+        if (!post.getAuthorId().equals(authorId)) {
+            String commenterName = author.getFullname() != null ? author.getFullname() : "Một người dùng";
+            String postUrl = "/forum/posts/" + (post.getSlug() != null ? post.getSlug() : post.getId());
+            String title = request.getParentCommentId() != null ? "Có phản hồi trong bài viết của bạn" : "Có bình luận mới trong bài viết";
+            String message = request.getParentCommentId() != null
+                ? commenterName + " đã phản hồi trong bài viết \"" + post.getTitle() + "\" của bạn."
+                : commenterName + " đã bình luận vào bài viết \"" + post.getTitle() + "\" của bạn.";
+            sendForumNotification(post.getAuthorId(), title, message, postUrl);
+        }
+
+        // Notify parent comment author when someone replies (do not notify self)
+        if (request.getParentCommentId() != null) {
+            userCommentRepository.findById(request.getParentCommentId()).ifPresent(parentComment -> {
+                if (!parentComment.getAuthorId().equals(authorId)) {
+                    String replierName = author.getFullname() != null ? author.getFullname() : "Một người dùng";
+                    String postUrl = "/forum/posts/" + (post.getSlug() != null ? post.getSlug() : post.getId());
+                    sendForumNotification(
+                        parentComment.getAuthorId(),
+                        "Có phản hồi bình luận",
+                        replierName + " đã phản hồi bình luận của bạn.",
+                        postUrl
+                    );
+                }
+            });
+        }
+
         return CommentResponse.fromEntity(savedComment);
     }
 
@@ -540,6 +598,19 @@ public class ForumServiceImpl implements ForumService {
         // Update post counts
         updatePostCounts(postId);
 
+        // Notify post author when someone likes/dislikes (do not notify self)
+        if (!post.getAuthorId().equals(userId)) {
+            String actorName = user.getFullname() != null ? user.getFullname() : "Một người dùng";
+            String action = request.getType() == InteractionType.LIKE ? "thích" : "không thích";
+            String postUrl = "/forum/posts/" + (post.getSlug() != null ? post.getSlug() : post.getId());
+            sendForumNotification(
+                post.getAuthorId(),
+                request.getType() == InteractionType.LIKE ? "Ai đó đã thích bài viết" : "Ai đó đã không thích bài viết",
+                actorName + " đã " + action + " bài viết của bạn.",
+                postUrl
+            );
+        }
+
         // Get updated post
         Post updatedPost = postRepository.findById(postId).orElse(post);
         return InteractionResponse.fromPost(updatedPost, userId, request.getType());
@@ -593,6 +664,22 @@ public class ForumServiceImpl implements ForumService {
 
         // Update comment counts
         updateCommentCounts(commentId);
+
+        // Notify comment author when someone likes/dislikes (do not notify self)
+        if (!comment.getAuthorId().equals(userId)) {
+            String actorName = user.getFullname() != null ? user.getFullname() : "Một người dùng";
+            String action = request.getType() == InteractionType.LIKE ? "thích" : "không thích";
+            Post commentPost = postRepository.findById(comment.getPostId()).orElse(null);
+            String postUrl = commentPost != null
+                ? "/forum/posts/" + (commentPost.getSlug() != null ? commentPost.getSlug() : commentPost.getId())
+                : null;
+            sendForumNotification(
+                comment.getAuthorId(),
+                request.getType() == InteractionType.LIKE ? "Ai đó đã thích bình luận" : "Ai đó đã không thích bình luận",
+                actorName + " đã " + action + " bình luận của bạn.",
+                postUrl
+            );
+        }
 
         // Get updated comment
         UserComment updatedComment = userCommentRepository.findById(commentId).orElse(comment);
@@ -827,8 +914,19 @@ public class ForumServiceImpl implements ForumService {
         Post post = postRepository.findById(postId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, POST_NOT_FOUND));
 
+        PostStatus previousStatus = post.getStatus();
         post.setStatus(status);
         Post updatedPost = postRepository.save(post);
+
+        // Notify author when post is approved (AI or admin) for the first time
+        if (status == PostStatus.PUBLISHED && previousStatus != PostStatus.PUBLISHED) {
+            sendForumNotification(
+                updatedPost.getAuthorId(),
+                "Bài đăng đã được duyệt",
+                "Bài đăng \"" + updatedPost.getTitle() + "\" của bạn đã được phê duyệt.",
+                "/forum/posts/" + (updatedPost.getSlug() != null ? updatedPost.getSlug() : updatedPost.getId())
+            );
+        }
 
         // Load author for response
         if (updatedPost.getAuthor() == null) {
@@ -948,6 +1046,13 @@ public class ForumServiceImpl implements ForumService {
                 // Passed >=80% criteria + no mandatory violation → auto approve
                 post.setStatus(PostStatus.PUBLISHED);
                 postRepository.save(post);
+
+                sendForumNotification(
+                    post.getAuthorId(),
+                    "Bài đăng đã được duyệt",
+                    "Bài đăng \"" + post.getTitle() + "\" của bạn đã được phê duyệt.",
+                    "/forum/posts/" + (post.getSlug() != null ? post.getSlug() : post.getId())
+                );
 
                 result.put("status", "PUBLISHED");
                 result.put("message", "ai.moderation.auto.approved");

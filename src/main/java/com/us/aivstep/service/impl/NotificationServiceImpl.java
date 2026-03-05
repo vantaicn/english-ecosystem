@@ -2,10 +2,13 @@ package com.us.aivstep.service.impl;
 
 import com.us.aivstep.entity.Notification;
 import com.us.aivstep.enums.forum.NotificationStatus;
+import com.us.aivstep.enums.forum.NotificationType;
 import com.us.aivstep.repository.NotificationRepository;
+import com.us.aivstep.repository.UserRepository;
 import com.us.aivstep.service.NotificationService;
 import com.us.aivstep.websocket.NotificationWebSocketHandler;
 import java.util.Date;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,14 +20,17 @@ public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final NotificationWebSocketHandler webSocketHandler;
+    private final UserRepository userRepository;
 
     @Autowired
     public NotificationServiceImpl(
         NotificationRepository notificationRepository,
-        NotificationWebSocketHandler webSocketHandler
+        NotificationWebSocketHandler webSocketHandler,
+        UserRepository userRepository
     ) {
         this.notificationRepository = notificationRepository;
         this.webSocketHandler = webSocketHandler;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -45,6 +51,23 @@ public class NotificationServiceImpl implements NotificationService {
         webSocketHandler.sendNotificationToUser(savedNotification.getUserId(), savedNotification);
 
         return savedNotification;
+    }
+
+    @Override
+    @Transactional
+    public int sendNotificationToAllUsers(String title, String message, String url, NotificationType type) {
+        List<Long> userIds = userRepository.findAllUserIds();
+        for (Long userId : userIds) {
+            Notification notification = Notification.builder()
+                .userId(userId)
+                .title(title != null ? title : "")
+                .message(message != null ? message : "")
+                .url(url)
+                .type(type != null ? type : NotificationType.SYSTEM)
+                .build();
+            createAndSendNotification(notification);
+        }
+        return userIds.size();
     }
 
     @Override
