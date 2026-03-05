@@ -46,15 +46,18 @@ public class AiAnalysisServiceImpl implements AiAnalysisService {
 
         // 2. Build AI request (same pattern as WritingAssessmentRequest)
         AnalyticsAiRequest aiRequest = AnalyticsAiRequest.builder()
-            .provider(aiServiceProperties.getDefaultProvider())
             .temperature(aiServiceProperties.getDefaultTemperature())
             .examType(type != null ? type : "VSTEP")
             .analyticsData(analyticsData)
             .build();
 
-        // 3. Call AI microservice (same pattern as aiServiceClient.assessWriting())
+        // 3. Call AI microservice with fallback
         log.info("Calling AI service for analytics analysis, user={}", userId);
-        AnalyticsAiResponse aiResponse = aiServiceClient.analyzeAnalytics(aiRequest);
+        AnalyticsAiResponse aiResponse = aiServiceClient.callWithFallback(
+            "learning_analytics", provider -> {
+                aiRequest.setProvider(provider);
+                return aiServiceClient.analyzeAnalytics(aiRequest);
+            });
 
         // 4. Save to database
         try {

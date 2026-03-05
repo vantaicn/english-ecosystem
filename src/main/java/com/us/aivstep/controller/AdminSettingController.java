@@ -1,8 +1,15 @@
 package com.us.aivstep.controller;
 
+import static com.us.aivstep.constant.Message.SETTING_AI_FEATURES_SUCCESS;
+import static com.us.aivstep.constant.Message.SETTING_AI_FEATURES_UPDATE_SUCCESS;
+import static com.us.aivstep.constant.Message.SETTING_AI_MODELS_SUCCESS;
+import static com.us.aivstep.constant.Message.SETTING_AI_MODELS_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_GATEWAY_PAYMENT_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_GATEWAY_PAYMENT_UPDATE_SUCCESS;
 
+import com.us.aivstep.dto.setting.AiFeatureConfigRequest;
+import com.us.aivstep.dto.setting.AiFeatureConfigResponse;
+import com.us.aivstep.dto.setting.AiModelsRequest;
 import com.us.aivstep.dto.setting.GatewayPaymentRequest;
 import com.us.aivstep.dto.setting.GatewayPaymentResponse;
 import com.us.aivstep.service.SettingService;
@@ -14,6 +21,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,6 +45,8 @@ public class AdminSettingController {
     public AdminSettingController(SettingService settingService) {
         this.settingService = settingService;
     }
+
+    // ======================== Gateway Payment ========================
 
     /**
      * Gets the current gateway_payment config (Admin only).
@@ -91,6 +101,96 @@ public class AdminSettingController {
         GatewayPaymentResponse data = settingService.updateGatewayPayment(request);
         Map<String, Object> response = new HashMap<>();
         response.put("message", SETTING_GATEWAY_PAYMENT_UPDATE_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    // ======================== AI Models ========================
+
+    /**
+     * Gets all available AI models grouped by provider (Admin only).
+     */
+    @Operation(summary = "Get AI models",
+        description = "Retrieves all available AI models grouped by provider.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "AI models retrieved"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @GetMapping("/ai-models")
+    public ResponseEntity<?> getAiModels() {
+        Map<String, Map<String, String>> data = settingService.getAvailableModels();
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", SETTING_AI_MODELS_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Updates AI models (enable/disable) (Admin only).
+     * Auto-reassigns features if a disabled model is currently in use.
+     */
+    @Operation(summary = "Update AI models",
+        description = "Updates AI model availability. If a disabled model is in use by a feature, "
+            + "the system will auto-reassign to another available model.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "AI models updated"),
+        @ApiResponse(responseCode = "400", description = "Cannot disable model - no replacement available",
+            content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @PutMapping("/ai-models")
+    public ResponseEntity<?> updateAiModels(
+            @Valid @RequestBody AiModelsRequest request) {
+        Map<String, Map<String, String>> data = settingService.updateAvailableModels(request.getModels());
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", SETTING_AI_MODELS_UPDATE_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    // ======================== AI Features Config ========================
+
+    /**
+     * Gets all AI feature configurations (Admin only).
+     */
+    @Operation(summary = "Get AI feature configs",
+        description = "Retrieves all AI feature configurations with available models.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "AI features config retrieved"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @GetMapping("/ai-features")
+    public ResponseEntity<?> getAiFeatures() {
+        List<AiFeatureConfigResponse> data = settingService.getAiFeaturesConfig();
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", SETTING_AI_FEATURES_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Updates an AI feature's model configuration (Admin only).
+     */
+    @Operation(summary = "Update AI feature config",
+        description = "Updates the default and fallback model for an AI feature.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "AI feature config updated"),
+        @ApiResponse(responseCode = "400", description = "Invalid model selection",
+            content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content),
+        @ApiResponse(responseCode = "404", description = "Feature not found",
+            content = @Content)
+    })
+    @PutMapping("/ai-features")
+    public ResponseEntity<?> updateAiFeature(
+            @Valid @RequestBody AiFeatureConfigRequest request) {
+        AiFeatureConfigResponse data = settingService.updateAiFeatureConfig(request);
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", SETTING_AI_FEATURES_UPDATE_SUCCESS);
         response.put("data", data);
         return ResponseEntity.ok(response);
     }

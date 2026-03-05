@@ -13,6 +13,7 @@ import com.us.aivstep.enums.chatbot.ERole;
 import com.us.aivstep.repository.ChatHistoryRepository;
 import com.us.aivstep.repository.ConversationRepository;
 import com.us.aivstep.service.ChatbotService;
+import com.us.aivstep.service.SettingService;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +45,7 @@ public class ChatbotServiceImpl implements ChatbotService {
     private final ConversationRepository conversationRepository;
     private final AiServiceClient aiServiceClient;
     private final AiServiceProperties aiProperties;
+    private final SettingService settingService;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
 
@@ -139,8 +141,17 @@ public class ChatbotServiceImpl implements ChatbotService {
         // 4. Gọi AI Service lấy luồng phản hồi
         executorService.submit(() -> {
             try {
+                String resolvedProvider = provider;
+                if (resolvedProvider == null || resolvedProvider.isBlank()) {
+                    try {
+                        resolvedProvider = settingService.getFeatureModelConfig("chatbot").getDefaultModel();
+                    } catch (Exception ex) {
+                        log.warn("Could not load chatbot config from DB, falling back to properties: {}", ex.getMessage());
+                        resolvedProvider = aiProperties.getDefaultProvider();
+                    }
+                }
                 AiChatRequest request = AiChatRequest.builder()
-                    .provider(Objects.isNull(provider) ? aiProperties.getDefaultProvider() : provider)
+                    .provider(resolvedProvider)
                     .temperature(0.3)
                     .maxTokens(1024)
                     .conversationId(finalConversationId)

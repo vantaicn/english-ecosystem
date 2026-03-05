@@ -419,11 +419,14 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                         .part2Result(p2)
                         .part3Result(p3)
                         .part4Result(p4)
-                        .provider(aiServiceProperties.getDefaultProvider())
                         .temperature(aiServiceProperties.getDefaultTemperature())
                         .build();
                         
-                    FinalReportResponse report = aiServiceClient.generateFlyerSpeakingReport(reportRequest);
+                    FinalReportResponse report = aiServiceClient.callWithFallback(
+                        "flyers-speaking", provider -> {
+                            reportRequest.setProvider(provider);
+                            return aiServiceClient.generateFlyerSpeakingReport(reportRequest);
+                        });
                     
                     // Map report to response
                     // Detailed feedback can be returned in 'review' field of response?
@@ -1571,7 +1574,6 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             
             // Build AI request
             FlyerWritingAssessmentRequest aiRequest = FlyerWritingAssessmentRequest.builder()
-                .provider(aiServiceProperties.getDefaultProvider())
                 .temperature(aiServiceProperties.getDefaultTemperature())
                 .studentResponse(studentResponse)
                 .imagePrompts(imagePrompts)
@@ -1582,8 +1584,12 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             log.info("Calling AI service for Flyer writing assessment: partId={}, wordCount={}", 
                 partAnswer.getPartId(), studentResponse.split("\\s+").length);
             
-            // Call AI service
-            FlyerWritingAssessmentResponse aiResponse = aiServiceClient.assessFlyerWriting(aiRequest);
+            // Call AI service with fallback
+            FlyerWritingAssessmentResponse aiResponse = aiServiceClient.callWithFallback(
+                "flyers-writing", provider -> {
+                    aiRequest.setProvider(provider);
+                    return aiServiceClient.assessFlyerWriting(aiRequest);
+                });
             
             // Convert AI response to JSON for review field
             String reviewJson = objectMapper.writeValueAsString(aiResponse);
@@ -1735,6 +1741,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         // DB Part 5 -> AI Part 4 (Personal Questions)
         int aiPartNum = dbPartNum - 1;
         String audioFilename = "audio." + getExtensionFromMimeType(audioMimeType);
+        final byte[] finalAudioBytes = audioBytes;
         
         try {
             Double aiScore = 1.0;
@@ -1772,8 +1779,11 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                         .map(FlyerPartAnswer::getContent)
                         .collect(Collectors.toList());
                     
-                    Part1Response response = aiServiceClient.assessFlyerSpeakingPart1(
-                        audioBytes, audioFilename, expectedDifferences, pictureABytes, pictureBBytes);
+                    final byte[] finalPictureA = pictureABytes;
+                    final byte[] finalPictureB = pictureBBytes;
+                    Part1Response response = aiServiceClient.callWithFallback(
+                        "flyers-speaking", provider -> aiServiceClient.assessFlyerSpeakingPart1(
+                            finalAudioBytes, audioFilename, expectedDifferences, finalPictureA, finalPictureB, provider));
                     aiScore = response.getScore();
                     aiReviewJson = objectMapper.writeValueAsString(response);
                 }
@@ -1819,8 +1829,10 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                         ? part.getTranscript()
                         : "Information Exchange";
                     
-                    Part2Response response = aiServiceClient.assessFlyerSpeakingPart2(
-                        audioBytes, audioFilename, eventName, questionsToAsk, questionsToAnswer);
+                    final List<String> finalQuestionsToAsk = questionsToAsk;
+                    Part2Response response = aiServiceClient.callWithFallback(
+                        "flyers-speaking", provider -> aiServiceClient.assessFlyerSpeakingPart2(
+                            finalAudioBytes, audioFilename, eventName, finalQuestionsToAsk, questionsToAnswer, provider));
                     aiScore = response.getScore();
                     aiReviewJson = objectMapper.writeValueAsString(response);
                 }
@@ -1873,8 +1885,9 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                     
                     log.info("Part 3 - Total picture images collected: {}", pictureImages.size());
                     
-                    Part3Response response = aiServiceClient.assessFlyerSpeakingPart3(
-                        audioBytes, audioFilename, storyTitle, pictureImages);
+                    Part3Response response = aiServiceClient.callWithFallback(
+                        "flyers-speaking", provider -> aiServiceClient.assessFlyerSpeakingPart3(
+                            finalAudioBytes, audioFilename, storyTitle, pictureImages, provider));
                     aiScore = response.getScore();
                     aiReviewJson = objectMapper.writeValueAsString(response);
                 }
@@ -1885,8 +1898,9 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                         .map(FlyerQuestion::getQuestionText)
                         .collect(Collectors.toList());
                     
-                    Part4Response response = aiServiceClient.assessFlyerSpeakingPart4(
-                        audioBytes, audioFilename, questionTexts);
+                    Part4Response response = aiServiceClient.callWithFallback(
+                        "flyers-speaking", provider -> aiServiceClient.assessFlyerSpeakingPart4(
+                            finalAudioBytes, audioFilename, questionTexts, provider));
                     aiScore = response.getScore();
                     aiReviewJson = objectMapper.writeValueAsString(response);
                 }

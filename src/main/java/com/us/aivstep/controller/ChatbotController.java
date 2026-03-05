@@ -1,14 +1,19 @@
 package com.us.aivstep.controller;
 
+import static com.us.aivstep.constant.Message.SETTING_CHATBOT_MODELS_SUCCESS;
+
 import com.us.aivstep.dto.chatbot.ChatResponse;
 import com.us.aivstep.dto.chatbot.ConversationResponse;
 import com.us.aivstep.service.ChatbotService;
+import com.us.aivstep.service.SettingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -24,6 +29,20 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class ChatbotController {
 
     private final ChatbotService chatbotService;
+    private final SettingService settingService;
+
+    @Operation(
+        summary = "Get available models for chatbot",
+        description = "Returns a list of available (enabled) AI models for the chatbot feature."
+    )
+    @GetMapping("/available-models")
+    public ResponseEntity<?> getAvailableModels() {
+        List<String> data = settingService.getChatbotAvailableModels();
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", SETTING_CHATBOT_MODELS_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
 
     @Operation(
         summary = "Get message list",

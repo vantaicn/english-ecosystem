@@ -1,7 +1,12 @@
 package com.us.aivstep.service;
 
+import com.us.aivstep.dto.setting.AiFeatureConfigRequest;
+import com.us.aivstep.dto.setting.AiFeatureConfigResponse;
+import com.us.aivstep.dto.setting.FeatureModelConfig;
 import com.us.aivstep.dto.setting.GatewayPaymentRequest;
 import com.us.aivstep.dto.setting.GatewayPaymentResponse;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Service interface for system settings management.
@@ -10,16 +15,41 @@ public interface SettingService {
 
     /**
      * Retrieves the current gateway_payment setting.
-     *
-     * @return GatewayPaymentResponse with sepay and payos flags
      */
     GatewayPaymentResponse getGatewayPayment();
 
     /**
      * Updates the gateway_payment setting (Admin only).
-     *
-     * @param request the new gateway_payment config
-     * @return updated GatewayPaymentResponse
      */
     GatewayPaymentResponse updateGatewayPayment(GatewayPaymentRequest request);
+
+    /**
+     * Retrieves all available AI models grouped by provider.
+     */
+    Map<String, Map<String, String>> getAvailableModels();
+
+    /**
+     * Updates available AI models (enable/disable). Auto-reassigns features if a disabled model is in use.
+     */
+    Map<String, Map<String, String>> updateAvailableModels(Map<String, Map<String, String>> providerGrouped);
+
+    /**
+     * Retrieves all AI feature configurations with their available models.
+     */
+    List<AiFeatureConfigResponse> getAiFeaturesConfig();
+
+    /**
+     * Updates an AI feature's default and fallback model.
+     */
+    AiFeatureConfigResponse updateAiFeatureConfig(AiFeatureConfigRequest request);
+
+    /**
+     * Retrieves available (enabled) models for the chatbot feature.
+     */
+    List<String> getChatbotAvailableModels();
+
+    /**
+     * Retrieves the default and fallback model for a specific AI feature.
+     */
+    FeatureModelConfig getFeatureModelConfig(String featureName);
 }
