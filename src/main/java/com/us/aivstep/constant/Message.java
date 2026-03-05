@@ -164,6 +164,7 @@ public class Message {
     public static final String NOTIFICATION_MARK_READ_SUCCESS = "notification.mark.read.success";
     public static final String NOTIFICATION_UNREAD_COUNT_SUCCESS = "notification.unread.count.success";
     public static final String NOTIFICATION_CREATE_SUCCESS = "notification.create.success";
+    public static final String NOTIFICATION_BROADCAST_SUCCESS = "notification.broadcast.success";
 
     //Mail messages
     public static final String SEND_MAIL_FAILED = "mail.send.failed";
