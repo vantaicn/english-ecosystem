@@ -7,7 +7,6 @@ import static com.us.aivstep.constant.Message.SETTING_AI_FEATURES_UPDATE_SUCCESS
 import static com.us.aivstep.constant.Message.SETTING_AI_MODELS_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_AI_MODELS_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_GATEWAY_PAYMENT_SUCCESS;
-import static com.us.aivstep.constant.Message.SETTING_APPLICATION_PARAMETERS_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_GATEWAY_PAYMENT_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_INIT_TOKEN_UPDATE_SUCCESS;
 
@@ -251,25 +250,6 @@ public class AdminSettingController {
     }
 
     // ======================== Application Parameters ========================
-
-    /**
-     * Gets application parameters (Admin only).
-     */
-    @Operation(summary = "Get application parameters",
-        description = "Retrieves the application parameters such as initial tokens and passing threshold.")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Application parameters retrieved"),
-        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
-            content = @Content)
-    })
-    @GetMapping("/application-parameters")
-    public ResponseEntity<?> getApplicationParameters() {
-        com.us.aivstep.dto.setting.ApplicationParametersResponse data = settingService.getApplicationParameters();
-        Map<String, Object> response = new HashMap<>();
-        response.put("message", SETTING_APPLICATION_PARAMETERS_SUCCESS);
-        response.put("data", data);
-        return ResponseEntity.ok(response);
-    }
 
     /**
      * Updates the initial token amount for new users (Admin only).

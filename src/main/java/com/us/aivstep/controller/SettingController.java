@@ -1,6 +1,7 @@
 package com.us.aivstep.controller;
 
 import static com.us.aivstep.constant.Message.FEATURE_LIST_PLUS_SUCCESS;
+import static com.us.aivstep.constant.Message.SETTING_APPLICATION_PARAMETERS_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_GATEWAY_PAYMENT_SUCCESS;
 
 import com.us.aivstep.dto.feature.PlusFeatureResponse;
@@ -75,6 +76,26 @@ public class SettingController {
         List<PlusFeatureResponse> data = featureListService.getPlusFeatures();
         Map<String, Object> response = new HashMap<>();
         response.put("message", FEATURE_LIST_PLUS_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    // ======================== Application Parameters ========================
+
+    /**
+     * Gets application parameters (public).
+     */
+    @Operation(summary = "Get application parameters",
+        description = "Retrieves the application parameters such as initial tokens and passing threshold. "
+            + "Available to all users without authentication.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Application parameters retrieved")
+    })
+    @GetMapping("/application-parameters")
+    public ResponseEntity<?> getApplicationParameters() {
+        com.us.aivstep.dto.setting.ApplicationParametersResponse data = settingService.getApplicationParameters();
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", SETTING_APPLICATION_PARAMETERS_SUCCESS);
         response.put("data", data);
         return ResponseEntity.ok(response);
     }
