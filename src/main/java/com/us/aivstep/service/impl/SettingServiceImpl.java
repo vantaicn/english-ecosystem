@@ -210,7 +210,7 @@ public class SettingServiceImpl implements SettingService {
     // ======================== Chatbot Available Models ========================
 
     @Override
-    public List<String> getChatbotAvailableModels() {
+    public List<com.us.aivstep.dto.chatbot.ChatbotModelResponse> getChatbotAvailableModels() {
         Map<String, Map<String, String>> tagGrouped = readAvailableModels();
         Map<String, Map<String, Object>> featuresConfig = readFeaturesConfig();
 
@@ -222,7 +222,7 @@ public class SettingServiceImpl implements SettingService {
         @SuppressWarnings("unchecked")
         List<String> tags = (List<String>) chatbotConfig.get("model_tag");
 
-        return getEnabledModelsByTags(tags, tagGrouped);
+        return getEnabledModelsWithTags(tags, tagGrouped);
     }
 
     // ======================== Helper Methods ========================
@@ -427,6 +427,43 @@ public class SettingServiceImpl implements SettingService {
             .filter(e -> "true".equals(e.getValue()))
             .map(Map.Entry::getKey)
             .distinct()
+            .collect(Collectors.toList());
+    }
+
+    /**
+     * Returns enabled (value="true") models along with all their associated tags.
+     * Only considers models that match the provided feature tags.
+     */
+    private List<com.us.aivstep.dto.chatbot.ChatbotModelResponse> getEnabledModelsWithTags(
+            List<String> featureTags, Map<String, Map<String, String>> tagGrouped) {
+
+        Map<String, List<String>> modelToTags = new LinkedHashMap<>();
+
+        // 1. Identify which models are enabled for the given feature tags
+        for (String fTag : featureTags) {
+            tagGrouped.getOrDefault(fTag, Map.of()).forEach((model, status) -> {
+                if ("true".equals(status)) {
+                    modelToTags.putIfAbsent(model, new ArrayList<>());
+                }
+            });
+        }
+
+        // 2. For those models, collect ALL tags they are enabled under
+        for (Map.Entry<String, Map<String, String>> tagEntry : tagGrouped.entrySet()) {
+            String tag = tagEntry.getKey();
+            for (Map.Entry<String, String> modelEntry : tagEntry.getValue().entrySet()) {
+                String model = modelEntry.getKey();
+                if ("true".equals(modelEntry.getValue()) && modelToTags.containsKey(model)) {
+                    modelToTags.get(model).add(tag);
+                }
+            }
+        }
+
+        return modelToTags.entrySet().stream()
+            .map(entry -> com.us.aivstep.dto.chatbot.ChatbotModelResponse.builder()
+                .modelName(entry.getKey())
+                .tags(entry.getValue())
+                .build())
             .collect(Collectors.toList());
     }
 

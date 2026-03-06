@@ -2,14 +2,10 @@ package com.us.aivstep.service.impl;
 
 import static com.us.aivstep.constant.Message.TEST_NOT_FOUND;
 
-import com.us.aivstep.dto.flyer.CreateFlyerTestRequest;
-import com.us.aivstep.dto.flyer.CreateFlyerTestResponse;
-import com.us.aivstep.dto.flyer.FlyerSectionRequest;
 import com.us.aivstep.dto.flyer.FlyerSectionSummary;
 import com.us.aivstep.dto.flyer.FlyerTestDetailResponse;
 import com.us.aivstep.dto.flyer.FlyerTestListResponse;
 import com.us.aivstep.dto.flyer.FlyerTestOverviewResponse;
-import com.us.aivstep.dto.flyer.UpdateFlyerTestRequest;
 import com.us.aivstep.entity.FlyerSection;
 import com.us.aivstep.entity.FullFlyerTestHistory;
 import com.us.aivstep.dto.flyer.FlyerTestHistorySummary;
@@ -26,7 +22,6 @@ import com.us.aivstep.repository.TestRepository;
 import com.us.aivstep.repository.FullFlyerTestHistoryRepository;
 import com.us.aivstep.repository.FlyerSectionHistoryRepository;
 import com.us.aivstep.service.FlyerTestService;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -71,43 +66,7 @@ public class FlyerTestServiceImpl implements FlyerTestService {
         this.flyerSectionHistoryRepository = flyerSectionHistoryRepository;
     }
 
-    /**
-     * Create a new Flyer test with sections.
-     */
-    @Override
-    @Transactional
-    public CreateFlyerTestResponse createFlyerTest(CreateFlyerTestRequest request) {
-        // Create test entity
-        Test test = Test.builder()
-            .name(request.getName())
-            .testLabel(ETestLabel.FLYER)
-            .attemptCount(0)
-            .build();
-        
-        Test savedTest = testRepository.save(test);
-        
-        // Create sections
-        List<FlyerSection> sections = new ArrayList<>();
-        for (FlyerSectionRequest sectionRequest : request.getSections()) {
-            FlyerSection section = FlyerSection.builder()
-                .skill(sectionRequest.getSkill())
-                .durationMinutes(sectionRequest.getDurationMinutes())
-                .name(sectionRequest.getName())
-                .attemptCount(0)
-                .test(savedTest)
-                .build();
-            
-            sections.add(section);
-        }
-        
-        flyerSectionRepository.saveAll(sections);
-        
-        return CreateFlyerTestResponse.builder()
-            .id(savedTest.getId())
-            .name(savedTest.getName())
-            .sectionsCount(sections.size())
-            .build();
-    }
+
 
     /**
      * Get paginated list of Flyer tests.
@@ -226,49 +185,6 @@ public class FlyerTestServiceImpl implements FlyerTestService {
         return getFlyerTestById(testId, null);
     }
 
-    /**
-     * Update Flyer test basic information.
-     */
-    @Override
-    @Transactional
-    public FlyerTestDetailResponse updateFlyerTest(Long testId, UpdateFlyerTestRequest request) {
-        Test test = testRepository.findById(testId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, TEST_NOT_FOUND));
-        
-        // Verify it's a Flyer test
-        if (test.getTestLabel() != ETestLabel.FLYER) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test is not a Flyer test");
-        }
-        
-        // Update fields if provided
-        if (request.getName() != null && !request.getName().isBlank()) {
-            test.setName(request.getName());
-        }
-        
-        testRepository.save(test);
-        
-        // Return updated test detail
-        return getFlyerTestById(testId, null);
-    }
 
-    /**
-     * Delete Flyer test (soft delete).
-     * TODO: Implement soft delete when deleted_at field is added
-     */
-    @Override
-    @Transactional
-    public void deleteFlyerTest(Long testId) {
-        Test test = testRepository.findById(testId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, TEST_NOT_FOUND));
-        
-        // Verify it's a Flyer test
-        if (test.getTestLabel() != ETestLabel.FLYER) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Test is not a Flyer test");
-        }
-        
-        // For now, do hard delete
-        // TODO: Change to soft delete when deleted_at field is added
-        testRepository.delete(test);
-    }
 }
 

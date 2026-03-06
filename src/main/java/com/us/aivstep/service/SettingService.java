@@ -46,7 +46,7 @@ public interface SettingService {
     /**
      * Retrieves available (enabled) models for the chatbot feature.
      */
-    List<String> getChatbotAvailableModels();
+    List<com.us.aivstep.dto.chatbot.ChatbotModelResponse> getChatbotAvailableModels();
 
     /**
      * Retrieves the default and fallback model for a specific AI feature.

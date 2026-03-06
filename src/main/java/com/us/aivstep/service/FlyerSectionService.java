@@ -1,10 +1,8 @@
 package com.us.aivstep.service;
 
-import com.us.aivstep.dto.flyer.CreateFlyerSectionRequest;
-import com.us.aivstep.dto.flyer.CreateFlyerSectionResponse;
+import com.us.aivstep.dto.flyer.FlyerSectionAdminDetailResponse;
 import com.us.aivstep.dto.flyer.FlyerSectionDetailResponse;
 import com.us.aivstep.dto.flyer.FlyerSectionListResponse;
-import com.us.aivstep.dto.flyer.UpdateFlyerSectionRequest;
 import com.us.aivstep.enums.flyer.EFlyerSkill;
 import org.springframework.data.domain.Pageable;
 
@@ -13,13 +11,7 @@ import org.springframework.data.domain.Pageable;
  */
 public interface FlyerSectionService {
     
-    /**
-     * Create a new Flyer section.
-     *
-     * @param request the section creation request
-     * @return response containing created section details
-     */
-    CreateFlyerSectionResponse createFlyerSection(CreateFlyerSectionRequest request);
+
     
     /**
      * Get all Flyer sections with optional filters.
@@ -50,18 +42,13 @@ public interface FlyerSectionService {
     FlyerSectionDetailResponse getFlyerSectionById(Long id, Long userId);
     
     /**
-     * Update a Flyer section.
+     * Get a Flyer section by ID with detailed questions and answers.
+     * Intended for Admin use.
      *
      * @param id section ID
-     * @param request the section update request
-     * @return updated section details
+     * @return detailed section info including questions, answer choices, and correct answers
      */
-    FlyerSectionDetailResponse updateFlyerSection(Long id, UpdateFlyerSectionRequest request);
+    FlyerSectionAdminDetailResponse getSectionDetailWithAnswers(Long id);
     
-    /**
-     * Delete a Flyer section (hard delete).
-     *
-     * @param id section ID
-     */
-    void deleteFlyerSection(Long id);
+
 }

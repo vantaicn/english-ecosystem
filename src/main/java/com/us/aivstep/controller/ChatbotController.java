@@ -37,7 +37,7 @@ public class ChatbotController {
     )
     @GetMapping("/available-models")
     public ResponseEntity<?> getAvailableModels() {
-        List<String> data = settingService.getChatbotAvailableModels();
+        List<com.us.aivstep.dto.chatbot.ChatbotModelResponse> data = settingService.getChatbotAvailableModels();
         Map<String, Object> response = new HashMap<>();
         response.put("message", SETTING_CHATBOT_MODELS_SUCCESS);
         response.put("data", data);
