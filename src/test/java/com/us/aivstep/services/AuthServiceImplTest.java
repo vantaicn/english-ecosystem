@@ -9,7 +9,9 @@ import com.us.aivstep.dto.auth.UserResponse;
 import com.us.aivstep.dto.user.UserProfileResponse;
 import com.us.aivstep.entity.User;
 import com.us.aivstep.enums.user.ERole;
+import com.us.aivstep.repository.TokenTransactionRepository;
 import com.us.aivstep.repository.UserRepository;
+import com.us.aivstep.service.SettingService;
 import com.us.aivstep.service.UserService;
 import com.us.aivstep.service.impl.AuthServiceImpl;
 import io.jsonwebtoken.Claims;
@@ -42,6 +44,12 @@ class AuthServiceImplTest {
 
     @Mock
     private UserService userService;
+
+    @Mock
+    private SettingService settingService;
+
+    @Mock
+    private TokenTransactionRepository tokenTransactionRepo;
 
     @InjectMocks
     private AuthServiceImpl authService;
@@ -78,8 +86,13 @@ class AuthServiceImplTest {
         RegisterRequest req = new RegisterRequest("New User", "new@example.com", "password", "1234567890");
         when(userRepo.findByFullname(req.getFullname())).thenReturn(Optional.empty());
         when(userRepo.findByEmail(req.getEmail())).thenReturn(Optional.empty());
+        when(settingService.getApplicationParameters()).thenReturn(new com.us.aivstep.dto.setting.ApplicationParametersResponse(0.8, 1000));
         when(encoder.encode(req.getPassword())).thenReturn("encodedPassword");
-        when(userRepo.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepo.save(any(User.class))).thenAnswer(invocation -> {
+            User saved = invocation.getArgument(0);
+            saved.setId(1L);
+            return saved;
+        });
 
         UserResponse response = authService.register(req);
 

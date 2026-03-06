@@ -98,6 +98,7 @@ public class User {
         private EStatus status;
         private String verificationCode;
         private String avatarUrl;
+        private Integer tokenAmount = 0;
 
         public UserBuilder fullname(String fullname) {
             this.fullname = fullname;
@@ -131,6 +132,11 @@ public class User {
 
         public UserBuilder streak(Integer streak) {
             this.streak = streak;
+            return this;
+        }
+
+        public UserBuilder tokenAmount(Integer tokenAmount) {
+            this.tokenAmount = tokenAmount;
             return this;
         }
 
@@ -178,6 +184,7 @@ public class User {
             user.setGgId(ggId);
             user.setFbId(fbId);
             user.setStreak(streak);
+            user.setTokenAmount(tokenAmount);
             user.setCreatedAt(createdAt);
             user.setUpdatedAt(updatedAt);
             user.setLastLogin(lastLogin);

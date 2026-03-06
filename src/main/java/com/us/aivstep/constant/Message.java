@@ -232,4 +232,8 @@ public class Message {
     public static final String INSUFFICIENT_TOKENS = "token.insufficient";
     public static final String PAYMENT_TOKEN_USAGE_SUCCESS = "payment.token.usage.success";
 
+    // Application Parameters messages
+    public static final String SETTING_APPLICATION_PARAMETERS_SUCCESS = "setting.application.parameters.success";
+    public static final String SETTING_INIT_TOKEN_UPDATE_SUCCESS = "setting.init.token.update.success";
+
 }

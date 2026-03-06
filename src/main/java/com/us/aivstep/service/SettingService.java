@@ -2,9 +2,11 @@ package com.us.aivstep.service;
 
 import com.us.aivstep.dto.setting.AiFeatureConfigRequest;
 import com.us.aivstep.dto.setting.AiFeatureConfigResponse;
+import com.us.aivstep.dto.setting.ApplicationParametersResponse;
 import com.us.aivstep.dto.setting.FeatureModelConfig;
 import com.us.aivstep.dto.setting.GatewayPaymentRequest;
 import com.us.aivstep.dto.setting.GatewayPaymentResponse;
+import com.us.aivstep.dto.setting.UpdateInitTokenRequest;
 import java.util.List;
 import java.util.Map;
 
@@ -52,4 +54,14 @@ public interface SettingService {
      * Retrieves the default and fallback model for a specific AI feature.
      */
     FeatureModelConfig getFeatureModelConfig(String featureName);
+
+    /**
+     * Retrieves application parameters.
+     */
+    ApplicationParametersResponse getApplicationParameters();
+
+    /**
+     * Updates the init token in application parameters.
+     */
+    ApplicationParametersResponse updateInitToken(UpdateInitTokenRequest request);
 }

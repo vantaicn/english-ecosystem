@@ -19,12 +19,16 @@ import com.us.aivstep.dto.auth.RegisterRequest;
 import com.us.aivstep.dto.auth.TokenResponse;
 import com.us.aivstep.dto.auth.UserResponse;
 import com.us.aivstep.dto.user.UserProfileResponse;
+import com.us.aivstep.entity.TokenTransaction;
 import com.us.aivstep.entity.User;
+import com.us.aivstep.enums.payment.TokenTransactionType;
 import com.us.aivstep.enums.user.ERole;
 import com.us.aivstep.enums.user.EStatus;
+import com.us.aivstep.repository.TokenTransactionRepository;
 import com.us.aivstep.repository.UserRepository;
 import com.us.aivstep.service.AuthService;
 import com.us.aivstep.service.MailService;
+import com.us.aivstep.service.SettingService;
 import com.us.aivstep.service.UserService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
@@ -45,17 +49,21 @@ public class AuthServiceImpl implements AuthService {
     private final JwtUtil jwtUtil;
     private final UserService userService;
     private final MailService mailService;
+    private final SettingService settingService;
+    private final TokenTransactionRepository tokenTransactionRepo;
     private final Integer VERIFICATION_CODE_LENGHT = 49;
     private final String VERIFICATION_SUBJECT = "Xác minh email của bạn cho VSER";
     private final static String VERIFICATION_URL = "http://194.233.77.39:3000/auth/register/verify-email/";
 
     public AuthServiceImpl(UserRepository userRepo, PasswordEncoder encoder, JwtUtil jwtUtil, UserService userService,
-                           MailService mailService) {
+                           MailService mailService, SettingService settingService, TokenTransactionRepository tokenTransactionRepo) {
         this.userRepo = userRepo;
         this.encoder = encoder;
         this.jwtUtil = jwtUtil;
         this.userService = userService;
         this.mailService = mailService;
+        this.settingService = settingService;
+        this.tokenTransactionRepo = tokenTransactionRepo;
     }
 
     public UserResponse register(RegisterRequest req) {
@@ -65,6 +73,11 @@ public class AuthServiceImpl implements AuthService {
         if (userRepo.findByEmail(req.getEmail()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, EMAIL_ALREADY_EXISTS);
         }
+        Integer initToken = settingService.getApplicationParameters().getInitToken();
+        if (initToken == null) {
+            initToken = 0;
+        }
+
         User user = User.builder()
             .fullname(req.getFullname())
             .email(req.getEmail())
@@ -73,8 +86,20 @@ public class AuthServiceImpl implements AuthService {
             .role(ERole.USER)
             .status(EStatus.UNVERIFIED)
             .verificationCode(RandomStringUtils.randomAlphanumeric(VERIFICATION_CODE_LENGHT))
+            .tokenAmount(initToken)
             .build();
         user = userRepo.save(user);
+
+        if (initToken > 0) {
+            TokenTransaction tt = TokenTransaction.builder()
+                .receiverId(user.getId())
+                .amount(initToken)
+                .transactionType(TokenTransactionType.REWARD)
+                .balanceAfter(initToken)
+                .createdAt(Instant.now())
+                .build();
+            tokenTransactionRepo.save(tt);
+        }
 
 
         mailService.sendEmail(req.getEmail(),

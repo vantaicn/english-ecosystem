@@ -5,9 +5,11 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.us.aivstep.dto.setting.AiFeatureConfigRequest;
 import com.us.aivstep.dto.setting.AiFeatureConfigResponse;
+import com.us.aivstep.dto.setting.ApplicationParametersResponse;
 import com.us.aivstep.dto.setting.FeatureModelConfig;
 import com.us.aivstep.dto.setting.GatewayPaymentRequest;
 import com.us.aivstep.dto.setting.GatewayPaymentResponse;
+import com.us.aivstep.dto.setting.UpdateInitTokenRequest;
 import com.us.aivstep.entity.Setting;
 import com.us.aivstep.repository.SettingRepository;
 import com.us.aivstep.service.SettingService;
@@ -31,6 +33,7 @@ public class SettingServiceImpl implements SettingService {
     private static final String GATEWAY_PAYMENT = "gateway_payment";
     private static final String AVAILABLE_MODELS = "available_models";
     private static final String AI_FEATURES_CONFIG = "ai_features_config";
+    private static final String APPLICATION_PARAMETERS = "application_parameters";
     private static final String SETTING_NOT_FOUND = "setting.not.found";
 
     private final SettingRepository settingRepository;
@@ -223,6 +226,36 @@ public class SettingServiceImpl implements SettingService {
         List<String> tags = (List<String>) chatbotConfig.get("model_tag");
 
         return getEnabledModelsWithTags(tags, tagGrouped);
+    }
+
+    // ======================== Application Parameters ========================
+
+    @Override
+    public ApplicationParametersResponse getApplicationParameters() {
+        Setting setting = settingRepository.findByName(APPLICATION_PARAMETERS)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, SETTING_NOT_FOUND));
+        return parseApplicationParameters(setting.getValue());
+    }
+
+    @Override
+    @Transactional
+    public ApplicationParametersResponse updateInitToken(UpdateInitTokenRequest request) {
+        Setting setting = settingRepository.findByName(APPLICATION_PARAMETERS)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, SETTING_NOT_FOUND));
+
+        ApplicationParametersResponse params = parseApplicationParameters(setting.getValue());
+        params.setInitToken(request.getInitToken());
+
+        saveSettingJson(setting, params);
+        return params;
+    }
+
+    private ApplicationParametersResponse parseApplicationParameters(String json) {
+        try {
+            return objectMapper.readValue(json, ApplicationParametersResponse.class);
+        } catch (JsonProcessingException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to parse application parameters");
+        }
     }
 
     // ======================== Helper Methods ========================

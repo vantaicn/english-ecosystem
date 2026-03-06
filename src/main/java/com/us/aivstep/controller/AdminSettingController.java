@@ -7,7 +7,9 @@ import static com.us.aivstep.constant.Message.SETTING_AI_FEATURES_UPDATE_SUCCESS
 import static com.us.aivstep.constant.Message.SETTING_AI_MODELS_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_AI_MODELS_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_GATEWAY_PAYMENT_SUCCESS;
+import static com.us.aivstep.constant.Message.SETTING_APPLICATION_PARAMETERS_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_GATEWAY_PAYMENT_UPDATE_SUCCESS;
+import static com.us.aivstep.constant.Message.SETTING_INIT_TOKEN_UPDATE_SUCCESS;
 
 import com.us.aivstep.dto.feature.PlusFeatureResponse;
 import com.us.aivstep.dto.feature.UpdateFeaturePriceRequest;
@@ -244,6 +246,49 @@ public class AdminSettingController {
         PlusFeatureResponse data = featureListService.updateFeaturePrice(request);
         Map<String, Object> response = new HashMap<>();
         response.put("message", FEATURE_LIST_PLUS_UPDATE_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    // ======================== Application Parameters ========================
+
+    /**
+     * Gets application parameters (Admin only).
+     */
+    @Operation(summary = "Get application parameters",
+        description = "Retrieves the application parameters such as initial tokens and passing threshold.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Application parameters retrieved"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @GetMapping("/application-parameters")
+    public ResponseEntity<?> getApplicationParameters() {
+        com.us.aivstep.dto.setting.ApplicationParametersResponse data = settingService.getApplicationParameters();
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", SETTING_APPLICATION_PARAMETERS_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Updates the initial token amount for new users (Admin only).
+     */
+    @Operation(summary = "Update initial tokens",
+        description = "Updates the initial token amount granted to new users.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Initial tokens updated"),
+        @ApiResponse(responseCode = "400", description = "Invalid request",
+            content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @PutMapping("/init-token")
+    public ResponseEntity<?> updateInitToken(
+            @Valid @RequestBody com.us.aivstep.dto.setting.UpdateInitTokenRequest request) {
+        com.us.aivstep.dto.setting.ApplicationParametersResponse data = settingService.updateInitToken(request);
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", SETTING_INIT_TOKEN_UPDATE_SUCCESS);
         response.put("data", data);
         return ResponseEntity.ok(response);
     }
