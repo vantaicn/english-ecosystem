@@ -225,4 +225,11 @@ public class Message {
     public static final String SETTING_AI_FEATURES_UPDATE_SUCCESS = "setting.ai.features.update.success";
     public static final String SETTING_CHATBOT_MODELS_SUCCESS = "setting.chatbot.models.success";
 
+    // Feature List messages
+    public static final String FEATURE_LIST_PLUS_SUCCESS = "feature.list.plus.success";
+    public static final String FEATURE_LIST_PLUS_UPDATE_SUCCESS = "feature.list.plus.update.success";
+    public static final String FEATURE_NOT_FOUND = "feature.not.found";
+    public static final String INSUFFICIENT_TOKENS = "token.insufficient";
+    public static final String PAYMENT_TOKEN_USAGE_SUCCESS = "payment.token.usage.success";
+
 }

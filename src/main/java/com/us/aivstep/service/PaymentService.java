@@ -8,10 +8,12 @@ import com.us.aivstep.dto.payment.PaymentHistoryItemResponse;
 import com.us.aivstep.dto.payment.PaymentHistoryResponse;
 import com.us.aivstep.dto.payment.PayosCreatePaymentRequest;
 import com.us.aivstep.dto.payment.TokenPackageResponse;
+import com.us.aivstep.dto.payment.TokenUsageStatsResponse;
 import com.us.aivstep.dto.payment.WalletSummaryResponse;
 import com.us.aivstep.dto.payment.PayosCreatePaymentResponse;
 import com.us.aivstep.dto.payment.PayosWebhookPayload;
 import com.us.aivstep.dto.payment.SepayIpnPayload;
+import com.us.aivstep.entity.FeatureList;
 import com.us.aivstep.entity.PaymentTransaction;
 import com.us.aivstep.entity.TokenDefinition;
 import com.us.aivstep.entity.TokenTransaction;
@@ -20,12 +22,14 @@ import com.us.aivstep.enums.payment.CurrencyType;
 import com.us.aivstep.enums.payment.PaymentStatus;
 import com.us.aivstep.enums.payment.TokenDefinitionType;
 import com.us.aivstep.enums.payment.TokenTransactionType;
+import com.us.aivstep.repository.FeatureListRepository;
 import com.us.aivstep.repository.PaymentTransactionRepository;
 import com.us.aivstep.repository.TokenDefinitionRepository;
 import com.us.aivstep.repository.TokenTransactionRepository;
 import com.us.aivstep.repository.UserRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +61,7 @@ public class PaymentService {
     private final PaymentTransactionRepository paymentTransactionRepository;
     private final TokenTransactionRepository tokenTransactionRepository;
     private final UserRepository userRepository;
+    private final FeatureListRepository featureListRepository;
 
     private static final String OPERATION_PURCHASE = "PURCHASE";
     private static final String PAYMENT_METHOD_BANK_TRANSFER = "BANK_TRANSFER";
@@ -428,6 +433,57 @@ public class PaymentService {
             .totalDeposited(totalDeposited)
             .currentTokenBalance(currentTokenBalance)
             .totalTokensSpent(totalTokensSpent)
+            .build();
+    }
+
+    /**
+     * Token usage stats: tổng token đã dùng (USE), và thống kê theo từng tính năng.
+     * Nếu from/to khác null thì filter theo thời gian, ngược lại lấy all-time.
+     */
+    public TokenUsageStatsResponse getTokenUsageStats(Long userId, Instant from, Instant to) {
+        User user = userRepository.findById(userId).orElse(null);
+        int currentBalance = user != null && user.getTokenAmount() != null ? user.getTokenAmount() : 0;
+
+        boolean hasTimeFilter = from != null && to != null;
+
+        // Total tokens used
+        Long totalUsed;
+        if (hasTimeFilter) {
+            totalUsed = tokenTransactionRepository.sumAbsAmountByReceiverIdAndTypeBetween(userId, TokenTransactionType.GIVE, from, to);
+        } else {
+            totalUsed = tokenTransactionRepository.sumAbsAmountByReceiverIdAndTransactionType(userId, TokenTransactionType.GIVE);
+        }
+        int totalTokensUsed = totalUsed != null ? totalUsed.intValue() : 0;
+
+        // Per-feature breakdown
+        List<Object[]> featureRows;
+        if (hasTimeFilter) {
+            featureRows = tokenTransactionRepository.sumTokenUsageByFeatureBetween(userId, from, to);
+        } else {
+            featureRows = tokenTransactionRepository.sumTokenUsageByFeature(userId);
+        }
+        List<TokenUsageStatsResponse.FeatureUsage> usageByFeature = new ArrayList<>();
+
+        for (Object[] row : featureRows) {
+            String featureCode = (String) row[0];
+            int tokensUsed = ((Number) row[1]).intValue();
+
+            // Lookup feature name from feature_list
+            String featureName = featureListRepository.findByCode(featureCode)
+                .map(FeatureList::getName)
+                .orElse(featureCode);
+
+            usageByFeature.add(TokenUsageStatsResponse.FeatureUsage.builder()
+                .featureCode(featureCode)
+                .featureName(featureName)
+                .tokensUsed(tokensUsed)
+                .build());
+        }
+
+        return TokenUsageStatsResponse.builder()
+            .currentBalance(currentBalance)
+            .totalTokensUsed(totalTokensUsed)
+            .usageByFeature(usageByFeature)
             .build();
     }
 }

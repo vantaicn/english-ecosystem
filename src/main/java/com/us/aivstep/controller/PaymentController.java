@@ -4,6 +4,7 @@ import static com.us.aivstep.constant.Message.PAYMENT_ADMIN_HISTORY_SUCCESS;
 import static com.us.aivstep.constant.Message.PAYMENT_CHECKOUT_SUCCESS;
 import static com.us.aivstep.constant.Message.PAYMENT_HISTORY_SUCCESS;
 import static com.us.aivstep.constant.Message.PAYMENT_PACKAGES_SUCCESS;
+import static com.us.aivstep.constant.Message.PAYMENT_TOKEN_USAGE_SUCCESS;
 import static com.us.aivstep.constant.Message.PAYMENT_WALLET_SUMMARY_SUCCESS;
 
 import com.us.aivstep.config.SepayProperties;
@@ -14,6 +15,7 @@ import com.us.aivstep.dto.payment.PaymentHistoryResponse;
 import com.us.aivstep.dto.payment.PayosWebhookPayload;
 import com.us.aivstep.dto.payment.SepayIpnPayload;
 import com.us.aivstep.dto.payment.TokenPackageResponse;
+import com.us.aivstep.dto.payment.TokenUsageStatsResponse;
 import com.us.aivstep.dto.payment.WalletSummaryResponse;
 import com.us.aivstep.service.PaymentService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -60,6 +62,28 @@ public class PaymentController {
         WalletSummaryResponse data = paymentService.getWalletSummary(userId);
         Map<String, Object> response = new HashMap<>();
         response.put("message", PAYMENT_WALLET_SUMMARY_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Get token usage statistics",
+        description = "Returns total tokens used (type=USE), current balance, and per-feature breakdown. "
+            + "Optional `from` and `to` query params (ISO-8601, e.g. 2026-03-01T00:00:00Z) to filter by time range. "
+            + "Omit both for all-time stats.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Token usage stats retrieved", content = @Content),
+        @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content)
+    })
+    @GetMapping("/token-usage")
+    public ResponseEntity<?> getTokenUsageStats(
+        @Parameter(description = "Start time (ISO-8601)", example = "2026-03-01T00:00:00Z")
+        @RequestParam(required = false) java.time.Instant from,
+        @Parameter(description = "End time (ISO-8601)", example = "2026-03-31T23:59:59Z")
+        @RequestParam(required = false) java.time.Instant to) {
+        Long userId = AuthUtil.getCurrentUserId();
+        TokenUsageStatsResponse data = paymentService.getTokenUsageStats(userId, from, to);
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", PAYMENT_TOKEN_USAGE_SUCCESS);
         response.put("data", data);
         return ResponseEntity.ok(response);
     }

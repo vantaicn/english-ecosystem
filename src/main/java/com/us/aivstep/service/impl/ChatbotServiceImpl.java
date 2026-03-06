@@ -13,6 +13,7 @@ import com.us.aivstep.enums.chatbot.ERole;
 import com.us.aivstep.repository.ChatHistoryRepository;
 import com.us.aivstep.repository.ConversationRepository;
 import com.us.aivstep.service.ChatbotService;
+import com.us.aivstep.service.TokenDeductionService;
 import com.us.aivstep.service.SettingService;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -46,6 +47,7 @@ public class ChatbotServiceImpl implements ChatbotService {
     private final AiServiceClient aiServiceClient;
     private final AiServiceProperties aiProperties;
     private final SettingService settingService;
+    private final TokenDeductionService tokenDeductionService;
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
 
@@ -66,6 +68,9 @@ public class ChatbotServiceImpl implements ChatbotService {
     }
 
     public SseEmitter handleChatRequest(Long userId, UUID conversationId, String message, String provider, MultipartFile image) {
+        // Deduct tokens before streaming (on main thread so 402 propagates correctly)
+        tokenDeductionService.deductTokens("chatbot");
+
         SseEmitter emitter = new SseEmitter(180000L);
 
         // 1. Xử lý logic Conversation ID

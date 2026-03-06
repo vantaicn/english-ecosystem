@@ -1,5 +1,7 @@
 package com.us.aivstep.controller;
 
+import static com.us.aivstep.constant.Message.FEATURE_LIST_PLUS_SUCCESS;
+import static com.us.aivstep.constant.Message.FEATURE_LIST_PLUS_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_AI_FEATURES_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_AI_FEATURES_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_AI_MODELS_SUCCESS;
@@ -7,11 +9,14 @@ import static com.us.aivstep.constant.Message.SETTING_AI_MODELS_UPDATE_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_GATEWAY_PAYMENT_SUCCESS;
 import static com.us.aivstep.constant.Message.SETTING_GATEWAY_PAYMENT_UPDATE_SUCCESS;
 
+import com.us.aivstep.dto.feature.PlusFeatureResponse;
+import com.us.aivstep.dto.feature.UpdateFeaturePriceRequest;
 import com.us.aivstep.dto.setting.AiFeatureConfigRequest;
 import com.us.aivstep.dto.setting.AiFeatureConfigResponse;
 import com.us.aivstep.dto.setting.AiModelsRequest;
 import com.us.aivstep.dto.setting.GatewayPaymentRequest;
 import com.us.aivstep.dto.setting.GatewayPaymentResponse;
+import com.us.aivstep.service.FeatureListService;
 import com.us.aivstep.service.SettingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -41,9 +46,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminSettingController {
 
     private final SettingService settingService;
+    private final FeatureListService featureListService;
 
-    public AdminSettingController(SettingService settingService) {
+    public AdminSettingController(SettingService settingService,
+                                  FeatureListService featureListService) {
         this.settingService = settingService;
+        this.featureListService = featureListService;
     }
 
     // ======================== Gateway Payment ========================
@@ -191,6 +199,51 @@ public class AdminSettingController {
         AiFeatureConfigResponse data = settingService.updateAiFeatureConfig(request);
         Map<String, Object> response = new HashMap<>();
         response.put("message", SETTING_AI_FEATURES_UPDATE_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    // ======================== Plus Features ========================
+
+    /**
+     * Gets all PLUS features with pricing (Admin only).
+     */
+    @Operation(summary = "Get all plus features",
+        description = "Retrieves all PLUS (paid) features including inactive ones for admin management.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Plus features list retrieved"),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content)
+    })
+    @GetMapping("/plus-features")
+    public ResponseEntity<?> getAllPlusFeatures() {
+        List<PlusFeatureResponse> data = featureListService.getAllPlusFeatures();
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", FEATURE_LIST_PLUS_SUCCESS);
+        response.put("data", data);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Updates the price (token_demand) of a PLUS feature (Admin only).
+     */
+    @Operation(summary = "Update plus feature price",
+        description = "Updates the token cost (token_demand) for a specific PLUS feature.")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Plus feature price updated"),
+        @ApiResponse(responseCode = "400", description = "Invalid request or not a PLUS feature",
+            content = @Content),
+        @ApiResponse(responseCode = "403", description = "Forbidden - Admin access required",
+            content = @Content),
+        @ApiResponse(responseCode = "404", description = "Feature not found",
+            content = @Content)
+    })
+    @PutMapping("/plus-features")
+    public ResponseEntity<?> updateFeaturePrice(
+            @Valid @RequestBody UpdateFeaturePriceRequest request) {
+        PlusFeatureResponse data = featureListService.updateFeaturePrice(request);
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", FEATURE_LIST_PLUS_UPDATE_SUCCESS);
         response.put("data", data);
         return ResponseEntity.ok(response);
     }

@@ -25,6 +25,7 @@ import com.us.aivstep.dto.ai.AnalyticsAiRequest;
 import com.us.aivstep.dto.ai.AnalyticsAiResponse;
 import com.us.aivstep.dto.setting.FeatureModelConfig;
 import com.us.aivstep.service.SettingService;
+import com.us.aivstep.service.TokenDeductionService;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -59,12 +60,14 @@ public class AiServiceClient {
     private final RestTemplate restTemplate;
     private final AiServiceProperties aiServiceProperties;
     private final SettingService settingService;
+    private final TokenDeductionService tokenDeductionService;
 
     public AiServiceClient(RestTemplate restTemplate, AiServiceProperties aiServiceProperties,
-            @Lazy SettingService settingService) {
+            @Lazy SettingService settingService, TokenDeductionService tokenDeductionService) {
         this.restTemplate = restTemplate;
         this.aiServiceProperties = aiServiceProperties;
         this.settingService = settingService;
+        this.tokenDeductionService = tokenDeductionService;
     }
 
     // ======================== Fallback Logic ========================
@@ -81,6 +84,9 @@ public class AiServiceClient {
         FeatureModelConfig config = settingService.getFeatureModelConfig(featureName);
         String defaultModel = config.getDefaultModel();
         String fallbackModel = config.getFallbackModel();
+
+        // Deduct tokens before AI call (skips content_moderation and free features)
+        tokenDeductionService.deductTokens(featureName);
 
         try {
             return aiCall.apply(defaultModel);
@@ -442,10 +448,10 @@ public class AiServiceClient {
 
     /**
      * Analyze grammar for highlighted text within full passage context.
-     * Provider is resolved from DB config for 'grammar_analysis' feature.
+     * Provider is resolved from DB config for 'grammar_analyze' feature.
      */
     public GrammarAnalyzeResponse analyzeGrammar(GrammarAnalyzeRequest request) {
-        return callWithFallback("grammar_analysis", provider -> analyzeGrammarWithProvider(request, provider));
+        return callWithFallback("grammar_analyze", provider -> analyzeGrammarWithProvider(request, provider));
     }
 
     private GrammarAnalyzeResponse analyzeGrammarWithProvider(GrammarAnalyzeRequest request, String provider) {
@@ -500,10 +506,10 @@ public class AiServiceClient {
 
     /**
      * Enrich a grammar lesson with 2 extra examples and detailed AI explanations.
-     * Provider is resolved from DB config for 'grammar_analysis' feature.
+     * Provider is resolved from DB config for 'grammar_enrich' feature.
      */
     public GrammarEnrichResponse enrichGrammar(GrammarEnrichRequest request) {
-        return callWithFallback("grammar_analysis", provider -> enrichGrammarWithProvider(request, provider));
+        return callWithFallback("grammar_enrich", provider -> enrichGrammarWithProvider(request, provider));
     }
 
     private GrammarEnrichResponse enrichGrammarWithProvider(GrammarEnrichRequest request, String provider) {
@@ -560,10 +566,10 @@ public class AiServiceClient {
 
     /**
      * Explain a grammar exercise in detail via AI: summary, step-by-step explanation,
-     * grammar rules applied, and tip. Provider from DB 'grammar_analysis' feature.
+     * grammar rules applied, and tip. Provider from DB 'grammar_exercise_explain' feature.
      */
     public GrammarExerciseExplainResponse explainGrammarExercise(GrammarExerciseExplainRequest request) {
-        return callWithFallback("grammar_analysis", provider -> explainGrammarExerciseWithProvider(request, provider));
+        return callWithFallback("grammar_exercise_explain", provider -> explainGrammarExerciseWithProvider(request, provider));
     }
 
     private GrammarExerciseExplainResponse explainGrammarExerciseWithProvider(GrammarExerciseExplainRequest request, String provider) {

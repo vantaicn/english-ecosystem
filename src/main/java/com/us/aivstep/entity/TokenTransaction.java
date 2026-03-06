@@ -55,6 +55,9 @@ public class TokenTransaction {
     @Column(name = "balance_after", nullable = false)
     private Integer balanceAfter;
 
+    @Column(name = "feature_code", length = 100)
+    private String featureCode;
+
     @Column(name = "created_at")
     private Instant createdAt;
 }
