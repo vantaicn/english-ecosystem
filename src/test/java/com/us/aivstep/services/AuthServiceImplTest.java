@@ -11,6 +11,7 @@ import com.us.aivstep.entity.User;
 import com.us.aivstep.enums.user.ERole;
 import com.us.aivstep.repository.TokenTransactionRepository;
 import com.us.aivstep.repository.UserRepository;
+import com.us.aivstep.service.NotificationService;
 import com.us.aivstep.service.SettingService;
 import com.us.aivstep.service.UserService;
 import com.us.aivstep.service.impl.AuthServiceImpl;
@@ -50,6 +51,9 @@ class AuthServiceImplTest {
 
     @Mock
     private TokenTransactionRepository tokenTransactionRepo;
+
+    @Mock
+    private NotificationService notificationService;
 
     @InjectMocks
     private AuthServiceImpl authService;

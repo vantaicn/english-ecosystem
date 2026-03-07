@@ -19,8 +19,11 @@ import com.us.aivstep.dto.auth.RegisterRequest;
 import com.us.aivstep.dto.auth.TokenResponse;
 import com.us.aivstep.dto.auth.UserResponse;
 import com.us.aivstep.dto.user.UserProfileResponse;
+import com.us.aivstep.entity.Notification;
 import com.us.aivstep.entity.TokenTransaction;
 import com.us.aivstep.entity.User;
+import com.us.aivstep.enums.forum.NotificationStatus;
+import com.us.aivstep.enums.forum.NotificationType;
 import com.us.aivstep.enums.payment.TokenTransactionType;
 import com.us.aivstep.enums.user.ERole;
 import com.us.aivstep.enums.user.EStatus;
@@ -28,6 +31,7 @@ import com.us.aivstep.repository.TokenTransactionRepository;
 import com.us.aivstep.repository.UserRepository;
 import com.us.aivstep.service.AuthService;
 import com.us.aivstep.service.MailService;
+import com.us.aivstep.service.NotificationService;
 import com.us.aivstep.service.SettingService;
 import com.us.aivstep.service.UserService;
 import io.jsonwebtoken.Claims;
@@ -51,12 +55,14 @@ public class AuthServiceImpl implements AuthService {
     private final MailService mailService;
     private final SettingService settingService;
     private final TokenTransactionRepository tokenTransactionRepo;
+    private final NotificationService notificationService;
     private final Integer VERIFICATION_CODE_LENGHT = 49;
     private final String VERIFICATION_SUBJECT = "Xác minh email của bạn cho VSER";
     private final static String VERIFICATION_URL = "http://194.233.77.39:3000/auth/register/verify-email/";
 
     public AuthServiceImpl(UserRepository userRepo, PasswordEncoder encoder, JwtUtil jwtUtil, UserService userService,
-                           MailService mailService, SettingService settingService, TokenTransactionRepository tokenTransactionRepo) {
+                           MailService mailService, SettingService settingService, TokenTransactionRepository tokenTransactionRepo,
+                           NotificationService notificationService) {
         this.userRepo = userRepo;
         this.encoder = encoder;
         this.jwtUtil = jwtUtil;
@@ -64,6 +70,7 @@ public class AuthServiceImpl implements AuthService {
         this.mailService = mailService;
         this.settingService = settingService;
         this.tokenTransactionRepo = tokenTransactionRepo;
+        this.notificationService = notificationService;
     }
 
     public UserResponse register(RegisterRequest req) {
@@ -99,6 +106,16 @@ public class AuthServiceImpl implements AuthService {
                 .createdAt(Instant.now())
                 .build();
             tokenTransactionRepo.save(tt);
+
+            Notification welcomeNotification = Notification.builder()
+                .userId(user.getId())
+                .title("Chào mừng đến với VSER")
+                .message(String.format("Chúc mừng bạn đã đăng ký tài khoản thành công! Bạn được tặng %d tokens vào tài khoản.", initToken))
+                .type(NotificationType.SYSTEM)
+                .status(NotificationStatus.UNREAD)
+                .createdAt(Date.from(Instant.now()))
+                .build();
+            notificationService.createAndSendNotification(welcomeNotification);
         }
 
 
