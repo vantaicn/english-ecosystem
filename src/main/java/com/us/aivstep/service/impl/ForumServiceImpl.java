@@ -186,7 +186,7 @@ public class ForumServiceImpl implements ForumService {
                     savedPost.getAuthorId(),
                     "Bài đăng đã được duyệt",
                     "Bài đăng \"" + savedPost.getTitle() + "\" của bạn đã được phê duyệt.",
-                    "/forum/posts/" + (savedPost.getSlug() != null ? savedPost.getSlug() : savedPost.getId())
+                    "/forum/posts/" + savedPost.getId()
                 );
                 result.put("moderation_status", "PUBLISHED");
                 result.put("moderation_message", "ai.moderation.auto.approved");
@@ -395,7 +395,7 @@ public class ForumServiceImpl implements ForumService {
         // Notify post author when someone comments on their post (do not notify self)
         if (!post.getAuthorId().equals(authorId)) {
             String commenterName = author.getFullname() != null ? author.getFullname() : "Một người dùng";
-            String postUrl = "/forum/posts/" + (post.getSlug() != null ? post.getSlug() : post.getId());
+            String postUrl = "/forum/posts/" + post.getId();
             String title = request.getParentCommentId() != null ? "Có phản hồi trong bài viết của bạn" : "Có bình luận mới trong bài viết";
             String message = request.getParentCommentId() != null
                 ? commenterName + " đã phản hồi trong bài viết \"" + post.getTitle() + "\" của bạn."
@@ -408,7 +408,7 @@ public class ForumServiceImpl implements ForumService {
             userCommentRepository.findById(request.getParentCommentId()).ifPresent(parentComment -> {
                 if (!parentComment.getAuthorId().equals(authorId)) {
                     String replierName = author.getFullname() != null ? author.getFullname() : "Một người dùng";
-                    String postUrl = "/forum/posts/" + (post.getSlug() != null ? post.getSlug() : post.getId());
+                    String postUrl = "/forum/posts/" + post.getId();
                     sendForumNotification(
                         parentComment.getAuthorId(),
                         "Có phản hồi bình luận",
@@ -602,8 +602,8 @@ public class ForumServiceImpl implements ForumService {
         if (!post.getAuthorId().equals(userId)) {
             String actorName = user.getFullname() != null ? user.getFullname() : "Một người dùng";
             String action = request.getType() == InteractionType.LIKE ? "thích" : "không thích";
-            String postUrl = "/forum/posts/" + (post.getSlug() != null ? post.getSlug() : post.getId());
-            sendForumNotification(
+String postUrl = "/forum/posts/" + post.getId();
+        sendForumNotification(
                 post.getAuthorId(),
                 request.getType() == InteractionType.LIKE ? "Ai đó đã thích bài viết" : "Ai đó đã không thích bài viết",
                 actorName + " đã " + action + " bài viết của bạn.",
@@ -670,9 +670,7 @@ public class ForumServiceImpl implements ForumService {
             String actorName = user.getFullname() != null ? user.getFullname() : "Một người dùng";
             String action = request.getType() == InteractionType.LIKE ? "thích" : "không thích";
             Post commentPost = postRepository.findById(comment.getPostId()).orElse(null);
-            String postUrl = commentPost != null
-                ? "/forum/posts/" + (commentPost.getSlug() != null ? commentPost.getSlug() : commentPost.getId())
-                : null;
+            String postUrl = commentPost != null ? "/forum/posts/" + commentPost.getId() : null;
             sendForumNotification(
                 comment.getAuthorId(),
                 request.getType() == InteractionType.LIKE ? "Ai đó đã thích bình luận" : "Ai đó đã không thích bình luận",
@@ -924,7 +922,7 @@ public class ForumServiceImpl implements ForumService {
                 updatedPost.getAuthorId(),
                 "Bài đăng đã được duyệt",
                 "Bài đăng \"" + updatedPost.getTitle() + "\" của bạn đã được phê duyệt.",
-                "/forum/posts/" + (updatedPost.getSlug() != null ? updatedPost.getSlug() : updatedPost.getId())
+                "/forum/posts/" + updatedPost.getId()
             );
         }
 
@@ -1051,7 +1049,7 @@ public class ForumServiceImpl implements ForumService {
                     post.getAuthorId(),
                     "Bài đăng đã được duyệt",
                     "Bài đăng \"" + post.getTitle() + "\" của bạn đã được phê duyệt.",
-                    "/forum/posts/" + (post.getSlug() != null ? post.getSlug() : post.getId())
+                    "/forum/posts/" + post.getId()
                 );
 
                 result.put("status", "PUBLISHED");
