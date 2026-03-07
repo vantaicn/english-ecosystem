@@ -58,7 +58,7 @@ public class AuthServiceImpl implements AuthService {
     private final NotificationService notificationService;
     private final Integer VERIFICATION_CODE_LENGHT = 49;
     private final String VERIFICATION_SUBJECT = "Xác minh email của bạn cho VSER";
-    private final static String VERIFICATION_URL = "http://194.233.77.39:3000/auth/register/verify-email/";
+    private final static String VERIFICATION_URL = "https://aivstep.llms.vn/auth/register/verify-email/";
 
     public AuthServiceImpl(UserRepository userRepo, PasswordEncoder encoder, JwtUtil jwtUtil, UserService userService,
                            MailService mailService, SettingService settingService, TokenTransactionRepository tokenTransactionRepo,
@@ -639,7 +639,7 @@ public class AuthServiceImpl implements AuthService {
                                  padding:16px 52px;
                                  font-size:16px;font-weight:700;color:#ffffff;
                                  letter-spacing:0.2px;white-space:nowrap;">
-                                                    <a href="http://194.233.77.39:3000/auth/login"
+                                                    <a href="https://aivstep.llms.vn/auth/login"
                                                         style="color:#ffffff;text-decoration:none;font-size:16px;font-weight:700;white-space:nowrap;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
                                                         Đăng nhập ngay &nbsp;→
                                                     </a>
@@ -684,7 +684,7 @@ public class AuthServiceImpl implements AuthService {
                                                             <!-- Ghost button -->
                                                             <td align="right" valign="middle"
                                                                 style="padding-left:12px;white-space:nowrap;">
-                                                                <a href="http://194.233.77.39:3000/auth/login" style="display:inline-block;
+                                                                <a href="https://aivstep.llms.vn/auth/login" style="display:inline-block;
                                                font-size:12px;font-weight:700;color:#0284c7;
                                                background:#ffffff;
                                                border:1.5px solid #0284c7;
