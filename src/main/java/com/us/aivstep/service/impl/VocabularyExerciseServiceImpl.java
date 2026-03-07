@@ -10,9 +10,13 @@ import com.us.aivstep.dto.exercise.VocabularyExerciseListRequest;
 import com.us.aivstep.dto.exercise.VocabularyExerciseListResponse;
 import com.us.aivstep.dto.exercise.VocabularyExerciseSummaryResponse;
 import com.us.aivstep.entity.LearnVocabularyHistory;
+import com.us.aivstep.entity.NotebookEntry;
 import com.us.aivstep.entity.Vocabulary;
 import com.us.aivstep.enums.exercise.VocabularyExerciseType;
+import com.us.aivstep.enums.notebook.NotebookType;
 import com.us.aivstep.repository.LearnVocabularyHistoryRepository;
+import com.us.aivstep.repository.NotebookEntryRepository;
+import com.us.aivstep.repository.NotebookRepository;
 import com.us.aivstep.repository.VocabularyRepository;
 import com.us.aivstep.service.VocabularyExerciseService;
 import java.util.ArrayList;
@@ -38,14 +42,34 @@ public class VocabularyExerciseServiceImpl implements VocabularyExerciseService 
 
     private final VocabularyRepository vocabularyRepository;
     private final LearnVocabularyHistoryRepository learnVocabularyHistoryRepository;
+    private final NotebookRepository notebookRepository;
+    private final NotebookEntryRepository notebookEntryRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public VocabularyExerciseServiceImpl(
         VocabularyRepository vocabularyRepository,
-        LearnVocabularyHistoryRepository learnVocabularyHistoryRepository
+        LearnVocabularyHistoryRepository learnVocabularyHistoryRepository,
+        NotebookRepository notebookRepository,
+        NotebookEntryRepository notebookEntryRepository
     ) {
         this.vocabularyRepository = vocabularyRepository;
         this.learnVocabularyHistoryRepository = learnVocabularyHistoryRepository;
+        this.notebookRepository = notebookRepository;
+        this.notebookEntryRepository = notebookEntryRepository;
+    }
+
+    /**
+     * Returns vocabulary IDs that are in the current user's vocabulary notebook (to exclude from exercises).
+     */
+    private List<Long> getNotebookVocabularyIds(Long userId) {
+        return notebookRepository.findByOwnerIdAndType(userId, NotebookType.VOCABULARY)
+            .map(notebook -> notebookEntryRepository.findByNotebookIdAndVocabularyIdIsNotNullOrderByCreatedAtDesc(notebook.getId()))
+            .orElse(Collections.emptyList())
+            .stream()
+            .map(NotebookEntry::getVocabularyId)
+            .filter(id -> id != null)
+            .distinct()
+            .toList();
     }
 
     @Override
@@ -60,19 +84,22 @@ public class VocabularyExerciseServiceImpl implements VocabularyExerciseService 
         int size = Math.max(1, request.getSize());
         int zeroBasedPage = page - 1;
 
+        List<Long> excludeIds = getNotebookVocabularyIds(learnerId);
+        boolean excludeEmpty = excludeIds.isEmpty();
+
         VocabularyExerciseType questionType = parseQuestionType(request.getQuestionType());
         List<VocabularyExerciseListItemResponse> exercises = new ArrayList<>();
         long totalExercises;
         int totalPages;
 
         if (questionType == VocabularyExerciseType.MATCH_COLUMNS) {
-            long totalVocab = vocabularyRepository.countByTopicIdIn(topicIds);
+            int vocabPageSize = size * MATCH_COLUMNS_GROUP_SIZE;
+            Page<Vocabulary> vocabPage = vocabularyRepository.findRandomByTopicIdInExcludingIds(
+                topicIds, excludeIds, excludeEmpty, PageRequest.of(zeroBasedPage, vocabPageSize));
+
+            long totalVocab = vocabPage.getTotalElements();
             totalExercises = (totalVocab + MATCH_COLUMNS_GROUP_SIZE - 1) / MATCH_COLUMNS_GROUP_SIZE;
             totalPages = totalExercises == 0 ? 0 : (int) ((totalExercises + size - 1) / size);
-
-            int vocabPageSize = size * MATCH_COLUMNS_GROUP_SIZE;
-            Page<Vocabulary> vocabPage = vocabularyRepository.findByTopicIdInWithPriority(
-                topicIds, learnerId, PageRequest.of(zeroBasedPage, vocabPageSize));
 
             List<Vocabulary> vocabs = vocabPage.getContent();
             for (int g = 0; g < vocabs.size() / MATCH_COLUMNS_GROUP_SIZE; g++) {
@@ -83,8 +110,8 @@ public class VocabularyExerciseServiceImpl implements VocabularyExerciseService 
                 exercises.add(buildMatchColumnsItem(group));
             }
         } else {
-            Page<Vocabulary> vocabPage = vocabularyRepository.findByTopicIdInWithPriority(
-                topicIds, learnerId, PageRequest.of(zeroBasedPage, size));
+            Page<Vocabulary> vocabPage = vocabularyRepository.findRandomByTopicIdInExcludingIds(
+                topicIds, excludeIds, excludeEmpty, PageRequest.of(zeroBasedPage, size));
             List<Vocabulary> vocabs = vocabPage.getContent();
             totalExercises = vocabPage.getTotalElements();
             totalPages = vocabPage.getTotalPages();

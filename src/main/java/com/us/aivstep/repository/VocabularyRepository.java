@@ -116,6 +116,21 @@ public interface VocabularyRepository extends JpaRepository<Vocabulary, Long> {
         @Param("excludeId") Long excludeId,
         Pageable pageable);
 
+    /**
+     * Find vocabularies by topic IDs with random order, optionally excluding given vocabulary IDs
+     * (e.g. words in user's notebook). Exclude list can be empty; use excludeEmpty=true to skip filter.
+     */
+    @Query(value = "SELECT * FROM vocabularies v WHERE v.topic_id IN (:topicIds) "
+        + "AND (:excludeEmpty = true OR v.id NOT IN (:excludeIds)) ORDER BY RANDOM()",
+        countQuery = "SELECT COUNT(*) FROM vocabularies v WHERE v.topic_id IN (:topicIds) "
+            + "AND (:excludeEmpty = true OR v.id NOT IN (:excludeIds))",
+        nativeQuery = true)
+    Page<Vocabulary> findRandomByTopicIdInExcludingIds(
+        @Param("topicIds") List<Long> topicIds,
+        @Param("excludeIds") List<Long> excludeIds,
+        @Param("excludeEmpty") boolean excludeEmpty,
+        Pageable pageable);
+
     long countByTopicId(Long topicId);
 
     long countByTopicIdIn(List<Long> topicIds);
