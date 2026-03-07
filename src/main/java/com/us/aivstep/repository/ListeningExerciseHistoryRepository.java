@@ -39,15 +39,17 @@ public interface ListeningExerciseHistoryRepository extends JpaRepository<Listen
 
     /**
      * Count correct answers for a specific topic by learner.
+     * Correct = user answer matches transcript (trim + case-insensitive), consistent with submit grading.
      *
      * @param learnerId the learner ID
      * @param topicId   the topic ID
      * @return count of correct answers
      */
-    @Query("SELECT COUNT(h) FROM ListeningExerciseHistory h "
-        + "JOIN ListeningExercise e ON h.listeningExerciseId = e.id "
-        + "WHERE h.learnerId = :learnerId AND e.topicId = :topicId "
-        + "AND h.userAnswer = e.answer")
+    @Query(value = "SELECT COUNT(*) FROM listening_exercise_histories h "
+        + "JOIN listening_exercises e ON h.listening_exercise_id = e.id "
+        + "WHERE h.learner_id = :learnerId AND e.topic_id = :topicId "
+        + "AND LOWER(TRIM(COALESCE(h.user_answer, ''))) = LOWER(TRIM(COALESCE(e.transcript, '')))",
+        nativeQuery = true)
     Long countCorrectAnswersByLearnerIdAndTopicId(
         @Param("learnerId") Long learnerId,
         @Param("topicId") Long topicId

@@ -107,10 +107,11 @@ public class ListeningExerciseServiceImpl implements ListeningExerciseService {
             .orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "Listening exercise not found"));
 
-        // Check if answer is correct (case-insensitive comparison)
+        // Check if answer is correct (case-insensitive comparison with transcript)
         boolean isCorrect = false;
-        if (exercise.getAnswer() != null) {
-            isCorrect = exercise.getAnswer().trim().equalsIgnoreCase(request.getUserAnswer().trim());
+        if (exercise.getTranscript() != null) {
+            isCorrect = exercise.getTranscript().trim().equalsIgnoreCase(
+                request.getUserAnswer() != null ? request.getUserAnswer().trim() : "");
         }
 
         // Find existing history or create new
@@ -127,7 +128,7 @@ public class ListeningExerciseServiceImpl implements ListeningExerciseService {
         history.setLearnedAt(new Date());
         listeningExerciseHistoryRepository.save(history);
 
-        // Build response
+        // Build response (show answer to user as before; correctness was compared with transcript)
         SubmitListeningExerciseResponse response = new SubmitListeningExerciseResponse();
         response.setIsCorrect(isCorrect);
         response.setCorrectAnswer(exercise.getAnswer());
