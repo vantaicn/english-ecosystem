@@ -1,7 +1,6 @@
 package com.us.aivstep.service.impl;
 
 import static com.us.aivstep.constant.Message.EMAIL_ALREADY_EXISTS;
-import static com.us.aivstep.constant.Message.FULLNAME_ALREADY_EXISTS;
 import static com.us.aivstep.constant.Message.INVALID_CREDENTIALS;
 import static com.us.aivstep.constant.Message.INVALID_REFRESH_TOKEN;
 import static com.us.aivstep.constant.Message.REFRESH_TOKEN_EXPIRED;
@@ -74,9 +73,6 @@ public class AuthServiceImpl implements AuthService {
     }
 
     public UserResponse register(RegisterRequest req) {
-        if (userRepo.findByFullname(req.getFullname()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, FULLNAME_ALREADY_EXISTS);
-        }
         if (userRepo.findByEmail(req.getEmail()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, EMAIL_ALREADY_EXISTS);
         }
