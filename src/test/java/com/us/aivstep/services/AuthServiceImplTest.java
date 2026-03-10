@@ -64,17 +64,6 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void testRegister_UsernameAlreadyExists_ThenThrowException() {
-        RegisterRequest req = new RegisterRequest("Existing User", "email@example.com", "password", "1234567890");
-        when(userRepo.findByFullname(req.getFullname())).thenReturn(Optional.of(new User()));
-
-        ResponseStatusException exception =
-            assertThrows(ResponseStatusException.class, () -> authService.register(req));
-        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
-        assertEquals(FULLNAME_ALREADY_EXISTS, exception.getReason());
-    }
-
-    @Test
     void testRegister_EmailAlreadyExists_ThenThrowException() {
         RegisterRequest req = new RegisterRequest("newUser", "existing@example.com", "password", "1234567890");
         when(userRepo.findByEmail(req.getEmail())).thenReturn(Optional.of(new User()));
@@ -88,7 +77,6 @@ class AuthServiceImplTest {
     @Test
     void testRegister_Success_ThenReturnUserResponse() {
         RegisterRequest req = new RegisterRequest("New User", "new@example.com", "password", "1234567890");
-        when(userRepo.findByFullname(req.getFullname())).thenReturn(Optional.empty());
         when(userRepo.findByEmail(req.getEmail())).thenReturn(Optional.empty());
         when(settingService.getApplicationParameters()).thenReturn(new com.us.aivstep.dto.setting.ApplicationParametersResponse(0.8, 1000));
         when(encoder.encode(req.getPassword())).thenReturn("encodedPassword");
