@@ -129,7 +129,9 @@ public class AuthServiceImpl implements AuthService {
     }
 
     public LoginResult login(LoginRequest req) {
-        User user = userRepo.findByEmail(req.getEmail())
+        String emailOrPhone = req.getEmail() != null ? req.getEmail().trim() : "";
+        User user = userRepo.findByEmail(emailOrPhone)
+            .or(() -> userRepo.findByPhone(emailOrPhone))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_CREDENTIALS));
 
         if (!encoder.matches(req.getPassword(), user.getPassword())) {
