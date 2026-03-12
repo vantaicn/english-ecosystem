@@ -99,6 +99,11 @@ payos:
   return-url: ${PAYOS_RETURN_URL:http://localhost:3000/payment/success}
   cancel-url: ${PAYOS_CANCEL_URL:http://localhost:3000/payment/cancel}
 
+# Firebase configuration
+app:
+  firebase:
+    config-path: ${FIREBASE_CONFIG_PATH:firebase-service-account.json}
+
 # Testing module
 testing:
   enabled: ${TESTING_ENABLED:false}

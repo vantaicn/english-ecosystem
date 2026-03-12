@@ -236,4 +236,7 @@ public class Message {
     public static final String SETTING_APPLICATION_PARAMETERS_SUCCESS = "setting.application.parameters.success";
     public static final String SETTING_INIT_TOKEN_UPDATE_SUCCESS = "setting.init.token.update.success";
 
+    // FCM Token messages
+    public static final String FCM_TOKEN_SAVE_SUCCESS = "fcm.token.save.success";
+
 }
