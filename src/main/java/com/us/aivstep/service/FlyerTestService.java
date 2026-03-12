@@ -18,7 +18,13 @@ public interface FlyerTestService {
      * @param userId the current user ID
      * @return FlyerTestListResponse with paginated tests
      */
-    FlyerTestListResponse getAllFlyerTests(Pageable pageable, Long userId);
+    FlyerTestListResponse getAllFlyerTests(
+            String status,
+            String search,
+            String sortBy,
+            String sortDir,
+            Pageable pageable,
+            Long userId);
     
     /**
      * Get Flyer test detail by ID.

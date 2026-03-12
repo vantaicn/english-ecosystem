@@ -21,11 +21,19 @@ import com.us.aivstep.repository.VstepSectionRepository;
 import com.us.aivstep.repository.VstepSpeakingPartRepository;
 import com.us.aivstep.repository.VstepWritingPartRepository;
 import com.us.aivstep.service.VstepTestService;
+import jakarta.persistence.criteria.Predicate;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -69,48 +77,120 @@ public class VstepTestServiceImpl implements VstepTestService {
     }
 
     /**
-     * Get paginated list of VSTEP tests.
+     * Get paginated list of VSTEP tests with optional status filter, name search, and sorting.
      */
     @Override
     @Transactional(readOnly = true)
-    public VstepTestListResponse getAllVstepTests(Pageable pageable, Long userId) {
-        Page<Test> testPage = testRepository.findByTestLabel(ETestLabel.VSTEP, pageable);
-        
-        List<VstepTestOverviewResponse> tests = testPage.getContent().stream()
-            .map(test -> {
-                Long sectionsCount = vstepSectionRepository.countByTestId(test.getId());
-                // Check if user has COMPLETED this test
-                boolean hasAttempted = fullVstepTestHistoryRepository.existsByUserIdAndTestIdAndStatus(
-                    userId, test.getId(), ETestStatus.COMPLETED);
-                
-                // Get highest score for this test
-                java.math.BigDecimal highestScore = fullVstepTestHistoryRepository
-                    .findTopScoreByUserIdAndTestId(userId, test.getId());
-                
-                // Get last completion time
-                java.time.LocalDateTime lastCompletedAt = fullVstepTestHistoryRepository
-                    .findLastCompletedTimeByUserIdAndTestId(userId, test.getId());
-                
-                return VstepTestOverviewResponse.builder()
-                    .id(test.getId())
-                    .name(test.getName())
-                    .testLabel(test.getTestLabel())
-                    .attemptCount(test.getAttemptCount())
-                    .sectionsCount(sectionsCount.intValue())
-                    .hasAttempted(hasAttempted)
-                    .highestScore(highestScore)
-                    .lastCompletedAt(lastCompletedAt)
-                    .build();
-            })
-            .collect(Collectors.toList());
+    public VstepTestListResponse getAllVstepTests(
+            String status, String search, String sortBy, String sortDir,
+            Pageable pageable, Long userId) {
 
-        return VstepTestListResponse.builder()
-            .items(tests)
-            .currentPage(testPage.getNumber())
-            .pageSize(testPage.getSize())
-            .totalItems(testPage.getTotalElements())
-            .totalPages(testPage.getTotalPages())
-            .build();
+        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir)
+                ? Sort.Direction.ASC : Sort.Direction.DESC;
+        boolean sortByHighestScore = "highestScore".equalsIgnoreCase(sortBy);
+
+        // Build specification
+        Specification<Test> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("testLabel"), ETestLabel.VSTEP));
+
+            if (search != null && !search.isBlank()) {
+                predicates.add(cb.like(cb.lower(root.get("name")),
+                        "%" + search.trim().toLowerCase() + "%"));
+            }
+
+            if (status != null && !"all".equalsIgnoreCase(status) && userId != null) {
+                if ("completed".equalsIgnoreCase(status)) {
+                    List<Long> completedIds = fullVstepTestHistoryRepository.findCompletedTestIdsByUserId(userId);
+                    if (completedIds.isEmpty()) {
+                        predicates.add(cb.disjunction());
+                    } else {
+                        predicates.add(root.get("id").in(completedIds));
+                    }
+                } else if ("not_started".equalsIgnoreCase(status)) {
+                    List<Long> attemptedIds = fullVstepTestHistoryRepository.findAttemptedTestIdsByUserId(userId);
+                    if (!attemptedIds.isEmpty()) {
+                        predicates.add(root.get("id").in(attemptedIds).not());
+                    }
+                }
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        if (sortByHighestScore) {
+            // Fetch all matching tests, sort by per-user highestScore in Java, then paginate
+            List<Test> allTests = testRepository.findAll(spec, Sort.by(Sort.Direction.ASC, "id"));
+            List<VstepTestOverviewResponse> allResponses = allTests.stream()
+                    .map(test -> buildVstepOverview(test, userId))
+                    .sorted(Comparator.<VstepTestOverviewResponse, BigDecimal>comparing(
+                            r -> r.getHighestScore() != null ? r.getHighestScore() : BigDecimal.ZERO,
+                            direction == Sort.Direction.DESC
+                                    ? Comparator.reverseOrder() : Comparator.naturalOrder()))
+                    .collect(Collectors.toList());
+
+            int pageNum = pageable.getPageNumber();
+            int pageSize = pageable.getPageSize();
+            int start = pageNum * pageSize;
+            int end = Math.min(start + pageSize, allResponses.size());
+            List<VstepTestOverviewResponse> pageItems = start < allResponses.size()
+                    ? allResponses.subList(start, end) : List.of();
+
+            return VstepTestListResponse.builder()
+                    .items(pageItems)
+                    .currentPage(pageNum)
+                    .pageSize(pageSize)
+                    .totalItems((long) allResponses.size())
+                    .totalPages((int) Math.ceil((double) allResponses.size() / pageSize))
+                    .build();
+        } else {
+            String sortField = mapVstepTestSortField(sortBy);
+            Pageable sortedPage = PageRequest.of(
+                    pageable.getPageNumber(), pageable.getPageSize(), Sort.by(direction, sortField));
+            Page<Test> testPage = testRepository.findAll(spec, sortedPage);
+
+            List<VstepTestOverviewResponse> tests = testPage.getContent().stream()
+                    .map(test -> buildVstepOverview(test, userId))
+                    .collect(Collectors.toList());
+
+            return VstepTestListResponse.builder()
+                    .items(tests)
+                    .currentPage(testPage.getNumber())
+                    .pageSize(testPage.getSize())
+                    .totalItems(testPage.getTotalElements())
+                    .totalPages(testPage.getTotalPages())
+                    .build();
+        }
+    }
+
+    private String mapVstepTestSortField(String sortBy) {
+        if (sortBy == null) return "id";
+        return switch (sortBy.toLowerCase()) {
+            case "name" -> "name";
+            case "attemptcount" -> "attemptCount";
+            default -> "id"; // createdAt maps to id
+        };
+    }
+
+    private VstepTestOverviewResponse buildVstepOverview(Test test, Long userId) {
+        Long sectionsCount = vstepSectionRepository.countByTestId(test.getId());
+        boolean hasAttempted = fullVstepTestHistoryRepository.existsByUserIdAndTestIdAndStatus(
+                userId, test.getId(), ETestStatus.COMPLETED);
+        BigDecimal highestScore = fullVstepTestHistoryRepository
+                .findTopScoreByUserIdAndTestId(userId, test.getId());
+        LocalDateTime lastCompletedAt = fullVstepTestHistoryRepository
+                .findLastCompletedTimeByUserIdAndTestId(userId, test.getId());
+
+        return VstepTestOverviewResponse.builder()
+                .id(test.getId())
+                .name(test.getName())
+                .testLabel(test.getTestLabel())
+                .attemptCount(test.getAttemptCount())
+                .sectionsCount(sectionsCount.intValue())
+                .hasAttempted(hasAttempted)
+                .highestScore(highestScore)
+                .lastCompletedAt(lastCompletedAt)
+                .build();
     }
 
     /**

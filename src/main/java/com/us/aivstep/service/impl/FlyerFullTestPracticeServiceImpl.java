@@ -67,6 +67,11 @@ public class FlyerFullTestPracticeServiceImpl implements FlyerFullTestPracticeSe
             throw new IllegalArgumentException("Test is not a Flyer test");
         }
         
+        // Increment test attempt count
+        test.setAttemptCount((test.getAttemptCount() == null ? 0 : test.getAttemptCount()) + 1);
+        testRepository.save(test);
+        log.info("Incremented attempt count for test {} to {}", test.getId(), test.getAttemptCount());
+        
         // Create full test history
         FullFlyerTestHistory fullTestHistory = FullFlyerTestHistory.builder()
             .user(user)

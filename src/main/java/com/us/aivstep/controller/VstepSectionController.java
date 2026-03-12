@@ -371,6 +371,12 @@ public class VstepSectionController {
             @Parameter(description = "Filter by standalone status (true for standalone sections only)")
             @RequestParam(required = false) Boolean standalone,
             
+            @Parameter(description = "Filter by user status: all | completed | not_started")
+            @RequestParam(required = false) String status,
+            
+            @Parameter(description = "Search by name (case-insensitive)")
+            @RequestParam(required = false) String search,
+            
             @Parameter(description = "Page number (0-indexed)")
             @RequestParam(defaultValue = "0") int page,
             
@@ -392,7 +398,7 @@ public class VstepSectionController {
         Long userId = com.us.aivstep.configs.AuthUtil.getCurrentUserId();
         
         VstepSectionListResponse response = vstepSectionService.getAllVstepSections(
-                skill, testId, standalone, pageable, userId
+                skill, testId, standalone, status, search, pageable, userId
         );
         
         Map<String, Object> body = new HashMap<>();

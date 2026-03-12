@@ -111,4 +111,17 @@ public interface FlyerSectionHistoryRepository extends JpaRepository<FlyerSectio
             @Param("sectionId") Long sectionId,
             @Param("userId") Long userId,
             @Param("status") ETestStatus status);
+
+    /**
+     * Find distinct section IDs where user has completed at least once.
+     */
+    @Query("SELECT DISTINCT h.section.id FROM FlyerSectionHistory h "
+        + "WHERE h.user.id = :userId AND h.status = 'COMPLETED'")
+    List<Long> findCompletedSectionIdsByUserId(@Param("userId") Long userId);
+
+    /**
+     * Find distinct section IDs where user has any attempt (any status).
+     */
+    @Query("SELECT DISTINCT h.section.id FROM FlyerSectionHistory h WHERE h.user.id = :userId")
+    List<Long> findAttemptedSectionIdsByUserId(@Param("userId") Long userId);
 }

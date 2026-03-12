@@ -66,7 +66,12 @@ public class VstepFullTestPracticeServiceImpl implements VstepFullTestPracticeSe
         Test test = testRepository.findById(request.getTestId())
             .orElseThrow(() -> new ResourceNotFoundException("Test not found with ID: " + request.getTestId()));
         
-        // 3. Create FullVstepTestHistory with IN_PROGRESS status
+        // 3. Increment test attempt count
+        test.setAttemptCount((test.getAttemptCount() == null ? 0 : test.getAttemptCount()) + 1);
+        testRepository.save(test);
+        log.info("Incremented attempt count for test {} to {}", test.getId(), test.getAttemptCount());
+        
+        // 4. Create FullVstepTestHistory with IN_PROGRESS status
         // NOTE: We do NOT create section histories here - those will be created when user starts each section
         FullVstepTestHistory fullTestHistory = FullVstepTestHistory.builder()
             .user(user)

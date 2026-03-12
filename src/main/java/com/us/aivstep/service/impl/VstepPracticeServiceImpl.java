@@ -400,6 +400,7 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
      */
     private List<PracticePartDetail> buildListeningParts(VstepSection section, List<Integer> partNumbers) {
         List<VstepListeningPart> parts = listeningPartRepository.findBySectionId(section.getId());
+        parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
         
         return parts.stream()
             .filter(part -> shouldIncludePart(Integer.parseInt(part.getPartNumber()), partNumbers))
@@ -435,6 +436,7 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
      */
     private List<PracticePartDetail> buildReadingParts(VstepSection section, List<Integer> partNumbers) {
         List<VstepReadingPart> parts = readingPartRepository.findBySectionId(section.getId());
+        parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
         
         return parts.stream()
             .filter(part -> shouldIncludePart(Integer.parseInt(part.getPartNumber()), partNumbers))
@@ -469,6 +471,7 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
      */
     private List<PracticePartDetail> buildWritingParts(VstepSection section, List<Integer> partNumbers) {
         List<VstepWritingPart> parts = writingPartRepository.findBySectionId(section.getId());
+        parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
         
         return parts.stream()
             .filter(part -> shouldIncludePart(Integer.parseInt(part.getPartNumber()), partNumbers))
@@ -487,6 +490,7 @@ public class VstepPracticeServiceImpl implements VstepPracticeService {
      */
     private List<PracticePartDetail> buildSpeakingParts(VstepSection section, List<Integer> partNumbers) {
         List<VstepSpeakingPart> parts = speakingPartRepository.findBySectionId(section.getId());
+        parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
         
         return parts.stream()
             .filter(part -> shouldIncludePart(Integer.parseInt(part.getPartNumber()), partNumbers))

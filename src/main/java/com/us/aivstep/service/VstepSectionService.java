@@ -86,6 +86,8 @@ public interface VstepSectionService {
             EVstepSkill skill,
             Long testId,
             Boolean standalone,
+            String status,
+            String search,
             Pageable pageable,
             Long userId
     );

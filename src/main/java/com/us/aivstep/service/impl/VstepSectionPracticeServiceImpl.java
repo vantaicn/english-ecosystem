@@ -159,6 +159,10 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
         
         history = sectionHistoryRepository.save(history);
         
+        // Increment section attempt count on start
+        section.setAttemptCount((section.getAttemptCount() == null ? 0 : section.getAttemptCount()) + 1);
+        sectionRepository.save(section);
+        
         log.info("Created section history: id={}, linked to fullTestHistory={}", 
             history.getId(), fullTestHistory != null ? fullTestHistory.getId() : "none");
         

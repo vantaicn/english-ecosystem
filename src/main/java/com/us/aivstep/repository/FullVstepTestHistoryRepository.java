@@ -91,4 +91,17 @@ public interface FullVstepTestHistoryRepository extends JpaRepository<FullVstepT
      * Used for pagination in history list.
      */
     Page<FullVstepTestHistory> findByUserIdOrderByStartTimeDesc(Long userId, Pageable pageable);
+
+    /**
+     * Find distinct test IDs where user has completed at least once.
+     */
+    @Query("SELECT DISTINCT h.test.id FROM FullVstepTestHistory h "
+        + "WHERE h.user.id = :userId AND h.status = 'COMPLETED'")
+    List<Long> findCompletedTestIdsByUserId(@Param("userId") Long userId);
+
+    /**
+     * Find distinct test IDs where user has any attempt (any status).
+     */
+    @Query("SELECT DISTINCT h.test.id FROM FullVstepTestHistory h WHERE h.user.id = :userId")
+    List<Long> findAttemptedTestIdsByUserId(@Param("userId") Long userId);
 }

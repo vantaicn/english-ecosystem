@@ -142,6 +142,10 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         history = sectionHistoryRepository.save(history);
         
+        // Increment section attempt count on start
+        section.setAttemptCount((section.getAttemptCount() == null ? 0 : section.getAttemptCount()) + 1);
+        sectionRepository.save(section);
+        
         // Build parts with questions
         List<StartFlyerSectionPracticeResponse.PartSummary> parts = 
             buildPartSummaries(section, request.getPartNumbers());
@@ -175,6 +179,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         // Build listening parts
         List<FlyerListeningPart> parts = listeningPartRepository.findBySectionId(section.getId());
+        parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
         List<StartFlyerListeningPracticeResponse.ListeningPart> listeningParts = parts.stream()
             .filter(part -> shouldIncludePart(part.getPartNumber(), request.getPartNumbers()))
             .map(this::buildListeningPart)
@@ -209,6 +214,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         // Build reading & writing parts
         List<FlyerReadingWritingPart> parts = readingWritingPartRepository.findBySectionId(section.getId());
+        parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
         List<StartFlyerReadingWritingPracticeResponse.ReadingWritingPart> rwParts = parts.stream()
             .filter(part -> shouldIncludePart(part.getPartNumber(), request.getPartNumbers()))
             .map(this::buildReadingWritingPart)
@@ -243,6 +249,7 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         
         // Build speaking parts
         List<FlyerSpeakingPart> parts = speakingPartRepository.findBySectionId(section.getId());
+        parts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
         List<StartFlyerSpeakingPracticeResponse.SpeakingPart> speakingParts = parts.stream()
             .filter(part -> shouldIncludePart(part.getPartNumber(), request.getPartNumbers()))
             .map(this::buildSpeakingPart)
@@ -1101,6 +1108,17 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                     .build())
                 .collect(Collectors.toList());
         }
+
+        // For example questions (questionNumber == 0), include the correct answer ID and content
+        Long correctAnswerId = null;
+        String correctAnswerContent = null;
+        if (Integer.valueOf(0).equals(question.getQuestionNumber())) {
+            FlyerPartAnswer correctAnswer = flyerAnswerRepository.findByQuestionIdAndIsCorrectTrue(question.getId());
+            if (correctAnswer != null) {
+                correctAnswerId = correctAnswer.getId();
+                correctAnswerContent = correctAnswer.getContent();
+            }
+        }
         
         return StartFlyerSectionPracticeResponse.QuestionDetail.builder()
             .questionId(question.getId())
@@ -1108,6 +1126,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .questionText(question.getQuestionText())
             .imageUrl(question.getImageUrl())
             .answerChoices(choices)
+            .correctAnswerId(correctAnswerId)
+            .correctAnswerContent(correctAnswerContent)
             .build();
     }
     
@@ -1147,6 +1167,17 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             }
             // If only 1 answer or no answer, it's a fill-in-blank question - no answerChoices needed
         }
+
+        // For example questions (questionNumber == 0), include the correct answer ID and content
+        Long correctAnswerId = null;
+        String correctAnswerContent = null;
+        if (Integer.valueOf(0).equals(question.getQuestionNumber())) {
+            FlyerPartAnswer correctAnswer = flyerAnswerRepository.findByQuestionIdAndIsCorrectTrue(question.getId());
+            if (correctAnswer != null) {
+                correctAnswerId = correctAnswer.getId();
+                correctAnswerContent = correctAnswer.getContent();
+            }
+        }
         
         return StartFlyerSectionPracticeResponse.QuestionDetail.builder()
             .questionId(question.getId())
@@ -1154,6 +1185,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .questionText(question.getQuestionText())
             .imageUrl(question.getImageUrl())
             .answerChoices(choices)
+            .correctAnswerId(correctAnswerId)
+            .correctAnswerContent(correctAnswerContent)
             .build();
     }
     
@@ -2104,7 +2137,13 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .status(ETestStatus.IN_PROGRESS)
             .build();
         
-        return sectionHistoryRepository.save(history);
+        FlyerSectionHistory savedHistory = sectionHistoryRepository.save(history);
+        
+        // Increment section attempt count on start
+        section.setAttemptCount((section.getAttemptCount() == null ? 0 : section.getAttemptCount()) + 1);
+        sectionRepository.save(section);
+        
+        return savedHistory;
     }
     
     /**
@@ -2169,6 +2208,17 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                     .build())
                 .collect(Collectors.toList());
         }
+
+        // For example questions (questionNumber == 0), include the correct answer ID and content
+        Long correctAnswerId = null;
+        String correctAnswerContent = null;
+        if (Integer.valueOf(0).equals(question.getQuestionNumber())) {
+            FlyerPartAnswer correctAnswer = flyerAnswerRepository.findByQuestionIdAndIsCorrectTrue(question.getId());
+            if (correctAnswer != null) {
+                correctAnswerId = correctAnswer.getId();
+                correctAnswerContent = correctAnswer.getContent();
+            }
+        }
         
         return StartFlyerListeningPracticeResponse.ListeningQuestion.builder()
             .questionId(question.getId())
@@ -2176,6 +2226,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .questionText(question.getQuestionText())
             .imageUrl(question.getImageUrl())
             .answerChoices(answerChoices)
+            .correctAnswerId(correctAnswerId)
+            .correctAnswerContent(correctAnswerContent)
             .build();
     }
     
@@ -2281,6 +2333,17 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             }
             // If only 1 answer or no answer, it's a fill-in-blank question - no answerChoices needed
         }
+
+        // For example questions (questionNumber == 0), include the correct answer ID and content
+        Long correctAnswerId = null;
+        String correctAnswerContent = null;
+        if (Integer.valueOf(0).equals(question.getQuestionNumber())) {
+            FlyerPartAnswer correctAnswer = flyerAnswerRepository.findByQuestionIdAndIsCorrectTrue(question.getId());
+            if (correctAnswer != null) {
+                correctAnswerId = correctAnswer.getId();
+                correctAnswerContent = correctAnswer.getContent();
+            }
+        }
         
         return StartFlyerReadingWritingPracticeResponse.ReadingWritingQuestion.builder()
             .questionId(question.getId())
@@ -2288,6 +2351,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
             .questionText(question.getQuestionText())
             .imageUrl(question.getImageUrl())
             .answerChoices(answerChoices)
+            .correctAnswerId(correctAnswerId)
+            .correctAnswerContent(correctAnswerContent)
             .build();
     }
     

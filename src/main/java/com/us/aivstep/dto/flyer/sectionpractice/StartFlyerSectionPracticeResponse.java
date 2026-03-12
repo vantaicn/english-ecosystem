@@ -76,7 +76,7 @@ public class StartFlyerSectionPracticeResponse {
     
     /**
      * Question details for Flyer questions.
-     * Note: Does NOT include correct answers for security.
+     * Note: Does NOT include correct answers for security, except for example questions.
      */
     @Data
     @Builder
@@ -98,6 +98,15 @@ public class StartFlyerSectionPracticeResponse {
         // Available answer choices (without marking correct ones)
         @JsonProperty("answer_choices")
         private List<AnswerChoice> answerChoices;
+
+        // Correct answer ID, only populated for example questions (questionNumber == 0)
+        @JsonProperty("correct_answer_id")
+        private Long correctAnswerId;
+
+        // Correct answer text, only populated for example questions (questionNumber == 0)
+        // Needed for text-fill parts (e.g. Part 2 Listening, Part 5/6 RW) where no answer pool exists
+        @JsonProperty("correct_answer_content")
+        private String correctAnswerContent;
     }
     
     /**

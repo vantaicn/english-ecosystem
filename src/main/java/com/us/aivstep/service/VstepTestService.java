@@ -19,7 +19,13 @@ public interface VstepTestService {
      * @param userId the current user ID
      * @return VstepTestListResponse with paginated tests
      */
-    VstepTestListResponse getAllVstepTests(Pageable pageable, Long userId);
+    VstepTestListResponse getAllVstepTests(
+            String status,
+            String search,
+            String sortBy,
+            String sortDir,
+            Pageable pageable,
+            Long userId);
     
     /**
      * Get VSTEP test detail by ID.

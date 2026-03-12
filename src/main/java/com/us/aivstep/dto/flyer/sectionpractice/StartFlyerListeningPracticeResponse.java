@@ -98,6 +98,12 @@ public class StartFlyerListeningPracticeResponse {
         
         @Schema(description = "Question-level answer choices (for Part 4 MCQ)")
         private List<AnswerChoice> answerChoices;
+
+        @Schema(description = "Correct answer ID, only present for example questions (questionNumber == 0)")
+        private Long correctAnswerId;
+
+        @Schema(description = "Correct answer text, only present for example questions (questionNumber == 0). Populated for text-fill parts that have no answer pool.")
+        private String correctAnswerContent;
     }
     
     /**

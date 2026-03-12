@@ -74,6 +74,19 @@ public interface VstepSectionHistoryRepository extends JpaRepository<VstepSectio
         Long userId, Long sectionId, com.us.aivstep.enums.vstep.ETestStatus status);
     
     /**
+     * Find distinct section IDs where user has completed at least once.
+     */
+    @Query("SELECT DISTINCT h.section.id FROM VstepSectionHistory h "
+        + "WHERE h.user.id = :userId AND h.status = 'COMPLETED'")
+    List<Long> findCompletedSectionIdsByUserId(@Param("userId") Long userId);
+
+    /**
+     * Find distinct section IDs where user has any attempt (any status).
+     */
+    @Query("SELECT DISTINCT h.section.id FROM VstepSectionHistory h WHERE h.user.id = :userId")
+    List<Long> findAttemptedSectionIdsByUserId(@Param("userId") Long userId);
+
+    /**
      * Check if a section has already been completed in a specific full test.
      * Used to prevent duplicate section attempts in the same full test.
      */

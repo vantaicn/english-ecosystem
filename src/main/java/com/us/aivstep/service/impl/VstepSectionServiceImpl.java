@@ -90,6 +90,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         }
         
         List<VstepListeningPart> listeningParts = listeningPartRepository.findBySectionId(section.getId());
+        listeningParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
         
         // Build transcript map
         List<Long> paragraphIds = new ArrayList<>();
@@ -167,6 +168,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         }
         
         List<VstepReadingPart> readingParts = readingPartRepository.findBySectionId(section.getId());
+        readingParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
         
         int totalQuestions = 0;
         List<AdminReadingSectionResponse.AdminReadingPartResponse> parts = new ArrayList<>();
@@ -215,6 +217,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         }
         
         List<VstepWritingPart> writingParts = writingPartRepository.findBySectionId(section.getId());
+        writingParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
         
         List<Long> topicIds = writingParts.stream()
                 .map(VstepWritingPart::getTopicId)
@@ -267,6 +270,7 @@ public class VstepSectionServiceImpl implements VstepSectionService {
         }
         
         List<VstepSpeakingPart> speakingParts = speakingPartRepository.findBySectionId(section.getId());
+        speakingParts.sort(java.util.Comparator.comparing(p -> Integer.parseInt(p.getPartNumber())));
         
         List<Long> topicIds = speakingParts.stream()
                 .map(VstepSpeakingPart::getTopicId)
@@ -777,12 +781,14 @@ public class VstepSectionServiceImpl implements VstepSectionService {
             EVstepSkill skill,
             Long testId,
             Boolean standalone,
+            String status,
+            String search,
             Pageable pageable,
             Long userId
     ) {
-        log.info("Getting VSTEP sections - skill: {}, testId: {}, standalone: {}, page: {}, size: {}",
-                skill, testId, standalone, pageable.getPageNumber(), pageable.getPageSize());
-        
+        log.info("Getting VSTEP sections - skill: {}, testId: {}, standalone: {}, status: {}, search: {}, page: {}, size: {}",
+                skill, testId, standalone, status, search, pageable.getPageNumber(), pageable.getPageSize());
+
         // Build specification with filters
         Specification<VstepSection> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -800,6 +806,27 @@ public class VstepSectionServiceImpl implements VstepSectionService {
                     predicates.add(cb.isNull(root.get("test")));
                 } else {
                     predicates.add(cb.isNotNull(root.get("test")));
+                }
+            }
+
+            if (search != null && !search.isBlank()) {
+                predicates.add(cb.like(cb.lower(root.get("name")),
+                        "%" + search.trim().toLowerCase() + "%"));
+            }
+
+            if (status != null && !"all".equalsIgnoreCase(status) && userId != null) {
+                if ("completed".equalsIgnoreCase(status)) {
+                    List<Long> completedIds = sectionHistoryRepository.findCompletedSectionIdsByUserId(userId);
+                    if (completedIds.isEmpty()) {
+                        predicates.add(cb.disjunction());
+                    } else {
+                        predicates.add(root.get("id").in(completedIds));
+                    }
+                } else if ("not_started".equalsIgnoreCase(status)) {
+                    List<Long> attemptedIds = sectionHistoryRepository.findAttemptedSectionIdsByUserId(userId);
+                    if (!attemptedIds.isEmpty()) {
+                        predicates.add(root.get("id").in(attemptedIds).not());
+                    }
                 }
             }
             

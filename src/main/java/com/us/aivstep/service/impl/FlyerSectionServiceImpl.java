@@ -59,11 +59,13 @@ public class FlyerSectionServiceImpl implements FlyerSectionService {
             EFlyerSkill skill,
             Long testId,
             Boolean standalone,
+            String status,
+            String search,
             Pageable pageable,
             Long userId
     ) {
-        log.info("Getting Flyer sections - skill: {}, testId: {}, standalone: {}, page: {}, size: {}",
-                skill, testId, standalone, pageable.getPageNumber(), pageable.getPageSize());
+        log.info("Getting Flyer sections - skill: {}, testId: {}, standalone: {}, status: {}, search: {}, page: {}, size: {}",
+                skill, testId, standalone, status, search, pageable.getPageNumber(), pageable.getPageSize());
         
         // Build specification with filters
         Specification<FlyerSection> spec = (root, query, cb) -> {
@@ -82,6 +84,27 @@ public class FlyerSectionServiceImpl implements FlyerSectionService {
                     predicates.add(cb.isNull(root.get("test")));
                 } else {
                     predicates.add(cb.isNotNull(root.get("test")));
+                }
+            }
+
+            if (search != null && !search.isBlank()) {
+                predicates.add(cb.like(cb.lower(root.get("name")),
+                        "%" + search.trim().toLowerCase() + "%"));
+            }
+
+            if (status != null && !"all".equalsIgnoreCase(status) && userId != null) {
+                if ("completed".equalsIgnoreCase(status)) {
+                    List<Long> completedIds = sectionHistoryRepository.findCompletedSectionIdsByUserId(userId);
+                    if (completedIds.isEmpty()) {
+                        predicates.add(cb.disjunction());
+                    } else {
+                        predicates.add(root.get("id").in(completedIds));
+                    }
+                } else if ("not_started".equalsIgnoreCase(status)) {
+                    List<Long> attemptedIds = sectionHistoryRepository.findAttemptedSectionIdsByUserId(userId);
+                    if (!attemptedIds.isEmpty()) {
+                        predicates.add(root.get("id").in(attemptedIds).not());
+                    }
                 }
             }
             
@@ -118,9 +141,8 @@ public class FlyerSectionServiceImpl implements FlyerSectionService {
      * Map FlyerSection to detail response with basic info and user histories (no parts).
      */
     private FlyerSectionDetailResponse mapToOverviewDetailResponse(FlyerSection section, Long userId) {
-        // Get attempt count for this section
-        Integer attemptCount = sectionHistoryRepository.countBySectionIdAndStatus(
-                section.getId(), com.us.aivstep.enums.vstep.ETestStatus.COMPLETED);
+        // Get attempt count for this section (from entity field, incremented on each attempt start)
+        Integer attemptCount = section.getAttemptCount();
         
         // Get user histories if userId is provided (only COMPLETED)
         List<FlyerSectionHistorySummary> userHistories = null;
@@ -139,6 +161,7 @@ public class FlyerSectionServiceImpl implements FlyerSectionService {
         }
         
         int totalParts = section.getPartCount();
+        int totalQuestions = questionRepository.countBySectionId(section.getId()).intValue();
         
         return FlyerSectionDetailResponse.builder()
                 .id(section.getId())
@@ -149,7 +172,7 @@ public class FlyerSectionServiceImpl implements FlyerSectionService {
                 .testName(section.getTest() != null ? section.getTest().getName() : null)
                 .isStandalone(section.getTest() == null)
                 .totalParts(totalParts)
-                .totalQuestions(0) // Not available without loading parts
+                .totalQuestions(totalQuestions)
                 .attemptCount(attemptCount)
                 .userHistories(userHistories)
                 .build();
@@ -334,7 +357,8 @@ public class FlyerSectionServiceImpl implements FlyerSectionService {
                 .testId(section.getTest() != null ? section.getTest().getId() : null)
                 .testName(section.getTest() != null ? section.getTest().getName() : null)
                 .partCount(section.getPartCount())
-                .isStandalone(section.getTest() == null);
+                .isStandalone(section.getTest() == null)
+                .attemptCount(section.getAttemptCount());
         
         // Add user progress tracking if userId is provided
         if (userId != null && sectionHistoryRepository != null) {

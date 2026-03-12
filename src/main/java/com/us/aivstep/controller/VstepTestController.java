@@ -65,12 +65,21 @@ public class VstepTestController {
         @Parameter(description = "Page number (1-based)", example = "1")
         @RequestParam(defaultValue = "1") Integer page,
         @Parameter(description = "Page size", example = "10")
-        @RequestParam(defaultValue = "10") Integer size) {
+        @RequestParam(defaultValue = "10") Integer size,
+        @Parameter(description = "Filter by status: all | completed | not_started")
+        @RequestParam(required = false) String status,
+        @Parameter(description = "Search by name (case-insensitive)")
+        @RequestParam(required = false) String search,
+        @Parameter(description = "Sort field: name | createdAt | attemptCount | highestScore")
+        @RequestParam(defaultValue = "createdAt") String sortBy,
+        @Parameter(description = "Sort direction: asc | desc")
+        @RequestParam(defaultValue = "desc") String sortDir) {
 
         Map<String, Object> response = new HashMap<>();
         Pageable pageable = PageRequest.of(page - 1, size);
         Long userId = AuthUtil.getCurrentUserId();
-        VstepTestListResponse testList = vstepTestService.getAllVstepTests(pageable, userId);
+        VstepTestListResponse testList = vstepTestService.getAllVstepTests(
+                status, search, sortBy, sortDir, pageable, userId);
         
         response.put("message", TEST_LIST_SUCCESS);
         response.put("data", testList);
