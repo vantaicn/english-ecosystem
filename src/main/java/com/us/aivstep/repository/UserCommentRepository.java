@@ -69,7 +69,25 @@ public interface UserCommentRepository extends JpaRepository<UserComment, Long> 
                              @Param("dislikeCount") Integer dislikeCount);
 
     /**
-     * Counts comments for posts in the given list.
+     * Counts comments for posts in the given list (all statuses).
      */
     long countByPostIdIn(List<Long> postIds);
+
+    /**
+     * Counts comments for a single post with the given status (e.g. PUBLISHED only).
+     */
+    long countByPostIdAndStatus(@Param("postId") Long postId, @Param("status") CommentStatus status);
+
+    /**
+     * Counts comments for posts in the given list with the given status (e.g. PUBLISHED only).
+     */
+    long countByPostIdInAndStatus(@Param("postIds") List<Long> postIds, @Param("status") CommentStatus status);
+
+    /**
+     * Returns comment counts per post for the given post IDs and status (e.g. PUBLISHED only).
+     * Each row is [postId, count]. Use for batch setting comment_count on post list responses.
+     */
+    @Query("SELECT c.postId, COUNT(c) FROM UserComment c WHERE c.postId IN :postIds AND c.status = :status GROUP BY c.postId")
+    List<Object[]> countByPostIdInAndStatusGroupByPostId(@Param("postIds") List<Long> postIds,
+                                                          @Param("status") CommentStatus status);
 }

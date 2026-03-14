@@ -10,6 +10,7 @@ import com.us.aivstep.dto.common.LearnStatusResponse;
 import com.us.aivstep.dto.grammar.GrammarDetailResponse;
 import com.us.aivstep.dto.grammar.GrammarEnrichRequest;
 import com.us.aivstep.dto.grammar.GrammarEnrichResponse;
+import com.us.aivstep.repository.FeatureListRepository;
 import com.us.aivstep.dto.grammar.GrammarListRequest;
 import com.us.aivstep.dto.grammar.GrammarListResponse;
 import com.us.aivstep.service.GrammarService;
@@ -36,12 +37,18 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "12. Grammar Management", description = "APIs for grammar management")
 public class GrammarController {
 
+    private static final String FEATURE_CODE_GRAMMAR_ENRICH = "GRAMMAR_ENRICH";
+
     private final GrammarService grammarService;
     private final AiServiceClient aiServiceClient;
+    private final FeatureListRepository featureListRepository;
 
-    public GrammarController(GrammarService grammarService, AiServiceClient aiServiceClient) {
+    public GrammarController(GrammarService grammarService,
+                             AiServiceClient aiServiceClient,
+                             FeatureListRepository featureListRepository) {
         this.grammarService = grammarService;
         this.aiServiceClient = aiServiceClient;
+        this.featureListRepository = featureListRepository;
     }
 
     @Operation(summary = "Get grammar detail",
@@ -131,8 +138,10 @@ public class GrammarController {
                 schema = @Schema(implementation = GrammarEnrichRequest.class)))
         @Valid @RequestBody GrammarEnrichRequest request) {
 
-        Map<String, Object> response = new HashMap<>();
         GrammarEnrichResponse data = aiServiceClient.enrichGrammar(request);
+        featureListRepository.findByCode(FEATURE_CODE_GRAMMAR_ENRICH)
+            .ifPresent(f -> data.setTokensUsed(f.getTokenDemand() != null ? f.getTokenDemand() : 0));
+        Map<String, Object> response = new HashMap<>();
         response.put("message", GRAMMAR_ENRICH_SUCCESS);
         response.put("data", data);
         return ResponseEntity.ok(response);

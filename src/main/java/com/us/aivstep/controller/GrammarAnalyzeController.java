@@ -5,6 +5,7 @@ import static com.us.aivstep.constant.Message.GRAMMAR_ANALYZE_SUCCESS;
 import com.us.aivstep.client.AiServiceClient;
 import com.us.aivstep.dto.ai.GrammarAnalyzeRequest;
 import com.us.aivstep.dto.ai.GrammarAnalyzeResponse;
+import com.us.aivstep.repository.FeatureListRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -25,10 +26,15 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Grammar Analyze", description = "Analyze grammar of highlighted text in passage context via AI service (provider/temperature from config)")
 public class GrammarAnalyzeController {
 
-    private final AiServiceClient aiServiceClient;
+    private static final String FEATURE_CODE_GRAMMAR_ANALYZE = "GRAMMAR_ANALYZE";
 
-    public GrammarAnalyzeController(AiServiceClient aiServiceClient) {
+    private final AiServiceClient aiServiceClient;
+    private final FeatureListRepository featureListRepository;
+
+    public GrammarAnalyzeController(AiServiceClient aiServiceClient,
+                                    FeatureListRepository featureListRepository) {
         this.aiServiceClient = aiServiceClient;
+        this.featureListRepository = featureListRepository;
     }
 
     @Operation(
@@ -52,6 +58,8 @@ public class GrammarAnalyzeController {
     @PostMapping("/analyze")
     public ResponseEntity<?> analyze(@Valid @RequestBody GrammarAnalyzeRequest request) {
         GrammarAnalyzeResponse data = aiServiceClient.analyzeGrammar(request);
+        featureListRepository.findByCode(FEATURE_CODE_GRAMMAR_ANALYZE)
+            .ifPresent(f -> data.setTokensUsed(f.getTokenDemand() != null ? f.getTokenDemand() : 0));
         Map<String, Object> response = new HashMap<>();
         response.put("message", GRAMMAR_ANALYZE_SUCCESS);
         response.put("data", data);

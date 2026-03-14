@@ -214,7 +214,9 @@ public class ForumServiceImpl implements ForumService {
                 "AI moderation service unavailable, post will be reviewed by admin");
         }
 
-        result.put("post", PostResponse.fromEntity(savedPost));
+        PostResponse postResponse = PostResponse.fromEntity(savedPost);
+        postResponse.setCommentCount((int) userCommentRepository.countByPostIdAndStatus(savedPost.getId(), CommentStatus.PUBLISHED));
+        result.put("post", postResponse);
 
         return result;
     }
@@ -242,7 +244,9 @@ public class ForumServiceImpl implements ForumService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
             updatedPost.setAuthor(author);
         }
-        return PostResponse.fromEntity(updatedPost);
+        PostResponse postResponse = PostResponse.fromEntity(updatedPost);
+        postResponse.setCommentCount((int) userCommentRepository.countByPostIdAndStatus(updatedPost.getId(), CommentStatus.PUBLISHED));
+        return postResponse;
     }
 
     /**
@@ -263,6 +267,7 @@ public class ForumServiceImpl implements ForumService {
         }
 
         PostDetailResponse response = PostDetailResponse.fromEntity(post);
+        response.setCommentCount((int) userCommentRepository.countByPostIdAndStatus(postId, CommentStatus.PUBLISHED));
         if (userId != null) {
             userPostInteractionRepository.findByPostIdAndUserId(postId, userId)
                 .ifPresent(interaction -> response.setUserInteraction(interaction.getType()));
@@ -287,6 +292,7 @@ public class ForumServiceImpl implements ForumService {
         postRepository.incrementViewCount(post.getId());
 
         PostDetailResponse response = PostDetailResponse.fromEntity(post);
+        response.setCommentCount((int) userCommentRepository.countByPostIdAndStatus(post.getId(), CommentStatus.PUBLISHED));
         if (userId != null) {
             userPostInteractionRepository.findByPostIdAndUserId(post.getId(), userId)
                 .ifPresent(interaction -> response.setUserInteraction(interaction.getType()));
@@ -452,6 +458,11 @@ public class ForumServiceImpl implements ForumService {
 
         comment.setStatus(CommentStatus.DELETED);
         UserComment updatedComment = userCommentRepository.save(comment);
+        Post post = postRepository.findById(comment.getPostId()).orElse(null);
+        if (post != null && post.getCommentCount() != null && post.getCommentCount() > 0) {
+            post.setCommentCount(post.getCommentCount() - 1);
+            postRepository.save(post);
+        }
         if (updatedComment.getAuthor() == null) {
             User author = userRepository.findById(updatedComment.getAuthorId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
@@ -760,6 +771,25 @@ String postUrl = "/forum/" + post.getId();
     }
 
     /**
+     * Sets comment_count on each PostResponse to the number of PUBLISHED comments only.
+     */
+    private void setPublishedCommentCounts(List<PostResponse> posts, List<Long> postIds) {
+        if (postIds == null || postIds.isEmpty()) {
+            return;
+        }
+        List<Object[]> rows = userCommentRepository.countByPostIdInAndStatusGroupByPostId(postIds, CommentStatus.PUBLISHED);
+        Map<Long, Integer> countByPostId = new HashMap<>();
+        for (Object[] row : rows) {
+            Long postId = (Long) row[0];
+            Integer count = ((Number) row[1]).intValue();
+            countByPostId.put(postId, count);
+        }
+        for (PostResponse pr : posts) {
+            pr.setCommentCount(countByPostId.getOrDefault(pr.getId(), 0));
+        }
+    }
+
+    /**
      * Retrieves all topics with type POST.
      *
      * @return TopicListResponse with all POST topics
@@ -798,6 +828,7 @@ String postUrl = "/forum/" + post.getId();
             postPage.getNumber() + 1, // Convert back to 1-based for response
             postPage.getSize()
         );
+        setPublishedCommentCounts(response.getPosts(), content.stream().map(Post::getId).collect(Collectors.toList()));
 
         // Resolve current user's like/dislike for each post
         if (userId != null && !content.isEmpty()) {
@@ -828,6 +859,7 @@ String postUrl = "/forum/" + post.getId();
             postPage.getNumber() + 1,
             postPage.getSize()
         );
+        setPublishedCommentCounts(response.getPosts(), content.stream().map(Post::getId).collect(Collectors.toList()));
         return response;
     }
 
@@ -845,6 +877,7 @@ String postUrl = "/forum/" + post.getId();
             postPage.getNumber() + 1,
             postPage.getSize()
         );
+        setPublishedCommentCounts(response.getPosts(), content.stream().map(Post::getId).collect(Collectors.toList()));
         // Resolve current user's like/dislike for each post
         if (authorId != null && !content.isEmpty()) {
             List<Long> postIds = content.stream().map(Post::getId).collect(Collectors.toList());
@@ -933,7 +966,9 @@ String postUrl = "/forum/" + post.getId();
             updatedPost.setAuthor(author);
         }
 
-        return PostResponse.fromEntity(updatedPost);
+        PostResponse postResponse = PostResponse.fromEntity(updatedPost);
+        postResponse.setCommentCount((int) userCommentRepository.countByPostIdAndStatus(updatedPost.getId(), CommentStatus.PUBLISHED));
+        return postResponse;
     }
 
     @Override
@@ -957,7 +992,9 @@ String postUrl = "/forum/" + post.getId();
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND));
             updatedPost.setAuthor(author);
         }
-        return PostResponse.fromEntity(updatedPost);
+        PostResponse postResponse = PostResponse.fromEntity(updatedPost);
+        postResponse.setCommentCount((int) userCommentRepository.countByPostIdAndStatus(updatedPost.getId(), CommentStatus.PUBLISHED));
+        return postResponse;
     }
 
     /**
@@ -1086,7 +1123,9 @@ String postUrl = "/forum/" + post.getId();
             post.setAuthor(author);
         }
 
-        result.put("post", PostResponse.fromEntity(post));
+        PostResponse postResponse = PostResponse.fromEntity(post);
+        postResponse.setCommentCount((int) userCommentRepository.countByPostIdAndStatus(post.getId(), CommentStatus.PUBLISHED));
+        result.put("post", postResponse);
 
         return result;
     }

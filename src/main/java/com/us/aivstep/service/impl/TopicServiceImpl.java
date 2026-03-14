@@ -8,6 +8,7 @@ import com.us.aivstep.dto.forum.TopicListResponse;
 import com.us.aivstep.dto.forum.TopicResponse;
 import com.us.aivstep.dto.forum.UpdateTopicRequest;
 import com.us.aivstep.entity.Topic;
+import com.us.aivstep.enums.forum.CommentStatus;
 import com.us.aivstep.enums.forum.TopicType;
 import com.us.aivstep.repository.PostRepository;
 import com.us.aivstep.repository.TopicRepository;
@@ -106,7 +107,8 @@ public class TopicServiceImpl implements TopicService {
             long postCount = postRepository.countByTopicId(t.getId());
             List<Long> postIds = postRepository.findPostIdsByTopicIdIn(Collections.singletonList(t.getId()));
             long interactionCount = postIds.isEmpty() ? 0 : userPostInteractionRepository.countById_PostIdIn(postIds);
-            long commentCount = postIds.isEmpty() ? 0 : userCommentRepository.countByPostIdIn(postIds);
+            long commentCount = postIds.isEmpty() ? 0
+                : userCommentRepository.countByPostIdInAndStatus(postIds, CommentStatus.PUBLISHED);
             topicResponses.get(i).setPostCount(postCount);
             topicResponses.get(i).setInteractionCount(interactionCount);
             topicResponses.get(i).setCommentCount(commentCount);
@@ -119,7 +121,8 @@ public class TopicServiceImpl implements TopicService {
         long totalPosts = allPostTopicIds.isEmpty() ? 0 : postRepository.countByTopicIdIn(allPostTopicIds);
         List<Long> allPostIds = allPostTopicIds.isEmpty() ? Collections.emptyList() : postRepository.findPostIdsByTopicIdIn(allPostTopicIds);
         long totalInteractions = allPostIds.isEmpty() ? 0 : userPostInteractionRepository.countById_PostIdIn(allPostIds);
-        long totalComments = allPostIds.isEmpty() ? 0 : userCommentRepository.countByPostIdIn(allPostIds);
+        long totalComments = allPostIds.isEmpty() ? 0
+                : userCommentRepository.countByPostIdInAndStatus(allPostIds, CommentStatus.PUBLISHED);
 
         return TopicListResponse.fromTopicsWithPaginationAndTotals(
             topicResponses,
