@@ -8,6 +8,7 @@ import static com.us.aivstep.constant.Message.GRAMMAR_EXERCISE_SUMMARY_SUCCESS;
 import com.us.aivstep.client.AiServiceClient;
 import com.us.aivstep.dto.exercise.GrammarExerciseExplainRequest;
 import com.us.aivstep.dto.exercise.GrammarExerciseExplainResponse;
+import com.us.aivstep.repository.FeatureListRepository;
 import com.us.aivstep.dto.exercise.GrammarExerciseListRequest;
 import com.us.aivstep.dto.exercise.GrammarExerciseListResponse;
 import com.us.aivstep.dto.exercise.GrammarExerciseSummaryResponse;
@@ -37,13 +38,18 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "15. Grammar Exercise", description = "APIs for grammar exercise management")
 public class GrammarExerciseController {
 
+    private static final String FEATURE_CODE_GRAMMAR_EXERCISE_EXPLAIN = "GRAMMAR_EXERCISE_EXPLAIN";
+
     private final GrammarExerciseService grammarExerciseService;
     private final AiServiceClient aiServiceClient;
+    private final FeatureListRepository featureListRepository;
 
     public GrammarExerciseController(GrammarExerciseService grammarExerciseService,
-                                    AiServiceClient aiServiceClient) {
+                                     AiServiceClient aiServiceClient,
+                                     FeatureListRepository featureListRepository) {
         this.grammarExerciseService = grammarExerciseService;
         this.aiServiceClient = aiServiceClient;
+        this.featureListRepository = featureListRepository;
     }
 
     @Operation(summary = "List grammar exercises",
@@ -141,8 +147,10 @@ public class GrammarExerciseController {
                 schema = @Schema(implementation = GrammarExerciseExplainRequest.class)))
         @Valid @RequestBody GrammarExerciseExplainRequest request) {
 
-        Map<String, Object> response = new HashMap<>();
         GrammarExerciseExplainResponse data = aiServiceClient.explainGrammarExercise(request);
+        featureListRepository.findByCode(FEATURE_CODE_GRAMMAR_EXERCISE_EXPLAIN)
+            .ifPresent(f -> data.setTokensUsed(f.getTokenDemand() != null ? f.getTokenDemand() : 0));
+        Map<String, Object> response = new HashMap<>();
         response.put("message", GRAMMAR_EXERCISE_EXPLAIN_SUCCESS);
         response.put("data", data);
         return ResponseEntity.ok(response);

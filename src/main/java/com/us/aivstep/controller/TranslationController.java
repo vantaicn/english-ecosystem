@@ -5,6 +5,7 @@ import static com.us.aivstep.constant.Message.TRANSLATION_SUCCESS;
 import com.us.aivstep.client.AiServiceClient;
 import com.us.aivstep.dto.ai.TranslationRequest;
 import com.us.aivstep.dto.ai.TranslationResponse;
+import com.us.aivstep.repository.FeatureListRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -25,10 +26,15 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Translation", description = "Translate vocabulary using AI (context + word → meaning, definition, example, etc.)")
 public class TranslationController {
 
-    private final AiServiceClient aiServiceClient;
+    private static final String FEATURE_CODE_CONTEXT_TRANSLATION = "CONTEXT_TRANSLATION";
 
-    public TranslationController(AiServiceClient aiServiceClient) {
+    private final AiServiceClient aiServiceClient;
+    private final FeatureListRepository featureListRepository;
+
+    public TranslationController(AiServiceClient aiServiceClient,
+                                 FeatureListRepository featureListRepository) {
         this.aiServiceClient = aiServiceClient;
+        this.featureListRepository = featureListRepository;
     }
 
     @Operation(
@@ -52,6 +58,8 @@ public class TranslationController {
     @PostMapping("/translate")
     public ResponseEntity<?> translate(@Valid @RequestBody TranslationRequest request) {
         TranslationResponse data = aiServiceClient.translate(request);
+        featureListRepository.findByCode(FEATURE_CODE_CONTEXT_TRANSLATION)
+            .ifPresent(f -> data.setTokensUsed(f.getTokenDemand() != null ? f.getTokenDemand() : 0));
         Map<String, Object> response = new HashMap<>();
         response.put("message", TRANSLATION_SUCCESS);
         response.put("data", data);
