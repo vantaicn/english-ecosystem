@@ -218,13 +218,13 @@ public class PronunciationExerciseServiceImpl implements PronunciationExerciseSe
      */
     private String generateReview(BigDecimal score) {
         if (score.compareTo(new BigDecimal("80")) >= 0) {
-            return "Excellent pronunciation! Keep up the good work.";
+            return "Phát âm xuất sắc! Hãy tiếp tục phát huy.";
         } else if (score.compareTo(new BigDecimal("60")) >= 0) {
-            return "Good pronunciation, but there's room for improvement. Practice more.";
+            return "Phát âm tốt, nhưng vẫn còn có thể cải thiện. Hãy luyện tập thêm.";
         } else if (score.compareTo(new BigDecimal("40")) >= 0) {
-            return "Your pronunciation needs improvement. Focus on the correct sounds.";
+            return "Phát âm cần cải thiện. Hãy chú ý đến các âm đúng.";
         } else {
-            return "Please practice more. Pay attention to the correct pronunciation.";
+            return "Hãy luyện tập thêm. Chú ý phát âm cho đúng.";
         }
     }
 
