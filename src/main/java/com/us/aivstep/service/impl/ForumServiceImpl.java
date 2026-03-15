@@ -486,7 +486,7 @@ public class ForumServiceImpl implements ForumService {
 
         // Get parent comments with replies
         List<UserComment> parentComments =
-            userCommentRepository.findParentCommentsByPostIdAndStatus(postId, CommentStatus.PUBLISHED);
+            userCommentRepository.findParentCommentsByPostIdAndStatus(postId, CommentStatus.PUBLISHED, CommentStatus.PUBLISHED);
 
         // Convert to response DTOs
         List<CommentResponse> parentCommentResponses = parentComments.stream()
@@ -537,7 +537,7 @@ public class ForumServiceImpl implements ForumService {
     @Override
     @Transactional(readOnly = true)
     public CommentResponse getCommentById(Long commentId, Long userId) {
-        UserComment comment = userCommentRepository.findByIdWithDetails(commentId)
+        UserComment comment = userCommentRepository.findByIdWithDetails(commentId, CommentStatus.PUBLISHED)
             .filter(c -> c.getStatus() == CommentStatus.PUBLISHED)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, COMMENT_NOT_FOUND));
 
