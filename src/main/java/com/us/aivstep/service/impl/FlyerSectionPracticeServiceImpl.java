@@ -59,6 +59,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -1687,7 +1688,8 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         Long userId = history.getUser().getId();
         String audioAccessUrl = null;
         byte[] audioBytes = null;
-        String audioMimeType = partAnswer.getAudioMimeType();
+        String audioMimeType = resolveAudioMimeType(partAnswer.getAudioMimeType(), partAnswer.getAudioBase64());
+        String dataUriMimeType = extractDataUriMimeType(partAnswer.getAudioBase64());
         
         // 1. Decode base64 audio to bytes + store file
         if (partAnswer.getAudioBase64() != null && !partAnswer.getAudioBase64().trim().isEmpty()) {
@@ -1698,6 +1700,17 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
                     rawBase64 = rawBase64.split(",")[1];
                 }
                 audioBytes = java.util.Base64.getDecoder().decode(rawBase64);
+
+                log.info(
+                    "Flyer speaking audio payload: partNumber={}, partId={}, requestMimeType={}, dataUriMimeType={}, normalizedMimeType={}, detectedMimeTypeFromBytes={}, decodedSize={} bytes",
+                    partAnswer.getPartNumber(),
+                    partAnswer.getPartId(),
+                    partAnswer.getAudioMimeType(),
+                    dataUriMimeType,
+                    audioMimeType,
+                    detectAudioMimeTypeFromBase64(partAnswer.getAudioBase64()),
+                    audioBytes.length
+                );
 
                 String filePath = audioStorageService.storeAudioFile(
                     userId,
@@ -1774,6 +1787,13 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
         // DB Part 5 -> AI Part 4 (Personal Questions)
         int aiPartNum = dbPartNum - 1;
         String audioFilename = "audio." + getExtensionFromMimeType(audioMimeType);
+        log.info(
+            "Flyer speaking audio normalized for AI: partId={}, aiPartNum={}, requestMimeType={}, generatedFilename={}",
+            partId,
+            aiPartNum,
+            audioMimeType,
+            audioFilename
+        );
         final byte[] finalAudioBytes = audioBytes;
         
         try {
@@ -2017,14 +2037,160 @@ public class FlyerSectionPracticeServiceImpl implements FlyerSectionPracticeServ
      */
     private String getExtensionFromMimeType(String mimeType) {
         if (mimeType == null) return "webm";
-        return switch (mimeType.toLowerCase()) {
-            case "audio/mp3", "audio/mpeg" -> "mp3";
-            case "audio/wav", "audio/wave" -> "wav";
-            case "audio/webm" -> "webm";
-            case "audio/ogg" -> "ogg";
-            case "audio/m4a", "audio/mp4" -> "m4a";
+        String normalized = mimeType.toLowerCase(Locale.ROOT).trim();
+        int codecIndex = normalized.indexOf(';');
+        if (codecIndex > 0) {
+            normalized = normalized.substring(0, codecIndex).trim();
+        }
+
+        return switch (normalized) {
+            case "audio/mp3", "audio/mpeg", "audio/mpeg3", "audio/x-mp3", "audio/mpg" -> "mp3";
+            case "audio/wav", "audio/wave", "audio/x-wav" -> "wav";
+            case "audio/webm", "video/webm" -> "webm";
+            case "audio/ogg", "audio/opus", "application/ogg" -> "ogg";
+            case "audio/m4a", "audio/mp4", "audio/x-m4a", "audio/mp4a-latm" -> "m4a";
+            case "audio/aac", "audio/x-aac" -> "aac";
+            case "audio/3gp", "audio/3gpp", "audio/3gpp2" -> "3gp";
+            case "audio/amr", "audio/amr-wb" -> "amr";
             default -> "webm";
         };
+    }
+
+    private String resolveAudioMimeType(String audioMimeType, String rawAudioBase64) {
+        String normalizedRequestMimeType = normalizeAudioMimeType(audioMimeType);
+        if (isKnownAudioMimeType(normalizedRequestMimeType)) {
+            return normalizedRequestMimeType;
+        }
+
+        String dataUriMimeType = normalizeAudioMimeType(extractDataUriMimeType(rawAudioBase64));
+        if (isKnownAudioMimeType(dataUriMimeType)) {
+            return dataUriMimeType;
+        }
+
+        String detectedMimeType = detectAudioMimeTypeFromBase64(rawAudioBase64);
+        if (detectedMimeType != null) {
+            return detectedMimeType;
+        }
+
+        return "audio/mpeg";
+    }
+
+    private String normalizeAudioMimeType(String mimeType) {
+        if (mimeType == null || mimeType.isBlank()) {
+            return "audio/mpeg";
+        }
+
+        String normalized = mimeType.toLowerCase(Locale.ROOT).trim();
+        int codecIndex = normalized.indexOf(';');
+        if (codecIndex > 0) {
+            normalized = normalized.substring(0, codecIndex).trim();
+        }
+
+        return switch (normalized) {
+            case "audio/mp3", "audio/mpeg", "audio/mpeg3", "audio/x-mp3", "audio/mpg" -> "audio/mpeg";
+            case "audio/wav", "audio/wave", "audio/x-wav" -> "audio/wav";
+            case "audio/webm", "video/webm", "audio/webm;codecs=opus" -> "audio/webm";
+            case "audio/ogg", "audio/opus", "application/ogg" -> "audio/ogg";
+            case "audio/m4a", "audio/mp4", "audio/x-m4a", "audio/mp4a-latm" -> "audio/mp4";
+            case "audio/aac", "audio/x-aac" -> "audio/aac";
+            case "audio/3gp", "audio/3gpp", "audio/3gpp2" -> "audio/3gpp";
+            case "audio/amr", "audio/amr-wb" -> "audio/amr";
+            default -> normalized;
+        };
+    }
+
+    private boolean isKnownAudioMimeType(String mimeType) {
+        return mimeType != null
+            && !mimeType.isBlank()
+            && !"application/octet-stream".equals(mimeType);
+    }
+
+    private String detectAudioMimeTypeFromBase64(String rawAudioBase64) {
+        if (rawAudioBase64 == null || rawAudioBase64.isBlank()) {
+            return null;
+        }
+
+        String base64 = rawAudioBase64;
+        if (base64.contains(",")) {
+            base64 = base64.substring(base64.indexOf(',') + 1);
+        }
+
+        try {
+            byte[] decodedBytes = java.util.Base64.getDecoder().decode(base64);
+            return detectAudioMimeTypeFromBytes(decodedBytes);
+        } catch (IllegalArgumentException e) {
+            log.warn("Unable to detect Flyer speaking audio MIME type from base64 payload", e);
+            return null;
+        }
+    }
+
+    private String detectAudioMimeTypeFromBytes(byte[] audioBytes) {
+        if (audioBytes == null || audioBytes.length < 4) {
+            return null;
+        }
+
+        if (hasAsciiPrefix(audioBytes, "RIFF") && audioBytes.length >= 12 && hasAsciiAt(audioBytes, 8, "WAVE")) {
+            return "audio/wav";
+        }
+        if (hasAsciiPrefix(audioBytes, "ID3")) {
+            return "audio/mpeg";
+        }
+        if (audioBytes[0] == (byte) 0xFF && audioBytes.length > 1) {
+            int secondByte = audioBytes[1] & 0xFF;
+            if (secondByte == 0xF1 || secondByte == 0xF9) {
+                return "audio/aac";
+            }
+            if ((secondByte & 0xE0) == 0xE0) {
+                return "audio/mpeg";
+            }
+        }
+        if (hasAsciiPrefix(audioBytes, "OggS")) {
+            return "audio/ogg";
+        }
+        if (audioBytes[0] == 0x1A && audioBytes[1] == 0x45 && (audioBytes[2] & 0xFF) == 0xDF && (audioBytes[3] & 0xFF) == 0xA3) {
+            return "audio/webm";
+        }
+        if (hasAsciiPrefix(audioBytes, "#!AMR")) {
+            return "audio/amr";
+        }
+        if (audioBytes.length >= 12 && hasAsciiAt(audioBytes, 4, "ftyp")) {
+            String brand = new String(audioBytes, 8, 4, java.nio.charset.StandardCharsets.US_ASCII);
+            if (brand.startsWith("3gp") || brand.startsWith("3g2")) {
+                return "audio/3gpp";
+            }
+            return "audio/mp4";
+        }
+
+        return null;
+    }
+
+    private boolean hasAsciiPrefix(byte[] data, String value) {
+        return hasAsciiAt(data, 0, value);
+    }
+
+    private boolean hasAsciiAt(byte[] data, int offset, String value) {
+        if (data.length < offset + value.length()) {
+            return false;
+        }
+        for (int index = 0; index < value.length(); index++) {
+            if ((byte) value.charAt(index) != data[offset + index]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private String extractDataUriMimeType(String rawAudioBase64) {
+        if (rawAudioBase64 == null || !rawAudioBase64.startsWith("data:")) {
+            return null;
+        }
+
+        int semicolonIndex = rawAudioBase64.indexOf(';');
+        if (semicolonIndex <= 5) {
+            return null;
+        }
+
+        return rawAudioBase64.substring(5, semicolonIndex);
     }
 
     private Boolean checkFullTestCompletion(FlyerSectionHistory history) {

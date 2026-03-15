@@ -34,6 +34,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -54,6 +55,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/flyer-section-practice")
 @RequiredArgsConstructor
+@Slf4j
 @Tag(name = "09. Flyer Section Practice", description = "APIs for Flyer section practice")
 public class FlyerSectionPracticeController {
     
@@ -288,6 +290,14 @@ public class FlyerSectionPracticeController {
             SubmitFlyerSectionPracticeRequest.PartAnswerRequest partAnswer = partAnswers.get(i);
             
             if (file != null && !file.isEmpty()) {
+                log.info(
+                    "Received Flyer generic speaking audio upload: partNumber={}, partId={}, originalFilename={}, contentType={}, size={} bytes",
+                    partAnswer.getPartNumber(),
+                    partAnswer.getPartId(),
+                    file.getOriginalFilename(),
+                    file.getContentType(),
+                    file.getSize()
+                );
                 String base64 = convertToBase64(file);
                 partAnswer.setAudioBase64(base64);
                 partAnswer.setAudioMimeType(file.getContentType());
@@ -313,6 +323,14 @@ public class FlyerSectionPracticeController {
             SubmitFlyerSpeakingPracticeRequest.SpeakingPartAnswer partAnswer = partAnswers.get(i);
             
             if (file != null && !file.isEmpty()) {
+                log.info(
+                    "Received Flyer speaking audio upload: partNumber={}, partId={}, originalFilename={}, contentType={}, size={} bytes",
+                    partAnswer.getPartNumber(),
+                    partAnswer.getPartId(),
+                    file.getOriginalFilename(),
+                    file.getContentType(),
+                    file.getSize()
+                );
                 String base64 = convertToBase64(file);
                 partAnswer.setAudioBase64(base64);
                 partAnswer.setAudioMimeType(file.getContentType());

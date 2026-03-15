@@ -788,6 +788,9 @@ public class AiServiceClient {
         if (lower.endsWith(".mp3")) return MediaType.parseMediaType("audio/mpeg");
         if (lower.endsWith(".ogg")) return MediaType.parseMediaType("audio/ogg");
         if (lower.endsWith(".m4a")) return MediaType.parseMediaType("audio/mp4");
+        if (lower.endsWith(".aac")) return MediaType.parseMediaType("audio/aac");
+        if (lower.endsWith(".3gp") || lower.endsWith(".3gpp")) return MediaType.parseMediaType("audio/3gpp");
+        if (lower.endsWith(".amr")) return MediaType.parseMediaType("audio/amr");
         if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return MediaType.IMAGE_JPEG;
         if (lower.endsWith(".png")) return MediaType.IMAGE_PNG;
         if (lower.endsWith(".gif")) return MediaType.IMAGE_GIF;

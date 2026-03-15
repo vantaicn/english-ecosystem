@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -46,6 +47,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/v1/vstep-section-practice")
 @RequiredArgsConstructor
+@Slf4j
 @Tag(name = "05. VSTEP Section Practice", description = "APIs for practicing individual VSTEP sections")
 @SecurityRequirement(name = "BearerAuth")
 public class VstepSectionPracticeController {
@@ -267,6 +269,14 @@ public class VstepSectionPracticeController {
             SubmitSectionPracticeRequest.PartAnswerRequest partAnswer = partAnswers.get(i);
             
             if (file != null && !file.isEmpty()) {
+                log.info(
+                    "Received VSTEP speaking audio upload: partNumber={}, partId={}, originalFilename={}, contentType={}, size={} bytes",
+                    partAnswer.getPartNumber(),
+                    partAnswer.getPartId(),
+                    file.getOriginalFilename(),
+                    file.getContentType(),
+                    file.getSize()
+                );
                 String base64 = convertToBase64(file);
                 partAnswer.setAudioBase64(base64);
                 partAnswer.setAudioMimeType(file.getContentType());

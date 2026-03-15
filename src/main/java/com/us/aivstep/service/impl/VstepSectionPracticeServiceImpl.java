@@ -48,6 +48,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -432,6 +433,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             
             // Build AI request with all parts
             List<SpeakingAssessmentRequest.PartData> partsData = new ArrayList<>();
+            Map<Long, String> resolvedAudioMimeTypes = new HashMap<>();
             
             for (SubmitSectionPracticeRequest.PartAnswerRequest partAnswer : request.getPartAnswers()) {
                 VstepSpeakingPart speakingPart = partMap.get(partAnswer.getPartId());
@@ -454,11 +456,23 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                     audioBase64 = audioBase64.substring(audioBase64.indexOf(",") + 1);
                 }
                 
-                // Determine audio MIME type
-                String audioMimeType = partAnswer.getAudioMimeType();
-                if (audioMimeType == null || audioMimeType.isEmpty()) {
-                    audioMimeType = "audio/mp3"; // default
-                }
+                // Determine and normalize audio MIME type for mobile/browser compatibility
+                String audioMimeType = resolveAudioMimeType(
+                    partAnswer.getAudioMimeType(),
+                    partAnswer.getAudioBase64()
+                );
+                resolvedAudioMimeTypes.put(partAnswer.getPartId(), audioMimeType);
+
+                log.info(
+                    "VSTEP speaking audio payload: partNumber={}, partId={}, requestMimeType={}, dataUriMimeType={}, normalizedMimeType={}, detectedMimeTypeFromBytes={}, base64Length={}",
+                    partAnswer.getPartNumber(),
+                    partAnswer.getPartId(),
+                    partAnswer.getAudioMimeType(),
+                    extractDataUriMimeType(partAnswer.getAudioBase64()),
+                    audioMimeType,
+                    detectAudioMimeTypeFromBase64(partAnswer.getAudioBase64()),
+                    audioBase64.length()
+                );
                 
                 partsData.add(SpeakingAssessmentRequest.PartData.builder()
                     .audioBase64(audioBase64)
@@ -501,7 +515,7 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
                         history.getId(),
                         partAnswer.getPartId(),
                         partAnswer.getAudioBase64(),
-                        partAnswer.getAudioMimeType()
+                        resolvedAudioMimeTypes.getOrDefault(partAnswer.getPartId(), partAnswer.getAudioMimeType())
                     );
                     
                     // Build audio access URL
@@ -629,6 +643,149 @@ public class VstepSectionPracticeServiceImpl implements VstepSectionPracticeServ
             .partResults(partResults)
             .reviewAvailable(false)
             .build();
+    }
+
+    /**
+     * Resolve MIME type for speaking audio from explicit field or data URI prefix.
+     */
+    private String resolveAudioMimeType(String audioMimeType, String rawAudioBase64) {
+        String normalizedRequestMimeType = normalizeAudioMimeType(audioMimeType);
+        if (isKnownAudioMimeType(normalizedRequestMimeType)) {
+            return normalizedRequestMimeType;
+        }
+
+        String dataUriMimeType = normalizeAudioMimeType(extractDataUriMimeType(rawAudioBase64));
+        if (isKnownAudioMimeType(dataUriMimeType)) {
+            return dataUriMimeType;
+        }
+
+        String detectedMimeType = detectAudioMimeTypeFromBase64(rawAudioBase64);
+        if (detectedMimeType != null) {
+            return detectedMimeType;
+        }
+
+        return "audio/mpeg";
+    }
+
+    private String extractDataUriMimeType(String rawAudioBase64) {
+        if (rawAudioBase64 == null || !rawAudioBase64.startsWith("data:")) {
+            return null;
+        }
+
+        int semicolonIndex = rawAudioBase64.indexOf(';');
+        if (semicolonIndex <= 5) {
+            return null;
+        }
+
+        return rawAudioBase64.substring(5, semicolonIndex);
+    }
+
+    /**
+     * Normalize common mobile/browser MIME aliases to canonical values.
+     */
+    private String normalizeAudioMimeType(String mimeType) {
+        if (mimeType == null || mimeType.isBlank()) {
+            return "audio/mpeg";
+        }
+
+        String normalized = mimeType.toLowerCase(Locale.ROOT).trim();
+        int codecIndex = normalized.indexOf(';');
+        if (codecIndex > 0) {
+            normalized = normalized.substring(0, codecIndex).trim();
+        }
+
+        return switch (normalized) {
+            case "audio/mp3", "audio/mpeg", "audio/mpeg3", "audio/x-mp3", "audio/mpg" -> "audio/mpeg";
+            case "audio/wav", "audio/wave", "audio/x-wav" -> "audio/wav";
+            case "audio/webm", "video/webm", "audio/webm;codecs=opus" -> "audio/webm";
+            case "audio/ogg", "audio/opus", "application/ogg" -> "audio/ogg";
+            case "audio/m4a", "audio/mp4", "audio/x-m4a", "audio/mp4a-latm" -> "audio/mp4";
+            case "audio/aac", "audio/x-aac" -> "audio/aac";
+            case "audio/3gp", "audio/3gpp", "audio/3gpp2" -> "audio/3gpp";
+            case "audio/amr", "audio/amr-wb" -> "audio/amr";
+            default -> normalized;
+        };
+    }
+
+    private boolean isKnownAudioMimeType(String mimeType) {
+        return mimeType != null
+            && !mimeType.isBlank()
+            && !"application/octet-stream".equals(mimeType);
+    }
+
+    private String detectAudioMimeTypeFromBase64(String rawAudioBase64) {
+        if (rawAudioBase64 == null || rawAudioBase64.isBlank()) {
+            return null;
+        }
+
+        String base64 = rawAudioBase64;
+        if (base64.contains(",")) {
+            base64 = base64.substring(base64.indexOf(',') + 1);
+        }
+
+        try {
+            byte[] audioBytes = java.util.Base64.getDecoder().decode(base64);
+            return detectAudioMimeTypeFromBytes(audioBytes);
+        } catch (IllegalArgumentException e) {
+            log.warn("Unable to detect audio MIME type from base64 payload", e);
+            return null;
+        }
+    }
+
+    private String detectAudioMimeTypeFromBytes(byte[] audioBytes) {
+        if (audioBytes == null || audioBytes.length < 4) {
+            return null;
+        }
+
+        if (hasAsciiPrefix(audioBytes, "RIFF") && audioBytes.length >= 12 && hasAsciiAt(audioBytes, 8, "WAVE")) {
+            return "audio/wav";
+        }
+        if (hasAsciiPrefix(audioBytes, "ID3")) {
+            return "audio/mpeg";
+        }
+        if (audioBytes[0] == (byte) 0xFF && audioBytes.length > 1) {
+            int secondByte = audioBytes[1] & 0xFF;
+            if (secondByte == 0xF1 || secondByte == 0xF9) {
+                return "audio/aac";
+            }
+            if ((secondByte & 0xE0) == 0xE0) {
+                return "audio/mpeg";
+            }
+        }
+        if (hasAsciiPrefix(audioBytes, "OggS")) {
+            return "audio/ogg";
+        }
+        if (audioBytes[0] == 0x1A && audioBytes[1] == 0x45 && (audioBytes[2] & 0xFF) == 0xDF && (audioBytes[3] & 0xFF) == 0xA3) {
+            return "audio/webm";
+        }
+        if (hasAsciiPrefix(audioBytes, "#!AMR")) {
+            return "audio/amr";
+        }
+        if (audioBytes.length >= 12 && hasAsciiAt(audioBytes, 4, "ftyp")) {
+            String brand = new String(audioBytes, 8, 4, java.nio.charset.StandardCharsets.US_ASCII);
+            if (brand.startsWith("3gp") || brand.startsWith("3g2")) {
+                return "audio/3gpp";
+            }
+            return "audio/mp4";
+        }
+
+        return null;
+    }
+
+    private boolean hasAsciiPrefix(byte[] data, String value) {
+        return hasAsciiAt(data, 0, value);
+    }
+
+    private boolean hasAsciiAt(byte[] data, int offset, String value) {
+        if (data.length < offset + value.length()) {
+            return false;
+        }
+        for (int index = 0; index < value.length(); index++) {
+            if ((byte) value.charAt(index) != data[offset + index]) {
+                return false;
+            }
+        }
+        return true;
     }
     
     /**

@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -110,14 +111,23 @@ public class AudioStorageServiceImpl implements AudioStorageService {
         if (mimeType == null) {
             return "webm"; // Default for browser recording
         }
-        
-        // Handle common audio MIME types
-        return switch (mimeType.toLowerCase()) {
-            case "audio/mp3", "audio/mpeg" -> "mp3";
-            case "audio/wav", "audio/wave" -> "wav";
-            case "audio/webm" -> "webm";
-            case "audio/ogg" -> "ogg";
-            case "audio/m4a", "audio/mp4" -> "m4a";
+
+        String normalized = mimeType.toLowerCase(Locale.ROOT).trim();
+        int codecIndex = normalized.indexOf(';');
+        if (codecIndex > 0) {
+            normalized = normalized.substring(0, codecIndex).trim();
+        }
+
+        // Handle common audio MIME types from browser + mobile clients
+        return switch (normalized) {
+            case "audio/mp3", "audio/mpeg", "audio/mpeg3", "audio/x-mp3", "audio/mpg" -> "mp3";
+            case "audio/wav", "audio/wave", "audio/x-wav" -> "wav";
+            case "audio/webm", "video/webm" -> "webm";
+            case "audio/ogg", "audio/opus", "application/ogg" -> "ogg";
+            case "audio/m4a", "audio/mp4", "audio/x-m4a", "audio/mp4a-latm" -> "m4a";
+            case "audio/aac", "audio/x-aac" -> "aac";
+            case "audio/3gp", "audio/3gpp", "audio/3gpp2" -> "3gp";
+            case "audio/amr", "audio/amr-wb" -> "amr";
             default -> "webm"; // Default
         };
     }
