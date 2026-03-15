@@ -116,35 +116,35 @@ MAN: Oh, yes. Let''s go and help her.', 'uploads/images/flyer_tests/listening/te
 
 -- Câu hỏi P1.1 (Emma)
         INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, type, part_id)
-        VALUES ('(10,10)', 'Emma: the girl standing next to the red car.', 'uploads/images/flyer_tests/listening/test10/p1.png', 1, 'L', v_l_part1_id)
+        VALUES ('(18,12)', 'Emma: the girl standing next to the red car.', 'uploads/images/flyer_tests/listening/test10/p1.png', 1, 'L', v_l_part1_id)
         RETURNING id INTO q_id;
         INSERT INTO flyer_part_answers (content, part_id, is_correct, type, question_id)
         VALUES ('Emma', v_l_part1_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P1.2 (Michael)
         INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, type, part_id)
-        VALUES ('(15,15)', 'Michael: the boy talking to the policeman.', 'uploads/images/flyer_tests/listening/test10/p1.png', 2, 'L', v_l_part1_id)
+        VALUES ('(11,12)', 'Michael: the boy talking to the policeman.', 'uploads/images/flyer_tests/listening/test10/p1.png', 2, 'L', v_l_part1_id)
         RETURNING id INTO q_id;
         INSERT INTO flyer_part_answers (content, part_id, is_correct, type, question_id)
         VALUES ('Michael', v_l_part1_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P1.3 (Paul)
         INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, type, part_id)
-        VALUES ('(20,20)', 'Paul: the man with the beard, selling fruit.', 'uploads/images/flyer_tests/listening/test10/p1.png', 3, 'L', v_l_part1_id)
+        VALUES ('(3,14)', 'Paul: the man with the beard, selling fruit.', 'uploads/images/flyer_tests/listening/test10/p1.png', 3, 'L', v_l_part1_id)
         RETURNING id INTO q_id;
         INSERT INTO flyer_part_answers (content, part_id, is_correct, type, question_id)
         VALUES ('Paul', v_l_part1_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P1.4 (Daisy)
         INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, type, part_id)
-        VALUES ('(25,25)', 'Daisy: the girl with a dog on a lead.', 'uploads/images/flyer_tests/listening/test10/p1.png', 4, 'L', v_l_part1_id)
+        VALUES ('(18,6)', 'Daisy: the girl with a dog on a lead.', 'uploads/images/flyer_tests/listening/test10/p1.png', 4, 'L', v_l_part1_id)
         RETURNING id INTO q_id;
         INSERT INTO flyer_part_answers (content, part_id, is_correct, type, question_id)
         VALUES ('Daisy', v_l_part1_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P1.5 (Sally)
         INSERT INTO flyer_questions (question_text, explanation, image_url, question_number, type, part_id)
-        VALUES ('(30,30)', 'Sally: the girl who''s dropped apples.', 'uploads/images/flyer_tests/listening/test10/p1.png', 5, 'L', v_l_part1_id)
+        VALUES ('(2,4)', 'Sally: the girl who''s dropped apples.', 'uploads/images/flyer_tests/listening/test10/p1.png', 5, 'L', v_l_part1_id)
         RETURNING id INTO q_id;
         INSERT INTO flyer_part_answers (content, part_id, is_correct, type, question_id)
         VALUES ('Sally', v_l_part1_id, TRUE, 'L', q_id);
@@ -455,42 +455,42 @@ BOY: All right. Now it looks great!','uploads/images/flyer_tests/listening/test1
 
 -- Câu hỏi P5.0 (Example)
         INSERT INTO flyer_questions (question_text, explanation, question_number, type, part_id)
-        VALUES ('(10,10)', 'Colour the snake in the tree - blue.', 0, 'L', v_l_part5_id)
+        VALUES ('(12,15)', 'Colour the snake in the tree - blue.', 0, 'L', v_l_part5_id)
         RETURNING id INTO q_id;
         INSERT INTO flyer_part_answers (content, part_id, is_correct, type, question_id)
         VALUES ('blue', v_l_part5_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P5.1
         INSERT INTO flyer_questions (question_text, explanation, question_number, type, part_id)
-        VALUES ('(20,20)', 'Colour the flag on the boat - red.', 1, 'L', v_l_part5_id)
+        VALUES ('(5,8)', 'Colour the flag on the boat - red.', 1, 'L', v_l_part5_id)
         RETURNING id INTO q_id;
         INSERT INTO flyer_part_answers (content, part_id, is_correct, type, question_id)
         VALUES ('red', v_l_part5_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P5.2
         INSERT INTO flyer_questions (question_text, explanation, question_number, type, part_id)
-        VALUES ('(30,30)', 'Draw one fish behind the frog, at the front of the picture, and colour fish - yellow.', 2, 'L', v_l_part5_id)
+        VALUES ('(17,5)', 'Draw one fish behind the frog, at the front of the picture, and colour fish - yellow.', 2, 'L', v_l_part5_id)
         RETURNING id INTO q_id;
         INSERT INTO flyer_part_answers (content, part_id, is_correct, type, question_id)
         VALUES ('draw a fish / yellow', v_l_part5_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P5.3
         INSERT INTO flyer_questions (question_text, explanation, question_number, type, part_id)
-        VALUES ('(40,40)', 'Colour the larger tent - orange.', 3, 'L', v_l_part5_id)
+        VALUES ('(10,13)', 'Colour the larger tent - orange.', 3, 'L', v_l_part5_id)
         RETURNING id INTO q_id;
         INSERT INTO flyer_part_answers (content, part_id, is_correct, type, question_id)
         VALUES ('orange', v_l_part5_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P5.4
         INSERT INTO flyer_questions (question_text, explanation, question_number, type, part_id)
-        VALUES ('(50,50)', 'Write a name on the boat on the river - Storm.', 4, 'L', v_l_part5_id)
+        VALUES ('(5,7)', 'Write a name on the boat on the river - Storm.', 4, 'L', v_l_part5_id)
         RETURNING id INTO q_id;
         INSERT INTO flyer_part_answers (content, part_id, is_correct, type, question_id)
         VALUES ('Storm', v_l_part5_id, TRUE, 'L', q_id);
 
 -- Câu hỏi P5.5
         INSERT INTO flyer_questions (question_text, explanation, question_number, type, part_id)
-        VALUES ('(60,60)', 'Colour the butterfly next to the spider - purple.', 5, 'L', v_l_part5_id)
+        VALUES ('(3,16)', 'Colour the butterfly next to the spider - purple.', 5, 'L', v_l_part5_id)
         RETURNING id INTO q_id;
         INSERT INTO flyer_part_answers (content, part_id, is_correct, type, question_id)
         VALUES ('purple', v_l_part5_id, TRUE, 'L', q_id);
