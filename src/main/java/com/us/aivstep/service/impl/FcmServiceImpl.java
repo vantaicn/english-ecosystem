@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
-import java.util.List;
 
 @Service
 @Slf4j
@@ -74,7 +73,8 @@ public class FcmServiceImpl implements FcmService {
     @Override
     @Transactional
     public void sendNotificationToUser(Long userId, String title, String body) {
-        // 1. Save to notifications table
+        // Save to notifications table.
+        // NotificationService will fan out via WebSocket and FCM.
         com.us.aivstep.entity.Notification notification =
             com.us.aivstep.entity.Notification.builder()
                 .userId(userId)
@@ -83,13 +83,5 @@ public class FcmServiceImpl implements FcmService {
                 .type(NotificationType.SYSTEM)
                 .build();
         notificationService.createAndSendNotification(notification);
-
-        // 2. Find all FCM tokens for this user
-        List<UserFcmToken> tokens = userFcmTokenRepository.findByUserId(userId);
-
-        // 3. Send push to each token
-        for (UserFcmToken fcmToken : tokens) {
-            sendPush(fcmToken.getFcmToken(), title, body);
-        }
     }
 }

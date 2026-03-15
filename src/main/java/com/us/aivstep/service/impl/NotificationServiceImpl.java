@@ -1,14 +1,20 @@
 package com.us.aivstep.service.impl;
 
+import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.firebase.messaging.FirebaseMessagingException;
+import com.google.firebase.messaging.Message;
 import com.us.aivstep.entity.Notification;
+import com.us.aivstep.entity.UserFcmToken;
 import com.us.aivstep.enums.forum.NotificationStatus;
 import com.us.aivstep.enums.forum.NotificationType;
 import com.us.aivstep.repository.NotificationRepository;
+import com.us.aivstep.repository.UserFcmTokenRepository;
 import com.us.aivstep.repository.UserRepository;
 import com.us.aivstep.service.NotificationService;
 import com.us.aivstep.websocket.NotificationWebSocketHandler;
 import java.util.Date;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,20 +22,24 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@Slf4j
 public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final NotificationWebSocketHandler webSocketHandler;
+    private final UserFcmTokenRepository userFcmTokenRepository;
     private final UserRepository userRepository;
 
     @Autowired
     public NotificationServiceImpl(
         NotificationRepository notificationRepository,
         NotificationWebSocketHandler webSocketHandler,
+        UserFcmTokenRepository userFcmTokenRepository,
         UserRepository userRepository
     ) {
         this.notificationRepository = notificationRepository;
         this.webSocketHandler = webSocketHandler;
+        this.userFcmTokenRepository = userFcmTokenRepository;
         this.userRepository = userRepository;
     }
 
@@ -50,7 +60,36 @@ public class NotificationServiceImpl implements NotificationService {
         // Send through WebSocket
         webSocketHandler.sendNotificationToUser(savedNotification.getUserId(), savedNotification);
 
+        // Send through Firebase push to all registered user devices
+        sendFcmToUser(savedNotification.getUserId(), savedNotification.getTitle(), savedNotification.getMessage());
+
         return savedNotification;
+    }
+
+    private void sendFcmToUser(Long userId, String title, String body) {
+        List<UserFcmToken> tokens = userFcmTokenRepository.findByUserId(userId);
+        if (tokens.isEmpty()) {
+            return;
+        }
+
+        String safeTitle = title != null ? title : "";
+        String safeBody = body != null ? body : "";
+
+        for (UserFcmToken token : tokens) {
+            Message message = Message.builder()
+                .setToken(token.getFcmToken())
+                .setNotification(com.google.firebase.messaging.Notification.builder()
+                    .setTitle(safeTitle)
+                    .setBody(safeBody)
+                    .build())
+                .build();
+            try {
+                String response = FirebaseMessaging.getInstance().send(message);
+                log.info("FCM message sent successfully: {}", response);
+            } catch (FirebaseMessagingException e) {
+                log.error("Failed to send FCM message to token {}: {}", token.getFcmToken(), e.getMessage());
+            }
+        }
     }
 
     @Override

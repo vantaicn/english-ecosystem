@@ -7,7 +7,7 @@ public interface NotificationService {
 
     /**
      * Create and send a notification.
-     * Saves to database and sends through WebSocket.
+        * Saves to database and sends through WebSocket and FCM.
      *
      * @param notification the notification to create
      * @return the saved notification
@@ -16,7 +16,7 @@ public interface NotificationService {
 
     /**
      * Send a notification to all users in the system (broadcast).
-     * Creates one notification per user and sends via WebSocket when connected.
+        * Creates one notification per user and sends via WebSocket and FCM.
      *
      * @param title   the notification title
      * @param message the notification message
