@@ -3,6 +3,7 @@ package com.us.aivstep.dto.forum;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.us.aivstep.entity.User;
 import com.us.aivstep.entity.UserComment;
+import com.us.aivstep.enums.forum.CommentStatus;
 import com.us.aivstep.enums.forum.InteractionType;
 import java.util.Date;
 import java.util.List;
@@ -96,9 +97,10 @@ public class CommentResponse {
             response.setAuthorInfo(AuthorInfo.fromUser(comment.getAuthor()));
         }
         
-        // Set replies if available (for parent comments)
+        // Set replies if available (for parent comments); only include PUBLISHED replies
         if (comment.getReplies() != null && !comment.getReplies().isEmpty()) {
             response.setReplies(comment.getReplies().stream()
+                    .filter(r -> r.getStatus() == CommentStatus.PUBLISHED)
                     .map(CommentResponse::fromEntity)
                     .collect(Collectors.toList()));
         }

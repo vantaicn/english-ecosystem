@@ -19,38 +19,33 @@ public interface UserCommentRepository extends JpaRepository<UserComment, Long> 
 
     /**
      * Finds parent comments (comments without parent) for a post.
-     * Only replies with status = replyStatus are fetched (e.g. PUBLISHED only, so DELETED replies are hidden).
+     * Replies are loaded in full; filter to PUBLISHED only when building the response (e.g. in DTO).
      *
-     * @param postId      the post ID
-     * @param status      the comment status for parent comments
-     * @param replyStatus the status for replies to include (e.g. PUBLISHED)
-     * @return list of parent comments with filtered replies
+     * @param postId the post ID
+     * @param status the comment status for parent comments
+     * @return list of parent comments with their replies
      */
-    @Query("SELECT DISTINCT c FROM UserComment c "
+    @Query("SELECT c FROM UserComment c "
         + "LEFT JOIN FETCH c.author "
         + "LEFT JOIN FETCH c.replies r "
         + "LEFT JOIN FETCH r.author "
         + "WHERE c.postId = :postId AND c.parentCommentId IS NULL AND c.status = :status "
-        + "AND (r.id IS NULL OR r.status = :replyStatus) "
         + "ORDER BY c.createdAt ASC")
     List<UserComment> findParentCommentsByPostIdAndStatus(@Param("postId") Long postId,
-                                                          @Param("status") CommentStatus status,
-                                                          @Param("replyStatus") CommentStatus replyStatus);
+                                                          @Param("status") CommentStatus status);
 
     /**
-     * Finds comment by ID with author and replies. Only replies with replyStatus are included (e.g. PUBLISHED).
+     * Finds comment by ID with author and replies. Filter replies to PUBLISHED when building the response.
      *
-     * @param commentId   the comment ID
-     * @param replyStatus the status for replies to include (e.g. PUBLISHED)
-     * @return optional comment with author and filtered replies
+     * @param commentId the comment ID
+     * @return optional comment with author and replies
      */
-    @Query("SELECT DISTINCT c FROM UserComment c "
+    @Query("SELECT c FROM UserComment c "
         + "LEFT JOIN FETCH c.author "
         + "LEFT JOIN FETCH c.replies r "
         + "LEFT JOIN FETCH r.author "
-        + "WHERE c.id = :commentId AND (r.id IS NULL OR r.status = :replyStatus)")
-    Optional<UserComment> findByIdWithDetails(@Param("commentId") Long commentId,
-                                              @Param("replyStatus") CommentStatus replyStatus);
+        + "WHERE c.id = :commentId")
+    Optional<UserComment> findByIdWithDetails(@Param("commentId") Long commentId);
 
     /**
      * Finds comment by ID and author ID.
